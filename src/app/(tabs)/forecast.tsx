@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { PlaceForecast } from '../../data/forecastService';
@@ -10,17 +10,22 @@ import { DayTable, type DayTableHandle } from '../../ui/DayTable';
 import { groupDays } from '../../ui/days';
 import { Button, Page, SPACE, Words } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
-import { Timeline } from '../../ui/Timeline';
+import { TimeBar } from '../../ui/TimeBar';
 
 function Days({ forecast }: { forecast: PlaceForecast }) {
   const { saved } = useSavedData();
   const table = useRef<DayTableHandle>(null);
   const days = useMemo(() => groupDays(forecast), [forecast]);
+  const [hourIndex, setHourIndex] = useState(0);
+  const select = useCallback((index: number) => {
+    setHourIndex(index);
+    table.current?.scrollToHour(index);
+  }, []);
   return (
     <>
-      <Timeline days={days} onSelect={(dayIndex) => table.current?.scrollToDay(dayIndex)} />
       <Words kind="muted" style={styles.legend}>{strings.forecast.legend}</Words>
-      <DayTable ref={table} days={days} units={saved.units} />
+      <DayTable ref={table} days={days} units={saved.units} onTopHour={setHourIndex} />
+      <TimeBar days={days} hourIndex={Math.min(hourIndex, forecast.assessments.length - 1)} onSelect={select} />
     </>
   );
 }

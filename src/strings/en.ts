@@ -90,10 +90,11 @@ export const strings = {
 
   forecast: {
     lowConfidence: 'Low confidence',
-    legend: 'Taller bars are better. Faint bars and shaded hours are night. ! Caution, !! over limit.',
+    legend: 'Marks repeat the colours: ! caution, !! over limit. Darker rows are night.',
+    bar: 'Go to a time',
+    moment: (day: string, clock: string, answer: string) => `${day}, ${clock}: ${answer}`,
     night: 'night',
-    showDay: (day: string) => `Show ${day}`,
-    hour: 'Hour',
+    time: 'Time',
     temperature: 'Temp',
     goodToFly: 'Good to fly?',
     answers: { green: 'Yes', yellow: 'With care', red: 'No' },

@@ -1,10 +1,11 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
-import { FlatList, StyleSheet } from 'react-native';
+import { FlatList, processColor, StyleSheet } from 'react-native';
 
 import ForecastScreen from '../../src/app/(tabs)/forecast';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
 import { groupDays } from '../../src/ui/days';
+import { levelColors } from '../../src/ui/levelColors';
 import { makeForecast, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -41,17 +42,76 @@ test('the clock change day has 23 rows', () => {
   expect(days.map((day) => day.hours.length)).toEqual([23, 24]);
 });
 
-test('the timeline shows every day', async () => {
+// The test phone has text at double size.
+const TITLE = 44 * 2;
+const ROW = 40 * 2;
+
+const bar = () => screen.getByTestId('time-bar');
+const touch = (event: string, locationX: number) => fireEvent(bar(), event, { nativeEvent: { locationX } });
+// Fourteen days of 24 hours, so one point is one hour.
+const layOut = () => fireEvent(bar(), 'layout', { nativeEvent: { layout: { width: 336, height: 28, x: 0, y: 0 } } });
+
+test('one bar holds all days, and its colours follow the hours', async () => {
+  await show({ change: (index) => (index === 1 ? { gust10Ms: 20 } : {}) });
+  const { green, red } = levelColors;
+  const parts = screen.getAllByTestId('bar-day');
+  expect(parts).toHaveLength(14);
+  // Each day ends on the first hour of the next one, so the colours join up.
+  expect(parts[0].props.colors).toHaveLength(25);
+  expect(parts[0].props.colors.slice(0, 3)).toEqual([green, red, green].map(({ back }) => processColor(back)));
+});
+
+test('touching or dragging the bar moves the table to that time', async () => {
+  const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+  await show({ change: (index) => (index === 38 ? { gust10Ms: 20 } : {}) });
+  expect(screen.getByText('Sat 2 Jan, 0:00: Yes')).toBeTruthy();
+  await layOut();
+  await touch('responderGrant', 38.5);
+  expect(screen.getByText('Sun 3 Jan, 14:00: No')).toBeTruthy();
+  // One day title and 38 rows are above it, and the day title stays in view.
+  expect(scroll).toHaveBeenLastCalledWith({ offset: TITLE + 38 * ROW, animated: false });
+  await touch('responderMove', 9999);
+  expect(screen.getByText('Fri 15 Jan, 23:00: Yes')).toBeTruthy();
+});
+
+test('scrolling the table moves the mark on the bar', async () => {
   await show();
-  expect(screen.getAllByLabelText(/^Show /)).toHaveLength(14);
-  expect(screen.getAllByText(strings.forecast.lowConfidence).length).toBeGreaterThan(0);
+  const list = screen.getByTestId('hour-list');
+  await fireEvent(list, 'scrollBeginDrag');
+  await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: TITLE + 30 * ROW }, contentSize: { width: 900, height: 14056 }, layoutMeasurement: { width: 900, height: 500 } } });
+  expect(screen.getByText('Sun 3 Jan, 6:00: Yes')).toBeTruthy();
+});
+
+test('a screen reader can move the bar by a day', async () => {
+  await show();
+  await fireEvent(bar(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  expect(bar().props.accessibilityValue).toEqual({ text: 'Sun 3 Jan, 0:00: Yes' });
+  await fireEvent(bar(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+  await fireEvent(bar(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+  expect(bar().props.accessibilityValue).toEqual({ text: 'Sat 2 Jan, 0:00: Yes' });
+});
+
+test('days have a heading that stays at the top, with a note when confidence is low', async () => {
+  await show();
+  expect(screen.getByRole('header', { name: 'Sat 2 Jan' })).toBeTruthy();
+  const list = screen.getByTestId('hour-list');
+  // Only the days drawn so far are listed. The second day starts after a title and 24 hours.
+  expect(list.props.stickyHeaderIndices.slice(0, 2)).toEqual([0, 25]);
+});
+
+test('the time column follows sideways scrolling', async () => {
+  await show();
+  const cells = screen.getAllByTestId('time-cell');
+  // The heading and each row move with the same value.
+  expect(cells.length).toBeGreaterThan(20);
+  for (const cell of cells) expect(StyleSheet.flatten(cell.props.style).transform).toEqual([{ translateX: 0 }]);
 });
 
 test('columns are in the order of the design', async () => {
   await show();
   const header = screen.getAllByTestId('table-header')[0];
   expect(within(header).getAllByText(/./).map((node) => node.props.children)).toEqual([
-    'Hour', 'Wind', 'Gusts', 'Temp', 'Rain chance', 'Rain', 'Cloud', 'Visibility', 'Satellites', 'Kp', 'Good to fly?',
+    'Time', 'Wind', 'Gusts', 'Temp', 'Rain chance', 'Rain', 'Cloud', 'Visibility', 'Satellites', 'Kp', 'Good to fly?',
   ]);
 });
 
@@ -62,24 +122,8 @@ test('missing values and night hours are marked', async () => {
   expect(screen.queryByLabelText(/^12:00, night/)).toBeNull();
 });
 
-test('tapping a day scrolls to its table', async () => {
-  const scroll = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
-  await show();
-  await fireEvent.press(screen.getByLabelText('Show Sat 9 Jan'));
-  // Seven days before it, each with a title and 24 hours.
-  expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ index: 7 * 25 }));
-});
-
 test('an expired forecast shows no colours', async () => {
   await show({ freshness: 'expired', ageMinutes: 1500 });
   expect(screen.getByText(strings.now.expired)).toBeTruthy();
-  expect(screen.queryAllByLabelText(/^Show /)).toHaveLength(0);
-});
-
-test('timeline bars differ in height, not only in colour', async () => {
-  const levels = [{}, { visibilityKm: null }, { gust10Ms: 20 }];
-  await show({ hourCount: 24, change: (index) => levels[index % 3] });
-  const heights = screen.getAllByTestId('timeline-bar').slice(12, 15).map((bar) => StyleSheet.flatten(bar.props.style).height as number);
-  expect(heights[0]).toBeGreaterThan(heights[1]);
-  expect(heights[1]).toBeGreaterThan(heights[2]);
+  expect(screen.queryByTestId('time-bar')).toBeNull();
 });

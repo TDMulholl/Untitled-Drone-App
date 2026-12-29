@@ -10,6 +10,9 @@ export interface Colors {
   text: string;
   muted: string;
   border: string;
+  line: string; // between table rows
+  night: string;
+  timeColumn: string;
   accent: string;
   onAccent: string;
   warning: string;
@@ -17,10 +20,12 @@ export interface Colors {
 
 const light: Colors = {
   page: '#F4F6F8', card: '#FFFFFF', text: '#16202A', muted: '#55616D', border: '#D5DBE1',
+  line: '#A3AEB9', night: '#DCE2E8', timeColumn: '#C9DCF0',
   accent: '#0B5CAD', onAccent: '#FFFFFF', warning: '#8A4B00',
 };
 const dark: Colors = {
   page: '#0F1419', card: '#1B232B', text: '#EEF2F5', muted: '#A9B4BF', border: '#33404C',
+  line: '#4C5B69', night: '#10161B', timeColumn: '#2B4560',
   accent: '#7CB8F2', onAccent: '#0F1419', warning: '#FFC46B',
 };
 

@@ -32,3 +32,16 @@ export function groupDays({ assessments, weather }: Pick<PlaceForecast, 'assessm
   });
   return days;
 }
+
+// Names one hour, counted from the start of the forecast.
+export function describeMoment(days: Day[], hourIndex: number): string {
+  let left = hourIndex;
+  for (const { title, hours } of days) {
+    if (left < hours.length) {
+      const { clock, assessment } = hours[left];
+      return strings.forecast.moment(title, clock, strings.forecast.answers[assessment.level]);
+    }
+    left -= hours.length;
+  }
+  return '';
+}
