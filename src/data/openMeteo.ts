@@ -9,6 +9,8 @@ const LOW_HEIGHTS_M = [10, 80, 120];
 const PRESSURE_LEVELS = [1000, 975, 950, 925, 900, 875, 850, 825, 800, 775, 750, 700, 650, 600, 550, 500];
 // Pressure levels under this height overlap the low heights or sit underground.
 const LOWEST_LEVEL_M = 150;
+// The highest flying height. Levels above the first one past it aren't needed.
+const HIGHEST_NEEDED_M = 1500;
 
 const hourlyNames = [
   'temperature_2m', 'dew_point_2m', 'precipitation_probability', 'precipitation', 'cloud_cover', 'visibility',
@@ -44,7 +46,9 @@ export function parseForecast(placeId: string, json: unknown, fetchedAt: string)
       const aboveGroundM = aboveSeaM === null ? null : aboveSeaM - elevation;
       if (aboveGroundM !== null && aboveGroundM >= LOWEST_LEVEL_M) add(aboveGroundM, `${level}hPa`);
     }
-    return winds.sort((first, second) => first.heightM - second.heightM);
+    winds.sort((first, second) => first.heightM - second.heightM);
+    const lastNeeded = winds.findIndex((wind) => wind.heightM >= HIGHEST_NEEDED_M);
+    return lastNeeded === -1 ? winds : winds.slice(0, lastNeeded + 1);
   };
 
   const hours = hourly.time.map((seconds, index): HourWeather => {

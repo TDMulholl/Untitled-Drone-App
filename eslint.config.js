@@ -11,4 +11,6 @@ module.exports = defineConfig([
       'no-restricted-imports': ['error', { patterns: ['react*', 'expo*', '**/data/*', '**/ui/*'] }],
     },
   },
+  // Stand-ins for phone parts must be loaded with require.
+  { files: ['test/**'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
 ]);

@@ -24,6 +24,7 @@ export interface DroneSpec {
   minTempC: number;
   maxTempC: number;
   normalSpeedMs: number;
+  normalSpeedEstimated?: boolean; // true when the maker publishes only a top speed
   sportSpeedMs: number;
   flightTimeMin: number;
   sourceUrl: string | null;

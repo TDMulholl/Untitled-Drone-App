@@ -33,6 +33,7 @@ test('Calgary ignores pressure levels near and under the ground', () => {
     expect(heights.filter((height) => height > 120 && height < 150)).toEqual([]);
     expect(windAt(hour.winds, 122)).not.toBeNull();
     expect(windAt(hour.winds, 1500)).not.toBeNull();
+    expect(heights.filter((height) => height > 1500).length).toBeLessThanOrEqual(1);
   }
 });
 

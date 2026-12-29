@@ -48,6 +48,7 @@ export const droneSchema = z.object({
   minTempC: z.number().min(-60).max(60),
   maxTempC: z.number().min(-60).max(80),
   normalSpeedMs: z.number().positive().max(100),
+  normalSpeedEstimated: z.boolean().optional(),
   sportSpeedMs: z.number().positive().max(100),
   flightTimeMin: z.number().positive().max(600),
   sourceUrl: z.string().nullable(),
