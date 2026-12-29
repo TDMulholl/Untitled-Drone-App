@@ -1,18 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 
 import type { Settings } from '../../core/assess';
 import { limitKeys, resolveLimits, type LimitKey, type LimitValues } from '../../core/limits';
-import { formatDistance, type UnitSettings } from '../../core/units';
-import { MAX_DISTANCE_M } from '../../data/backup';
+import type { UnitSettings } from '../../core/units';
 import { newerNumbers } from '../../data/droneList';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { useDroneList } from '../../data/useDroneList';
 import { strings } from '../../strings/en';
 import { BackupCard } from '../../ui/BackupCard';
 import { HeightInput } from '../../ui/HeightInput';
-import { Button, Card, Choices, Field, Page, Words } from '../../ui/kit';
-import { distanceField } from '../../ui/limitFields';
+import { Button, Card, Choices, Page, Words } from '../../ui/kit';
 import { LimitRow } from '../../ui/LimitRow';
 
 const text = strings.settings;
@@ -40,27 +37,6 @@ function DroneCard() {
         </>
       )}
       <Button kind={drone ? 'plain' : 'main'} label={drone ? text.changeDrone : text.pickDrone} onPress={() => router.push('/drone/make')} />
-    </Card>
-  );
-}
-
-function DistanceCard({ distanceM, units, onChange }: { distanceM: number; units: UnitSettings; onChange: (distanceM: number) => void }) {
-  const field = distanceField(units);
-  const [typed, setTyped] = useState<string | null>(null);
-  const [isRefused, setIsRefused] = useState(false);
-  const apply = () => {
-    const metres = field.read(typed ?? field.show(distanceM));
-    const isAllowed = metres !== null && metres > 0 && metres <= MAX_DISTANCE_M;
-    setIsRefused(!isAllowed);
-    if (!isAllowed) return;
-    setTyped(null);
-    onChange(metres);
-  };
-  return (
-    <Card>
-      <Field isNumber label={text.distance} unit={field.unit} value={typed ?? field.show(distanceM)} onChangeText={setTyped} />
-      <Button kind="plain" label={text.set} spokenLabel={`${text.set} ${text.distance}`} onPress={apply} />
-      {isRefused && <Words kind="warning">{text.distanceRange(formatDistance(MAX_DISTANCE_M, units.distance))}</Words>}
     </Card>
   );
 }
@@ -128,7 +104,6 @@ export default function SettingsScreen() {
         <Words kind="muted">{text.purposeHelp}</Words>
       </Card>
       <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />
-      <DistanceCard key={units.distance} distanceM={settings.distanceM} units={units} onChange={(distanceM) => change({ distanceM })} />
       <Card>
         <Words kind="heading">{text.daylight}</Words>
         <Choices

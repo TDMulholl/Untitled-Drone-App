@@ -5,7 +5,6 @@ import { Linking, Pressable } from 'react-native';
 import {
   applyDroneChange, resolveLimits, reviewDroneChange, type DroneSpec, type LimitKey, type Style,
 } from '../../core/limits';
-import { formatWind } from '../../core/units';
 import { droneSchema } from '../../data/backup';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { strings } from '../../strings/en';
@@ -49,7 +48,6 @@ function Review({ drone }: { drone: DroneSpec }) {
   return (
     <Page>
       <Words kind="title">{`${drone.make} ${drone.model}`.trim()}</Words>
-      {drone.normalSpeedEstimated && <Words kind="warning">{text.estimatedSpeed(formatWind(drone.normalSpeedMs, units.wind))}</Words>}
       {drone.sourceUrl !== null && (
         <Button kind="plain" label={text.source} onPress={() => void Linking.openURL(drone.sourceUrl!)} />
       )}

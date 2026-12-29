@@ -1,7 +1,6 @@
 import { isLowerWorse, type LimitKey } from '../core/limits';
 import type { Reason } from '../core/assess';
 import { localTime } from '../core/localTime';
-import type { ReturnTrip } from '../core/returnTrip';
 import {
   formatDistance, formatHeight, formatRain, formatTemperature, formatWind, type UnitSettings,
 } from '../core/units';
@@ -32,35 +31,9 @@ export function formatMeasure(key: LimitKey, value: number, units: UnitSettings)
   }
 }
 
-export const directionName = (bearingDeg: number) => strings.returnTrip.directions[Math.round(bearingDeg / 45) % 8];
+export const directionName = (bearingDeg: number) => strings.directions[Math.round(bearingDeg / 45) % 8];
 
-export function formatSeconds(seconds: number): string {
-  const rounded = Math.round(seconds);
-  return strings.returnTrip.minutesSeconds(Math.floor(rounded / 60), rounded % 60);
-}
-
-// One line about the worst direction.
-export function describeReturnTrip(trip: ReturnTrip, distanceM: number, units: UnitSettings): string {
-  const text = strings.returnTrip;
-  const { worst, directions } = trip;
-  const distance = formatDistance(distanceM, units.distance);
-  const direction = directionName(worst.bearingDeg);
-  if (trip.notEnoughBatteryForHeight) return text.height;
-  if (worst.status === 'no') {
-    if (directions.every(({ status }) => status === 'no')) {
-      return directions.every(({ reason }) => reason === 'battery') ? text.allBattery : text.allWind;
-    }
-    return worst.reason === 'wind' ? text.someWind(direction) : text.someBattery(distance, direction);
-  }
-  return text.line(distance, direction, formatSeconds(worst.outSeconds ?? 0), formatSeconds(worst.backSeconds ?? 0));
-}
-
-export function describeReason(reason: Reason, trip: ReturnTrip | null, distanceM: number, units: UnitSettings): string {
-  if (reason.key === 'returnTrip') {
-    if (!trip) return strings.returnTrip.noData;
-    const line = describeReturnTrip(trip, distanceM, units);
-    return trip.worst.status === 'slow' ? `${strings.returnTrip.slow}. ${line}` : line;
-  }
+export function describeReason(reason: Reason, units: UnitSettings): string {
   const name = strings.measures[reason.key];
   if (reason.value === null || reason.limit === null) return strings.reasonNoData(name);
   const value = formatMeasure(reason.key, reason.value, units);

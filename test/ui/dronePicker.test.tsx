@@ -51,17 +51,16 @@ test('a homemade drone starts with careful numbers and can be named', async () =
   await renderWithData(<ModelScreen />);
   expect(screen.getByLabelText(text.maxWind('km/h')).props.value).toBe('28.8');
   await fireEvent.changeText(screen.getByLabelText(text.name), 'Big quad');
-  await fireEvent.changeText(screen.getByLabelText(text.flightTime), '20');
   await fireEvent.press(screen.getByText(text.next));
   const { params: sent } = (router.push as jest.Mock).mock.calls[0][0];
-  expect(JSON.parse(sent.drone)).toMatchObject({ model: 'Big quad', flightTimeMin: 20, normalSpeedMs: 10, sportSpeedMs: 10 });
+  expect(JSON.parse(sent.drone)).toMatchObject({ model: 'Big quad', minTempC: 0, maxTempC: 40 });
   expect(JSON.parse(sent.drone).maxWindMs).toBeCloseTo(8);
 });
 
-test.each([['0'], ['-3'], ['fast']])('a custom speed of %s is refused', async (typed) => {
+test.each([['0'], ['-3'], ['fast']])('a custom wind of %s is refused', async (typed) => {
   params.mockReturnValue({ kind: 'other' });
   await renderWithData(<ModelScreen />);
-  await fireEvent.changeText(screen.getByLabelText(text.speed('km/h')), typed);
+  await fireEvent.changeText(screen.getByLabelText(text.maxWind('km/h')), typed);
   await fireEvent.press(screen.getByText(text.next));
   expect(screen.getByText(text.badNumbers)).toBeTruthy();
   expect(router.push).not.toHaveBeenCalled();
@@ -94,10 +93,4 @@ test('changing the style updates the review', async () => {
   await renderWithData(<ReviewScreen />, { settings: { ...defaultData.settings } });
   await fireEvent.press(await screen.findByLabelText('Cautious'));
   expect(screen.getByText('Wind: 20 / 35 km/h to 17 / 23 km/h')).toBeTruthy();
-});
-
-test('an estimated speed is explained', async () => {
-  params.mockReturnValue({ drone: JSON.stringify({ ...mini4Pro, normalSpeedMs: 9.6, normalSpeedEstimated: true }) });
-  await renderWithData(<ReviewScreen />);
-  expect(await screen.findByText(text.estimatedSpeed('35 km/h'))).toBeTruthy();
 });

@@ -13,12 +13,11 @@ interface StatusBannerProps {
   isNow: boolean;
   windows: FlyingWindow[];
   timezone: string;
-  distanceM: number;
   units: UnitSettings;
 }
 
 export function StatusBanner(props: StatusBannerProps) {
-  const { assessment, isNow, windows, timezone, distanceM, units } = props;
+  const { assessment, isNow, windows, timezone, units } = props;
   const { back, text } = levelColors[assessment.level];
   const line = [styles.line, { color: text }];
   const title = assessment.level === 'red' && !isNow ? strings.results.redLater : strings.results[assessment.level];
@@ -27,7 +26,7 @@ export function StatusBanner(props: StatusBannerProps) {
     <View style={[styles.banner, { backgroundColor: back }]} accessibilityLiveRegion="polite">
       <Text accessibilityRole="header" style={[styles.title, { color: text }]}>{title}</Text>
       <Text style={line}>
-        {firstReason ? describeReason(firstReason, assessment.returnTrip, distanceM, units) : strings.now.allGood}
+        {firstReason ? describeReason(firstReason, units) : strings.now.allGood}
       </Text>
       <Text style={line}>{describeNext(assessment.time, windows, timezone)}</Text>
     </View>

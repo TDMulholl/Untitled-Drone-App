@@ -5,7 +5,7 @@ import NowScreen from '../../src/app/(tabs)/index';
 import { defaultData, type SavedData } from '../../src/data/backup';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
-import { mini4Pro, steadyWind } from '../core/helpers';
+import { steadyWind } from '../core/helpers';
 import { makeForecast, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -49,19 +49,15 @@ test('an old forecast shows a warning', async () => {
   expect(screen.getByText('Good to fly')).toBeTruthy();
 });
 
-test('without a drone the app asks for one', async () => {
+test('without a drone the app offers to pick one', async () => {
   await show();
-  await fireEvent.press(screen.getByText('Pick your drone to check the return trip'));
+  await fireEvent.press(screen.getByText('Pick your drone to use its own limits'));
   expect(router.push).toHaveBeenCalledWith('/drone/make');
 });
 
-test('the return trip shows the worst direction, all directions and the safety lines', async () => {
-  await show({ settings: { drone: mini4Pro }, change: () => ({ gust10Ms: 5, winds: steadyWind(5) }) });
-  expect(screen.getByText(/^500 m east: 29 s out, 1 min 11 s back$/)).toBeTruthy();
-  for (const line of strings.returnTrip.safety) expect(screen.getByText(line)).toBeTruthy();
-  expect(screen.queryByText('NW')).toBeNull();
-  await fireEvent.press(screen.getByText('Show all directions'));
-  for (const name of strings.returnTrip.shortDirections) expect(screen.getByText(name)).toBeTruthy();
+test('the wind tile says where the wind comes from', async () => {
+  await show({ change: () => ({ winds: steadyWind(5, 270) }) });
+  expect(screen.getByText('at 122 m, from the west')).toBeTruthy();
 });
 
 test('the legal note shows only above 122 m', async () => {

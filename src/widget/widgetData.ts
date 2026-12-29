@@ -48,7 +48,7 @@ function stateForHour(forecast: PlaceForecast, index: number, fetchedAt: number,
   return {
     status: assessment.level,
     title: strings.results[assessment.level],
-    reason: reason ? describeReason(reason, assessment.returnTrip, saved.settings.distanceM, saved.units) : strings.now.allGood,
+    reason: reason ? describeReason(reason, saved.units) : strings.now.allGood,
     nextWindow: describeNext(assessment.time, forecast.windows, timezone),
     age: strings.widget.updated(`${updated.weekday} ${updated.clock}`),
   };

@@ -23,7 +23,7 @@ function nextGoodWindow(forecast: PlaceForecast | null | undefined) {
   return isUsable(forecast) ? forecast.windows.find(({ level }) => level === 'green') ?? null : null;
 }
 
-function PlaceDetails({ forecast, distanceM, units }: { forecast?: PlaceForecast | null; distanceM: number; units: UnitSettings }) {
+function PlaceDetails({ forecast, units }: { forecast?: PlaceForecast | null; units: UnitSettings }) {
   if (forecast === undefined) return <Words kind="muted">{text.loading}</Words>;
   if (forecast === null) return <Words kind="muted">{text.noForecast}</Words>;
   if (!isUsable(forecast)) return <Words kind="muted">{strings.now.expired}</Words>;
@@ -35,7 +35,7 @@ function PlaceDetails({ forecast, distanceM, units }: { forecast?: PlaceForecast
       <LevelBadge level={assessment.level} label={strings.results[assessment.level]} />
       <Words>{window ? text.window(formatWindow(window, forecast.weather.timezone)) : text.noWindow}</Words>
       {forecast.freshness === 'old' && <Words kind="warning">{describeAge(forecast.ageMinutes)}</Words>}
-      {reason && <Words kind="muted">{describeReason(reason, assessment.returnTrip, distanceM, units)}</Words>}
+      {reason && <Words kind="muted">{describeReason(reason, units)}</Words>}
     </>
   );
 }
@@ -65,7 +65,7 @@ export default function PlacesScreen() {
         <Card key={place.id}>
           <Pressable accessibilityRole="button" onPress={() => open(place)} style={{ gap: 6 }}>
             <Words kind="heading" testID="place-name">{place.name}</Words>
-            <PlaceDetails forecast={forecasts[place.id]} distanceM={saved.settings.distanceM} units={saved.units} />
+            <PlaceDetails forecast={forecasts[place.id]} units={saved.units} />
           </Pressable>
           {isEditing && <Button kind="plain" label={text.remove(place.name)} onPress={() => remove(place)} />}
         </Card>

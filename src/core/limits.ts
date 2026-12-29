@@ -23,10 +23,11 @@ export interface DroneSpec {
   maxWindMs: number;
   minTempC: number;
   maxTempC: number;
-  normalSpeedMs: number;
+  // In the drone list, but not used by the app yet.
+  normalSpeedMs?: number;
   normalSpeedEstimated?: boolean; // true when the maker publishes only a top speed
-  sportSpeedMs: number;
-  flightTimeMin: number;
+  sportSpeedMs?: number;
+  flightTimeMin?: number;
   sourceUrl: string | null;
 }
 
@@ -53,23 +54,16 @@ export const generalLimits: Limits = {
 
 export const limitKeys = Object.keys(generalLimits) as LimitKey[];
 
-const styles: Record<Style, { windShare: number; reserve: number }> = {
-  cautious: { windShare: 0.6, reserve: 0.4 },
-  average: { windShare: 0.75, reserve: 0.3 },
-  confident: { windShare: 0.9, reserve: 0.25 },
-};
+// How much of the maker's wind limit each style uses.
+const windShares: Record<Style, number> = { cautious: 0.6, average: 0.75, confident: 0.9 };
 
 const YELLOW_SHARE = 0.75;
 const GUST_OVER_WIND = 1.2;
 
 export const isLowerWorse = (key: LimitKey) => key === 'visibility' || key === 'tempLow' || key === 'satellites';
 
-export function batteryReserve(style: Style): number {
-  return styles[style].reserve;
-}
-
 export function droneLimits(drone: DroneSpec, style: Style): Partial<Limits> {
-  const windRed = drone.maxWindMs * styles[style].windShare;
+  const windRed = drone.maxWindMs * windShares[style];
   const gustRed = Math.min(windRed * GUST_OVER_WIND, drone.maxWindMs);
   return {
     wind: { yellow: windRed * YELLOW_SHARE, red: windRed, origin: 'drone' },

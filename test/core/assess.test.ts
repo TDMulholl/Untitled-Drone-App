@@ -6,7 +6,7 @@ const settings = (changes: Partial<Settings> = {}): Settings => ({ ...defaultSet
 
 test('default settings', () => {
   expect(defaultSettings).toEqual({
-    drone: null, style: 'average', purpose: 'general', edits: {}, heightM: 122, distanceM: 500, daylightOnly: true,
+    drone: null, style: 'average', purpose: 'general', edits: {}, heightM: 122, daylightOnly: true,
   });
 });
 
@@ -14,7 +14,6 @@ test('an hour with only good measures is green, without a drone picked', () => {
   const result = assessHour(makeHour(), goodExtras, settings());
   expect(result.level).toBe('green');
   expect(result.reasons).toEqual([]);
-  expect(result.returnTrip).toBeNull();
 });
 
 test('gusts over the red limit come first with their value and limit', () => {
@@ -48,16 +47,10 @@ test('Kp 9 alone gives yellow', () => {
   expect(assessHour(makeHour(), { ...goodExtras, kp: 9 }, settings()).level).toBe('yellow');
 });
 
-test('some blocked directions give yellow and all eight give red', () => {
+test('strong wind inside the limits stays green, with a drone picked', () => {
   const loose = { wind: { yellow: 50, red: 60 }, gust: { yellow: 50, red: 60 } };
-  const windy = (speedMs: number) => makeHour({ gust10Ms: speedMs, winds: steadyWind(speedMs) });
-  const some = assessHour(windy(11), goodExtras, settings({ drone: mini4Pro, edits: loose }));
-  expect(some.returnTrip!.directions.some((direction) => direction.status === 'no')).toBe(true);
-  expect(some.returnTrip!.directions.some((direction) => direction.status !== 'no')).toBe(true);
-  expect(some.level).toBe('yellow');
-  expect(some.reasons[0]).toMatchObject({ key: 'returnTrip', level: 'yellow' });
-  expect(assessHour(windy(20), goodExtras, settings({ drone: mini4Pro, edits: loose })).level).toBe('red');
-  expect(assessHour(windy(20), goodExtras, settings({ edits: loose })).level).toBe('green');
+  const hour = makeHour({ gust10Ms: 20, winds: steadyWind(20) });
+  expect(assessHour(hour, goodExtras, settings({ drone: mini4Pro, edits: loose })).level).toBe('green');
 });
 
 test('darkness does not change the colour', () => {

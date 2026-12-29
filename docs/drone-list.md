@@ -29,7 +29,7 @@ The app reads `src/data/drones.json`. Every number was read from the maker's own
 | Parrot | [ANAFI](https://www.parrot.com/en/drones/anafi/technical-specifications) | 13.8 | -10 to 40 | 9.0* | 15 | 25 |
 | Skydio | [X10](https://www.skydio.com/x10/technical-specs) | 12.8 | -20 to 45 | 16 | 20 | 40 |
 
-\* Estimated as 60% of the top speed, because the maker only publishes one speed. Makers that publish both give between 50% and 75% for most drones, so this is a careful guess. The app says so when the drone is picked.
+\* Estimated as 60% of the top speed, because the maker only publishes one speed. Makers that publish both give between 50% and 75% for most drones, so this is a careful guess. The app does not use the speeds and flight times for now.
 
 ## Choices made
 

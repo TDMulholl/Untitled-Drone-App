@@ -1,5 +1,5 @@
 import {
-  applyDroneChange, batteryReserve, droneLimits, generalLimits, levelFor, resolveLimits, reviewDroneChange,
+  applyDroneChange, droneLimits, generalLimits, levelFor, resolveLimits, reviewDroneChange,
   type LimitKey, type Purpose, type Style,
 } from '../../src/core/limits';
 import { mini4Pro } from './helpers';
@@ -75,10 +75,6 @@ test('a purpose never loosens a limit', () => {
 test('a hand edit wins over the purpose', () => {
   const limits = resolveLimits(mini4Pro, 'average', 'photo', { gust: { yellow: 5, red: 6 } });
   expect(limits.gust).toEqual({ yellow: 5, red: 6, origin: 'edited' });
-});
-
-test('battery reserve for each style', () => {
-  expect([batteryReserve('cautious'), batteryReserve('average'), batteryReserve('confident')]).toEqual([0.4, 0.3, 0.25]);
 });
 
 test('the drone review lists only limits that change, and flags a looser old one', () => {

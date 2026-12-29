@@ -22,7 +22,7 @@ test('the list has at least 20 drones with believable, sourced numbers', () => {
     expect(drone.maxWindMs).toBeLessThanOrEqual(20);
     expect(drone.flightTimeMin).toBeGreaterThanOrEqual(5);
     expect(drone.flightTimeMin).toBeLessThanOrEqual(60);
-    expect(drone.sportSpeedMs).toBeGreaterThanOrEqual(drone.normalSpeedMs);
+    expect(drone.sportSpeedMs!).toBeGreaterThanOrEqual(drone.normalSpeedMs!);
     expect(drone.minTempC).toBeLessThan(drone.maxTempC);
   }
   expect(new Set(list.drones.map((drone) => drone.id)).size).toBe(list.drones.length);
@@ -85,7 +85,7 @@ test('changed numbers are reported and not applied', () => {
 test('custom drones start with careful numbers', () => {
   for (const kind of ['other', 'homemade'] as const) {
     expect(customDrone(kind)).toMatchObject({
-      maxWindMs: 8, minTempC: 0, maxTempC: 40, normalSpeedMs: 10, flightTimeMin: 15, sourceUrl: null,
+      maxWindMs: 8, minTempC: 0, maxTempC: 40, sourceUrl: null,
     });
   }
   expect(customDrone('other').id).not.toBe(customDrone('homemade').id);

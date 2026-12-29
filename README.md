@@ -1,6 +1,6 @@
 # Untitled Drone App
 
-A drone weather app for Canada, Android first. It shows when it is good to fly, and whether a drone can make it back against the wind.
+A drone weather app for Canada, Android first. It shows when it is good to fly, and why.
 
 Airspace checks stay in [NAV Drone](https://www.navcanada.ca/en/flight-planning/drone-flight-planning.aspx). The app links to it.
 
@@ -8,7 +8,6 @@ Airspace checks stay in [NAV Drone](https://www.navcanada.ca/en/flight-planning/
 
 - Colours each hour green, yellow or red from the limits of the pilot's own drone, and says why.
 - Lists the next good windows for up to 14 days, for several places.
-- Checks that the drone can get back against the wind, in eight directions.
 - Shows one place in a home screen widget.
 - Works offline with the last forecast. There are no accounts, ads or tracking. See the [privacy policy](docs/privacy-policy.md).
 

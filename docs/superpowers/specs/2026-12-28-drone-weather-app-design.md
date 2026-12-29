@@ -1,5 +1,7 @@
 # Drone weather app: design
 
+> **Changed on 2026-12-28, after the first phone test:** the return-trip check and the planned distance were taken out of the first release. They may come back in a later version. The last version with the check is commit `7530653`. The parts below that describe it do not match the app.
+
 Status: approved by Tyler on 28 December 2026, with two changes now included: flying height goes above 122 m, and Average is the default style.
 
 Items marked **(proposed)** are starting values or calls made while writing. Tyler has not chosen them, and they can change.

@@ -36,7 +36,7 @@ test.each<[string, (copy: any) => void]>([
   ['a missing part', (copy) => { delete copy.places; }],
   ['a latitude off the map', (copy) => { copy.places[0].latitude = 95; }],
   ['an unknown style', (copy) => { copy.settings.style = 'reckless'; }],
-  ['a drone with no speed', (copy) => { copy.settings.drone.normalSpeedMs = 0; }],
+  ['a drone with no wind limit', (copy) => { copy.settings.drone.maxWindMs = 0; }],
 ])('%s is refused', (_name, change) => {
   expect(readImport(changed(change))).toEqual({ ok: false, reason: 'invalid' });
 });
@@ -48,4 +48,9 @@ test.each(['null', '[]', '3', '{}'])('JSON that is not an export is refused: %s'
 test('a selected place that is not in the list is cleared', () => {
   const result = readImport(changed((copy) => { copy.places = []; }));
   expect(result).toMatchObject({ ok: true, data: { selectedPlaceId: null, widgetPlaceId: null } });
+});
+
+test('data saved with the old return trip distance can still be read', () => {
+  const old = { ...defaultData, settings: { ...defaultData.settings, distanceM: 500 } };
+  expect(readImport(JSON.stringify(old))).toEqual({ ok: true, data: defaultData });
 });

@@ -58,7 +58,7 @@ export function makesInOrder(list: DroneList): { common: string[]; others: strin
   };
 }
 
-const numberKeys = ['maxWindMs', 'minTempC', 'maxTempC', 'normalSpeedMs', 'sportSpeedMs', 'flightTimeMin'] as const;
+const numberKeys = ['maxWindMs', 'minTempC', 'maxTempC'] as const;
 
 // The list entry for a saved drone, only when its numbers have changed.
 export function newerNumbers(saved: DroneSpec, list: DroneList): DroneSpec | null {
@@ -67,8 +67,5 @@ export function newerNumbers(saved: DroneSpec, list: DroneList): DroneSpec | nul
 }
 
 export function customDrone(kind: 'other' | 'homemade'): DroneSpec {
-  return {
-    id: `custom-${kind}`, make: '', model: '', maxWindMs: 8, minTempC: 0, maxTempC: 40,
-    normalSpeedMs: 10, sportSpeedMs: 10, flightTimeMin: 15, sourceUrl: null,
-  };
+  return { id: `custom-${kind}`, make: '', model: '', maxWindMs: 8, minTempC: 0, maxTempC: 40, sourceUrl: null };
 }

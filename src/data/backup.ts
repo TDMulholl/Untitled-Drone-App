@@ -26,7 +26,6 @@ export type ImportResult =
 
 export const MIN_HEIGHT_M = 10;
 export const MAX_HEIGHT_M = 1500;
-export const MAX_DISTANCE_M = 20_000;
 
 export const defaultData: SavedData = {
   version: 1,
@@ -47,10 +46,10 @@ export const droneSchema = z.object({
   maxWindMs: z.number().positive().max(50),
   minTempC: z.number().min(-60).max(60),
   maxTempC: z.number().min(-60).max(80),
-  normalSpeedMs: z.number().positive().max(100),
+  normalSpeedMs: z.number().positive().max(100).optional(),
   normalSpeedEstimated: z.boolean().optional(),
-  sportSpeedMs: z.number().positive().max(100),
-  flightTimeMin: z.number().positive().max(600),
+  sportSpeedMs: z.number().positive().max(100).optional(),
+  flightTimeMin: z.number().positive().max(600).optional(),
   sourceUrl: z.string().nullable(),
 });
 
@@ -72,7 +71,6 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     purpose: z.enum(['general', 'photo', 'mapping', 'inspection', 'fpv']),
     edits: z.partialRecord(z.enum(limitKeys as [string, ...string[]]), limitSchema),
     heightM: z.number().min(MIN_HEIGHT_M).max(MAX_HEIGHT_M),
-    distanceM: z.number().positive().max(MAX_DISTANCE_M),
     daylightOnly: z.boolean(),
   }),
   units: z.object({

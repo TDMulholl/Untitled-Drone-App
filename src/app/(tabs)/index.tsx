@@ -17,12 +17,11 @@ import { useSavedData } from '../../data/SavedDataProvider';
 import { usePlaceForecast } from '../../data/usePlaceForecast';
 import { strings } from '../../strings/en';
 import { DataAge } from '../../ui/DataAge';
-import { describeReason, formatHeightText, formatMeasure } from '../../ui/describe';
+import { describeReason, directionName, formatHeightText, formatMeasure } from '../../ui/describe';
 import { HourPicker } from '../../ui/HourPicker';
 import { Button, Card, Choices, Page, SPACE, Words } from '../../ui/kit';
 import { MeasureTile } from '../../ui/MeasureTile';
 import { NavDroneButton } from '../../ui/NavDroneButton';
-import { ReturnTripCard } from '../../ui/ReturnTripCard';
 import { StatusBanner } from '../../ui/StatusBanner';
 
 const LEGAL_HEIGHT_M = 122;
@@ -50,6 +49,8 @@ interface HourProps {
 function Tiles({ assessment, hour, saved, isDailyKp, goldenHour }: HourProps & { isDailyKp: boolean; goldenHour: string }) {
   const { units, settings } = saved;
   const height = strings.atHeight(formatHeightText(settings.heightM, units));
+  const windFromDeg = windAt(hour.winds, settings.heightM)?.directionDeg;
+  const windNote = windFromDeg === undefined ? height : `${height}, ${strings.windFrom(directionName(windFromDeg))}`;
   const { measures } = assessment;
   const tile = (key: LimitKey, note?: string, level = measures[key].level) => {
     const { value } = measures[key];
@@ -59,7 +60,7 @@ function Tiles({ assessment, hour, saved, isDailyKp, goldenHour }: HourProps & {
   };
   return (
     <View style={styles.tiles}>
-      {tile('wind', height)}
+      {tile('wind', windNote)}
       {tile('gust', `${height}, ${strings.estimate}`)}
       {tile('tempLow', height, worstOf(measures.tempLow.level, measures.tempHigh.level))}
       {tile('rainChance')}
@@ -114,10 +115,7 @@ function HourDetails({ place, forecast }: { place: Place; forecast: PlaceForecas
 
   return (
     <>
-      <StatusBanner
-        assessment={assessment} isNow={index === 0} windows={windows} timezone={timezone}
-        distanceM={settings.distanceM} units={units}
-      />
+      <StatusBanner assessment={assessment} isNow={index === 0} windows={windows} timezone={timezone} units={units} />
       {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning">{strings.now.legalNote}</Words>}
       {isLowSun && <Words kind="warning">{strings.now.lowSun}</Words>}
       <Words kind="heading">{strings.now.pickHour}</Words>
@@ -129,7 +127,7 @@ function HourDetails({ place, forecast }: { place: Place; forecast: PlaceForecas
         <Card>
           <Words kind="heading">{strings.now.why}</Words>
           {assessment.reasons.slice(1).map((reason) => (
-            <Words key={reason.key}>{describeReason(reason, assessment.returnTrip, settings.distanceM, units)}</Words>
+            <Words key={reason.key}>{describeReason(reason, units)}</Words>
           ))}
         </Card>
       )}
@@ -139,10 +137,7 @@ function HourDetails({ place, forecast }: { place: Place; forecast: PlaceForecas
           {laterWindows.map((window) => <Words key={window.start}>{formatWindow(window, timezone)}</Words>)}
         </Card>
       )}
-      <ReturnTripCard
-        hasDrone={settings.drone !== null} trip={assessment.returnTrip} distanceM={settings.distanceM} units={units}
-        windFromDeg={windAt(hour.winds, settings.heightM)?.directionDeg ?? null} onPickDrone={() => router.push('/drone/make')}
-      />
+      {settings.drone === null && <Button kind="plain" label={strings.now.pickDrone} onPress={() => router.push('/drone/make')} />}
       <Tiles
         assessment={assessment} hour={hour} saved={saved} isDailyKp={forecast.kpDaily[index]}
         goldenHour={describeGoldenHour(place, assessment.time, timezone)}
