@@ -13,8 +13,10 @@ export interface WeatherAlert {
   area: string | null;
   text: string;
   issued: string | null;
+  starts: string | null;
   ends: string | null; // when the weather is expected to end
   expires: string | null; // when the alert itself is no longer valid
+  colour: string | null; // red is the most serious, then orange and yellow
   impact: string | null;
   confidence: string | null;
 }
@@ -40,14 +42,16 @@ const optionalTime = z.string().nullish().transform((text) => {
 });
 const answerSchema = z.object({
   features: z.array(z.object({
+    id: z.string(),
     properties: z.object({
-      id: z.string(),
       alert_name_en: z.string(),
       alert_text_en: z.string(),
       feature_name_en: optionalText,
       publication_datetime: optionalTime,
+      validity_datetime: optionalTime,
       event_end_datetime: optionalTime,
       expiration_datetime: optionalTime,
+      risk_colour_en: optionalText,
       impact_en: optionalText,
       confidence_en: optionalText,
       status_en: optionalText,
@@ -55,16 +59,23 @@ const answerSchema = z.object({
   })),
 });
 
+const colours = ['red', 'orange', 'yellow'];
+const rank = ({ colour }: WeatherAlert) => {
+  const place = colours.indexOf(colour?.toLowerCase() ?? '');
+  return place === -1 ? colours.length : place;
+};
+
 export function parseAlerts(json: unknown): WeatherAlert[] {
   const answer = answerSchema.safeParse(json);
   if (!answer.success) throw new SourceError('badData', answer.error.message);
-  return answer.data.features.map(({ properties }) => properties)
+  return answer.data.features.map(({ id, properties }) => ({ id, ...properties }))
     .filter(({ status_en: status }) => !/ended|cancel/i.test(status ?? ''))
     .map((alert) => ({
       id: alert.id, name: alert.alert_name_en, area: alert.feature_name_en, text: alert.alert_text_en,
-      issued: alert.publication_datetime, ends: alert.event_end_datetime, expires: alert.expiration_datetime,
-      impact: alert.impact_en, confidence: alert.confidence_en,
-    }));
+      issued: alert.publication_datetime, starts: alert.validity_datetime, ends: alert.event_end_datetime, expires: alert.expiration_datetime,
+      colour: alert.risk_colour_en, impact: alert.impact_en, confidence: alert.confidence_en,
+    }))
+    .sort((first, second) => rank(first) - rank(second));
 }
 
 function fetchAlerts({ latitude, longitude }: Place): Promise<WeatherAlert[]> {

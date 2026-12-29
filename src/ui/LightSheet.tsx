@@ -24,11 +24,13 @@ function showShadow(heightDeg: number): string {
 function SunCompass({ directionDeg }: { directionDeg: number }) {
   const colors = useColors();
   return (
-    <View testID="sun-compass" accessible={false} style={[styles.compass, { borderColor: colors.border }]}>
+    <View testID="sun-compass" accessible={false} style={styles.compass}>
       <Words kind="muted" style={styles.north}>{text.north}</Words>
-      <View style={[styles.needle, { transform: [{ rotate: `${directionDeg}deg` }] }]}>
-        <View style={[styles.sun, { backgroundColor: colors.accent }]} />
-        <View style={[styles.shadow, { backgroundColor: colors.muted }]} />
+      <View style={[styles.circle, { borderColor: colors.border }]}>
+        <View style={[styles.needle, { transform: [{ rotate: `${directionDeg}deg` }] }]}>
+          <View style={[styles.sun, { backgroundColor: colors.accent }]} />
+          <View style={[styles.shadow, { backgroundColor: colors.muted }]} />
+        </View>
       </View>
     </View>
   );
@@ -108,8 +110,9 @@ export function LightSheet({ place, time, moment, timezone, golden, onClose }: L
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: SPACE },
   words: { flex: 1, gap: 4 },
-  compass: { width: COMPASS_SIZE, height: COMPASS_SIZE, borderRadius: COMPASS_SIZE / 2, borderWidth: 2, alignItems: 'center' },
-  north: { position: 'absolute', top: 14, fontSize: 12, lineHeight: 14 },
+  compass: { alignItems: 'center', gap: 8, paddingBottom: DOT_SIZE / 2 },
+  circle: { width: COMPASS_SIZE, height: COMPASS_SIZE, borderRadius: COMPASS_SIZE / 2, borderWidth: 2, alignItems: 'center' },
+  north: { fontSize: 12, lineHeight: 14 },
   needle: { position: 'absolute', top: -2, bottom: -2, width: DOT_SIZE, alignItems: 'center' },
   sun: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2, marginTop: -DOT_SIZE / 2 },
   shadow: { position: 'absolute', top: '50%', width: 4, height: '36%', borderRadius: 2 },

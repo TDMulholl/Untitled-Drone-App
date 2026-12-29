@@ -9,17 +9,20 @@ const ottawa = { id: '45.421,-75.691', name: 'Ottawa', latitude: 45.42149, longi
 const now = new Date('2027-01-02T17:00:00.000Z');
 const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 
-// The fields of the weather-alerts collection of api.weather.gc.ca.
+// Same shape as a real answer of 29 December 2026. The id is outside the properties.
 const snowfall = {
   id: 'alert-1', alert_code: 'SFW', alert_type: 'warning',
-  alert_name_en: 'yellow warning - snowfall', alert_short_name_en: 'snowfall warning',
+  alert_name_en: 'snowfall warning', alert_short_name_en: 'Snowfall',
   alert_text_en: 'Heavy snow is expected.\n\nWhat:\nSnowfall amounts of 15 cm.  \n\n###\n',
-  publication_datetime: '2027-01-02T15:12:00Z', validity_datetime: '2027-01-02T15:12:00Z',
+  publication_datetime: '2027-01-02T15:12:00Z', validity_datetime: '2027-01-02T20:00:00Z',
   event_end_datetime: '2027-01-03T06:00:00Z', expiration_datetime: '2027-01-03T07:12:00Z',
-  risk_colour_en: 'yellow', confidence_en: 'high', impact_en: 'moderate',
-  feature_name_en: 'Ottawa North - Kanata - Orléans', province: 'ON', status_en: 'active',
+  risk_colour_en: 'yellow', confidence_en: 'High', impact_en: 'Moderate',
+  feature_name_en: 'Ottawa North - Kanata - Orléans', province: 'ON', status_en: 'issued',
 };
-const answer = (...alerts: object[]) => ({ type: 'FeatureCollection', features: alerts.map((properties) => ({ type: 'Feature', geometry: null, properties })) });
+const answer = (...alerts: object[]) => ({ type: 'FeatureCollection', features: alerts.map((alert) => {
+  const { id, ...properties } = alert as typeof snowfall;
+  return { type: 'Feature', id, geometry: null, properties };
+}) });
 
 let alerts: typeof Alerts;
 beforeEach(async () => {
@@ -34,9 +37,9 @@ test('an alert keeps its official words exactly', async () => {
   globalThis.fetch = fakeFetch(answer(snowfall));
   expect(await get()).toEqual({
     alerts: [{
-      id: 'alert-1', name: 'yellow warning - snowfall', area: 'Ottawa North - Kanata - Orléans', text: snowfall.alert_text_en,
-      issued: '2027-01-02T15:12:00.000Z', ends: '2027-01-03T06:00:00.000Z', expires: '2027-01-03T07:12:00.000Z',
-      impact: 'moderate', confidence: 'high',
+      id: 'alert-1', name: 'snowfall warning', area: 'Ottawa North - Kanata - Orléans', text: snowfall.alert_text_en,
+      issued: '2027-01-02T15:12:00.000Z', starts: '2027-01-02T20:00:00.000Z', ends: '2027-01-03T06:00:00.000Z', expires: '2027-01-03T07:12:00.000Z',
+      colour: 'yellow', impact: 'Moderate', confidence: 'High',
     }],
     hasFailed: false,
   });
@@ -69,9 +72,9 @@ test('alerts are kept for 10 minutes, unless asked for again', async () => {
 test('expired, ended and cancelled alerts are left out', async () => {
   globalThis.fetch = fakeFetch(answer(
     { ...snowfall, id: 'expired', expiration_datetime: '2027-01-02T16:59:00Z' }, { ...snowfall, id: 'ended', status_en: 'ended' },
-    { ...snowfall, id: 'cancelled', status_en: 'Cancelled' }, { ...snowfall, id: 'updated', status_en: 'updated' },
+    { ...snowfall, id: 'cancelled', status_en: 'Cancelled' }, { ...snowfall, id: 'continued', status_en: 'continued' },
   ));
-  expect((await get()).alerts.map(({ id }) => id)).toEqual(['updated']);
+  expect((await get()).alerts.map(({ id }) => id)).toEqual(['continued']);
 });
 
 test('a saved alert shows offline until it expires, and the app says that the check failed', async () => {
@@ -82,11 +85,18 @@ test('a saved alert shows offline until it expires, and the app says that the ch
   expect(await get(later(24 * 60))).toEqual({ alerts: [], hasFailed: true });
 });
 
+test('the most serious colour comes first', async () => {
+  globalThis.fetch = fakeFetch(answer(
+    { ...snowfall, id: 'statement', risk_colour_en: null }, snowfall, { ...snowfall, id: 'orange', risk_colour_en: 'orange' }, { ...snowfall, id: 'red', risk_colour_en: 'Red' },
+  ));
+  expect((await get()).alerts.map(({ id }) => id)).toEqual(['red', 'orange', 'alert-1', 'statement']);
+});
+
 test('missing details do not hide an alert', async () => {
   globalThis.fetch = fakeFetch(answer({
     ...snowfall, impact_en: null, confidence_en: null, event_end_datetime: null, expiration_datetime: 'unknown', status_en: null, feature_name_en: null,
   }));
-  expect((await get()).alerts[0]).toMatchObject({ name: 'yellow warning - snowfall', impact: null, confidence: null, ends: null, expires: null, area: null });
+  expect((await get()).alerts[0]).toMatchObject({ name: 'snowfall warning', impact: null, confidence: null, ends: null, expires: null, area: null });
 });
 
 test('an answer that is not a list of alerts counts as a failure', async () => {

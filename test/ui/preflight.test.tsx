@@ -542,8 +542,8 @@ test('the light planner says when the sun is down', async () => {
 });
 
 const snowfall: WeatherAlert = {
-  id: 'alert-1', name: 'yellow warning - snowfall', area: 'Ottawa North - Kanata - Orléans', text: 'Heavy snow is expected.\n\nWhat:\nSnowfall amounts of 15 cm.',
-  issued: '2027-01-02T15:12:00.000Z', ends: '2027-01-03T06:00:00.000Z', expires: '2027-01-03T07:12:00.000Z', impact: 'moderate', confidence: 'high',
+  id: 'alert-1', name: 'snowfall warning', area: 'Ottawa North - Kanata - Orléans', text: 'Heavy snow is expected.\n\nWhat:\nSnowfall amounts of 15 cm.',
+  issued: '2027-01-02T15:12:00.000Z', starts: '2027-01-02T20:00:00.000Z', ends: '2027-01-03T06:00:00.000Z', expires: '2027-01-03T07:12:00.000Z', colour: 'yellow', impact: 'Moderate', confidence: 'High',
 };
 
 test('without an alert there is no alert line', async () => {
@@ -554,10 +554,10 @@ test('without an alert there is no alert line', async () => {
 test('an official alert shows its exact name, and its popup the whole text with the source', async () => {
   setAlerts([snowfall]);
   await show();
-  await fireEvent.press(screen.getByRole('button', { name: 'Environment Canada alert: yellow warning - snowfall' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Environment Canada alert: snowfall warning' }));
   expect(screen.getByText('Ottawa North - Kanata - Orléans')).toBeTruthy();
-  expect(screen.getByText('Issued Sat 10:12, until Sun 1:00')).toBeTruthy();
-  expect(screen.getByText('Impact: moderate. Confidence: high.')).toBeTruthy();
+  expect(screen.getByText('From Sat 15:00 until Sun 1:00. Issued Sat 10:12.')).toBeTruthy();
+  expect(screen.getByText('Colour: yellow. Impact: Moderate. Confidence: High.')).toBeTruthy();
   expect(screen.getByText(snowfall.text)).toBeTruthy();
   expect(screen.getByText('Data Source: Environment and Climate Change Canada')).toBeTruthy();
   expect(screen.getByText(strings.alerts.note)).toBeTruthy();
@@ -567,10 +567,10 @@ test('an official alert shows its exact name, and its popup the whole text with 
 });
 
 test('more than one alert shows the first name and the number of others', async () => {
-  setAlerts([snowfall, { ...snowfall, id: 'alert-2', name: 'orange warning - wind' }]);
+  setAlerts([snowfall, { ...snowfall, id: 'alert-2', name: 'wind warning' }]);
   await show();
-  await fireEvent.press(screen.getByRole('button', { name: 'Environment Canada alert: yellow warning - snowfall, and 1 more' }));
-  expect(screen.getByText('orange warning - wind')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Environment Canada alert: snowfall warning, and 1 more' }));
+  expect(screen.getByText('wind warning')).toBeTruthy();
 });
 
 test('an alert does not change the result', async () => {

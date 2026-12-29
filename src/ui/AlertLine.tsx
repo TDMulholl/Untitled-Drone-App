@@ -18,8 +18,9 @@ function AlertCard({ alert, timezone }: { alert: WeatherAlert; timezone: string 
     return `${weekday} ${clock}`;
   };
   const end = alert.ends ?? alert.expires;
-  const times = [alert.issued && text.issued(show(alert.issued)), end && text.until(show(end))].filter(Boolean).join(', ');
-  const details = [alert.impact && text.impact(alert.impact), alert.confidence && text.confidence(alert.confidence)].filter(Boolean).join(' ');
+  const span = end && (alert.starts ? text.between(show(alert.starts), show(end)) : text.until(show(end)));
+  const times = [span, alert.issued && text.issued(show(alert.issued))].filter(Boolean).join(' ');
+  const details = [alert.colour && text.colour(alert.colour), alert.impact && text.impact(alert.impact), alert.confidence && text.confidence(alert.confidence)].filter(Boolean).join(' ');
   return (
     <Card>
       <Words kind="heading">{alert.name}</Words>
