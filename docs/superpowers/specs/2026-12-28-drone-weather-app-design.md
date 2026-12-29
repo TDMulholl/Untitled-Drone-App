@@ -192,7 +192,7 @@ Check values for tests:
 ### Fog and lens moisture
 
 - **Lens moisture:** the pilot picks where the drone has been: outside, indoors (21°C) or an air-conditioned car (18°C) (proposed). If that temperature is at or below the outdoor dew point, the app warns the lens may fog and to let the drone adjust first. If it is under 5°C outside, it warns against taking the cold drone straight indoors.
-- **Fog:** "Possible" when air is within 2°C of its dew point and wind at 10 m is under 10 km/h. "Likely" when forecast visibility is also under 1 km (proposed). It is a note beside the result and doesn't change the colour.
+- **Fog:** "Likely" when air is within 2°C of its dew point, wind at 10 m is under 10 km/h and forecast visibility is under 1 km. It is a note beside the result and does not change the colour. A weaker "Possible" note was removed after the fog test (see `docs/decisions/fog.md`).
 - **Fog test before release:** compare one year of past forecasts with hourly reports from five Canadian airport stations. Keep "Likely" only if there are at least 100 such hours and half of them had fog reported. Keep "Possible" only if at least one in five did (proposed). Leave out whatever fails.
 
 ### Places

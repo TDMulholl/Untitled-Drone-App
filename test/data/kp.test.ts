@@ -38,3 +38,11 @@ test('two failed or unreadable sources give an error', async () => {
   await expect(fetchKp(jest.fn(async () => answer('', 500)))).rejects.toMatchObject({ kind: 'server' });
   await expect(fetchKp(jest.fn(async () => answer('<html>')))).rejects.toMatchObject({ kind: 'badData' });
 });
+
+test('reads real files from NOAA', () => {
+  const real = parseKp(readFileSync('test/fixtures/kp-3-day-noaa.txt', 'utf8'), readFileSync('test/fixtures/kp-27-day-noaa.txt', 'utf8'));
+  expect(real.blocks).toHaveLength(24);
+  expect(real.days).toHaveLength(27);
+  expect(kpAt(real, '2026-12-31T05:00:00.000Z')).toEqual({ value: 2.67, daily: false });
+  expect(kpAt(real, '2027-01-01T05:00:00.000Z')).toEqual({ value: 3, daily: true });
+});

@@ -16,7 +16,7 @@ const TITLE_HEIGHT = 44;
 
 const text = strings.forecast;
 const headings = [
-  text.hour, strings.measures.wind, strings.measures.gust, strings.measures.tempLow, strings.measures.rainChance,
+  text.hour, strings.measures.wind, strings.measures.gust, text.temperature, strings.measures.rainChance,
   strings.measures.rainAmount, strings.cloud, strings.measures.visibility, strings.measures.satellites, strings.measures.kp,
   text.goodToFly,
 ];

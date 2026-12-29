@@ -79,10 +79,10 @@ function Moisture({ hour, keptAt, onChange }: { hour: HourWeather; keptAt: KeptA
   const options = (['outside', 'indoors', 'car'] as const).map((value) => ({ value, label: strings.now.keptAtChoices[value] }));
   return (
     <>
-      {fog !== 'none' && (
+      {fog === 'likely' && (
         <Card>
           <Words kind="heading">{strings.now.fog}</Words>
-          <Words>{fog === 'likely' ? strings.now.fogLikely : strings.now.fogPossible}</Words>
+          <Words>{strings.now.fogLikely}</Words>
         </Card>
       )}
       <Card>

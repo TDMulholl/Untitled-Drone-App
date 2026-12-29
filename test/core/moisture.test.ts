@@ -3,23 +3,23 @@ import { makeHour, steadyWind } from './helpers';
 
 const damp = { tempC: 10, dewPointC: 8.5, winds: steadyWind(2) };
 
-test('fog is possible in damp, light wind', () => {
-  expect(fogRisk(makeHour(damp))).toBe('possible');
+test('damp air and light wind alone give no fog note', () => {
+  expect(fogRisk(makeHour(damp))).toBe('none');
 });
 
-test('fog is likely when visibility is also under 1 km', () => {
+test('fog is likely in damp air, light wind and visibility under 1 km', () => {
   expect(fogRisk(makeHour({ ...damp, visibilityKm: 0.5 }))).toBe('likely');
 });
 
 test('no fog note with more wind, drier air or missing data', () => {
-  expect(fogRisk(makeHour({ ...damp, winds: steadyWind(4) }))).toBe('none');
-  expect(fogRisk(makeHour({ ...damp, dewPointC: 7 }))).toBe('none');
-  expect(fogRisk(makeHour({ ...damp, dewPointC: null }))).toBe('none');
-  expect(fogRisk(makeHour({ ...damp, winds: [] }))).toBe('none');
+  expect(fogRisk(makeHour({ ...damp, visibilityKm: 0.5, winds: steadyWind(4) }))).toBe('none');
+  expect(fogRisk(makeHour({ ...damp, visibilityKm: 0.5, dewPointC: 7 }))).toBe('none');
+  expect(fogRisk(makeHour({ ...damp, visibilityKm: 0.5, dewPointC: null }))).toBe('none');
+  expect(fogRisk(makeHour({ ...damp, visibilityKm: 0.5, winds: [] }))).toBe('none');
 });
 
-test('missing visibility still allows a possible fog note', () => {
-  expect(fogRisk(makeHour({ ...damp, visibilityKm: null }))).toBe('possible');
+test('missing visibility gives no fog note', () => {
+  expect(fogRisk(makeHour({ ...damp, visibilityKm: null }))).toBe('none');
 });
 
 test('a cool drone fogs up in humid air', () => {

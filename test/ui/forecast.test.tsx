@@ -51,7 +51,7 @@ test('columns are in the order of the design', async () => {
   await show();
   const header = screen.getAllByTestId('table-header')[0];
   expect(within(header).getAllByText(/./).map((node) => node.props.children)).toEqual([
-    'Hour', 'Wind', 'Gusts', 'Temperature', 'Rain chance', 'Rain', 'Cloud', 'Visibility', 'Satellites', 'Kp', 'Good to fly?',
+    'Hour', 'Wind', 'Gusts', 'Temp', 'Rain chance', 'Rain', 'Cloud', 'Visibility', 'Satellites', 'Kp', 'Good to fly?',
   ]);
 });
 

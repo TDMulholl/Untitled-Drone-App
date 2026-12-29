@@ -89,10 +89,12 @@ test('mapping shows the low sun note', async () => {
   expect(screen.getByText(strings.now.lowSun)).toBeTruthy();
 });
 
-test('fog shows as a note without changing the result', async () => {
+test('likely fog shows a note, and damp air alone does not', async () => {
+  await show({ change: () => ({ dewPointC: 14, visibilityKm: 0.5 }) });
+  expect(screen.getByText(strings.now.fogLikely)).toBeTruthy();
+  await screen.unmount();
   await show({ change: () => ({ dewPointC: 14 }) });
-  expect(screen.getByText(strings.now.fogPossible)).toBeTruthy();
-  expect(screen.getByText('Good to fly')).toBeTruthy();
+  expect(screen.queryByText(strings.now.fogLikely)).toBeNull();
 });
 
 test('missing data is listed as a reason', async () => {

@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   link: { minHeight: SMALLEST_TOUCH, justifyContent: 'center' },
-  linkText: { textDecorationLine: 'underline' },
+  linkText: { textDecorationLine: 'underline', textAlign: 'left' },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   faded: { opacity: 0.6 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },
