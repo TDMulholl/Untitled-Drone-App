@@ -1,0 +1,54 @@
+name: Build APK
+
+# Started by hand, or by pushing a branch that starts with "build/".
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # Phones need arm64 only. Leaving out the others makes the file smaller.
+      - name: Build
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+      - name: Sign and name the file
+        run: |
+          version=$(node -p "require('./app.json').expo.version")
+          built=android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p output
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+            "$signer" sign --ks "$RUNNER_TEMP/release.keystore" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --out "output/drone-weather-$version.apk" "$built"
+            rm "$RUNNER_TEMP/release.keystore"
+          else
+            # Without a release key, the build is signed with the debug key.
+            cp "$built" "output/drone-weather-$version-debug.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: output/*.apk
