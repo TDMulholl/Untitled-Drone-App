@@ -1,0 +1,187 @@
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+
+import { useColors } from './theme';
+
+export const SPACE = 12;
+const SMALLEST_TOUCH = 48;
+
+export function Page({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}
+
+interface CardProps {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+export function Card({ children, style, testID }: CardProps) {
+  const colors = useColors();
+  return <View testID={testID} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>{children}</View>;
+}
+
+type TextKind = 'title' | 'heading' | 'body' | 'muted' | 'warning';
+
+interface WordsProps {
+  children: ReactNode;
+  kind?: TextKind;
+  style?: StyleProp<TextStyle>;
+  testID?: string;
+}
+
+export function Words({ children, kind = 'body', style, testID }: WordsProps) {
+  const colors = useColors();
+  const color = kind === 'muted' ? colors.muted : kind === 'warning' ? colors.warning : colors.text;
+  const isHeading = kind === 'title' || kind === 'heading';
+  return (
+    <Text testID={testID} accessibilityRole={isHeading ? 'header' : undefined} style={[styles[kind], { color }, style]}>
+      {children}
+    </Text>
+  );
+}
+
+interface LinkTextProps {
+  label: string;
+  detail: string;
+  onPress: () => void;
+}
+
+export function LinkText({ label, detail, onPress }: LinkTextProps) {
+  const colors = useColors();
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityHint={detail} onPress={onPress} style={styles.link}>
+      <Text style={[styles.buttonText, styles.linkText, { color: colors.accent }]}>{label}</Text>
+      <Words kind="muted">{detail}</Words>
+    </Pressable>
+  );
+}
+
+interface ButtonProps {
+  label: string;
+  onPress: () => void;
+  kind?: 'main' | 'plain';
+  isSmall?: boolean;
+  disabled?: boolean;
+  spokenLabel?: string; // for screen readers, when the label alone is unclear
+}
+
+export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, spokenLabel = label }: ButtonProps) {
+  const colors = useColors();
+  const isMain = kind === 'main';
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [
+        styles.button, { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : colors.control },
+        isSmall && styles.smallButton, (pressed || disabled) && styles.faded,
+      ]}
+    >
+      <Text style={[styles.buttonText, isSmall && styles.smallText, { color: isMain ? colors.onAccent : colors.accent }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+interface ChoicesProps<Value extends string> {
+  options: readonly { value: Value; label: string }[];
+  selected: Value;
+  onSelect: (value: Value) => void;
+}
+
+export function Choices<Value extends string>({ options, selected, onSelect }: ChoicesProps<Value>) {
+  const colors = useColors();
+  return (
+    <View style={styles.choices}>
+      {options.map(({ value, label }) => {
+        const isSelected = value === selected;
+        return (
+          <Pressable
+            key={value} accessibilityRole="radio" accessibilityState={{ checked: isSelected }} accessibilityLabel={label}
+            onPress={() => onSelect(value)}
+            style={[styles.choice, { borderColor: isSelected ? colors.accent : colors.controlBorder, backgroundColor: isSelected ? colors.accent : colors.control }]}
+          >
+            <Text style={[styles.choiceText, { color: isSelected ? colors.onAccent : colors.text }]}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+interface FieldProps {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  onSubmit?: () => void;
+  isNumber?: boolean;
+  unit?: string;
+}
+
+export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit }: FieldProps) {
+  const colors = useColors();
+  return (
+    <View style={styles.field}>
+      <Words kind="muted">{unit ? `${label} (${unit})` : label}</Words>
+      <TextInput
+        accessibilityLabel={label} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
+        keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={onSubmit ? 'search' : 'done'}
+        style={[styles.input, { color: colors.text, borderColor: colors.muted, backgroundColor: colors.card }]}
+      />
+    </View>
+  );
+}
+
+interface SwitchRowProps {
+  label: string;
+  detail?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}
+
+export function SwitchRow({ label, detail, value, onChange }: SwitchRowProps) {
+  const colors = useColors();
+  return (
+    <View style={styles.switchRow}>
+      <View style={styles.switchText}>
+        <Words>{label}</Words>
+        {detail !== undefined && <Words kind="muted">{detail}</Words>}
+      </View>
+      <Switch
+        accessibilityLabel={label} accessibilityHint={detail} value={value} onValueChange={onChange}
+        trackColor={{ true: colors.switchOn, false: colors.switchOff }} thumbColor="#FFFFFF"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { padding: SPACE, gap: SPACE, paddingBottom: SPACE * 3 },
+  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: SPACE + 2, gap: SPACE / 2 },
+  title: { fontSize: 22, fontWeight: '700' },
+  heading: { fontSize: 17, fontWeight: '600' },
+  body: { fontSize: 16, lineHeight: 22 },
+  muted: { fontSize: 14, lineHeight: 20 },
+  warning: { fontSize: 15, lineHeight: 21, fontWeight: '500' },
+  button: {
+    minHeight: SMALLEST_TOUCH, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE + 4, paddingVertical: SPACE / 2,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  smallButton: { minHeight: 40, paddingHorizontal: SPACE },
+  smallText: { fontSize: 14 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE, minHeight: SMALLEST_TOUCH },
+  switchText: { flex: 1 },
+  link: { minHeight: SMALLEST_TOUCH, justifyContent: 'center' },
+  linkText: { textDecorationLine: 'underline', textAlign: 'left' },
+  buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  faded: { opacity: 0.6 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },
+  choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
+  choiceText: { fontSize: 15, fontWeight: '600' },
+  field: { gap: 4 },
+  input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: 16 },
+});

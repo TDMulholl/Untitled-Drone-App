@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "Untitled Drone App",
+    "slug": "untitled-drone-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "ca.tdmulholl.droneweather",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "scheme": "droneweather",
+    "platforms": [
+      "android"
+    ],
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-system-ui",
+      [
+        "expo-location",
+        {
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      "@maplibre/maplibre-react-native",
+      "./plugins/withWidgetRedraw",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "StatusWidget",
+              "displayName": "Drone weather",
+              "description": "Good to fly now, and the next good window",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widget/StatusWidget.tsx"
+              }
+            }
+          ]
+        }
+      ],
+      "./plugins/withNavDroneLink"
+    ]
+  }
+}

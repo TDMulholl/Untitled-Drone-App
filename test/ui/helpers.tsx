@@ -1,0 +1,46 @@
+import { render } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+
+import { assessHour, type Settings } from '../../src/core/assess';
+import { isDaylightHour } from '../../src/core/sun';
+import type { HourWeather } from '../../src/core/types';
+import { findWindows } from '../../src/core/windows';
+import { defaultData, type SavedData } from '../../src/data/backup';
+import type { PlaceForecast } from '../../src/data/forecastService';
+import { SavedDataProvider } from '../../src/data/SavedDataProvider';
+import { saveData } from '../../src/data/store';
+import { makeHour } from '../core/helpers';
+
+const HOUR_MS = 3600_000;
+export const ottawa = { id: '45.421,-75.691', name: 'Ottawa, Ontario, Canada', latitude: 45.421, longitude: -75.691 };
+
+interface ForecastOptions extends Partial<Omit<PlaceForecast, 'weather' | 'assessments' | 'windows'>> {
+  settings?: Partial<Settings>;
+  hourCount?: number;
+  startTime?: string;
+  kp?: number | null;
+  // Changes the weather of single hours.
+  change?: (index: number) => Partial<HourWeather>;
+}
+
+export function makeForecast(options: ForecastOptions = {}): PlaceForecast {
+  const { settings, hourCount = 24, startTime = '2027-01-02T17:00:00.000Z', kp = 2, change = () => ({}), ...rest } = options;
+  const allSettings = { ...defaultData.settings, ...settings };
+  const hours = Array.from({ length: hourCount }, (_unused, index) => makeHour({
+    time: new Date(Date.parse(startTime) + index * HOUR_MS).toISOString(), ...change(index),
+  }));
+  const assessments = hours.map((hour) => assessHour(hour, {
+    kp, satellites: 30, isDaylight: isDaylightHour(ottawa.latitude, ottawa.longitude, hour.time),
+  }, allSettings));
+  return {
+    assessments,
+    weather: { placeId: ottawa.id, fetchedAt: startTime, elevationM: 70, timezone: 'America/Toronto', hours },
+    kpDaily: hours.map(() => false), windows: findWindows(assessments, allSettings.daylightOnly),
+    ageMinutes: 12, freshness: 'fresh', failures: [], ...rest,
+  };
+}
+
+export async function renderWithData(screen: ReactElement, changes: Partial<SavedData> = {}) {
+  await saveData({ ...defaultData, places: [ottawa], selectedPlaceId: ottawa.id, ...changes });
+  return render(<SavedDataProvider>{screen}</SavedDataProvider>);
+}

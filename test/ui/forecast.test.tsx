@@ -1,0 +1,194 @@
+import { fireEvent, screen, within } from '@testing-library/react-native';
+import { FlatList, processColor, StyleSheet } from 'react-native';
+
+import ForecastScreen from '../../src/app/(tabs)/forecast';
+import type { SavedData } from '../../src/data/backup';
+import { usePlaceForecast } from '../../src/data/usePlaceForecast';
+import { strings } from '../../src/strings/en';
+import { columnWidths } from '../../src/ui/DayTable';
+import { groupDays } from '../../src/ui/days';
+import { getLevelColors } from '../../src/ui/levelColors';
+import { makeForecast, renderWithData } from './helpers';
+
+jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
+jest.mock('../../src/data/usePlaceForecast');
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
+
+const MIDNIGHT = '2027-01-02T05:00:00.000Z';
+
+async function show(options: Parameters<typeof makeForecast>[0] = {}, saved: Partial<SavedData> = {}) {
+  const data = makeForecast({ hourCount: 336, startTime: MIDNIGHT, ...options });
+  (usePlaceForecast as jest.Mock).mockReturnValue({ data, loading: false, refresh: jest.fn() });
+  await renderWithData(<ForecastScreen />, saved);
+  await screen.findByText('Ottawa, Ontario');
+  return data;
+}
+
+test('hours are grouped into 14 days of the place, with the last seven at low confidence', () => {
+  const days = groupDays(makeForecast({ hourCount: 336, startTime: MIDNIGHT }));
+  expect(days).toHaveLength(14);
+  expect(days[0]).toMatchObject({ dayKey: '2027-01-02', title: 'Sat 2 Jan', isLowConfidence: false });
+  expect(days.every((day) => day.hours.length === 24)).toBe(true);
+  expect(days.map((day) => day.isLowConfidence)).toEqual([...Array(7).fill(false), ...Array(7).fill(true)]);
+});
+
+test('later days count from today, even late in the evening', () => {
+  const days = groupDays(makeForecast({ hourCount: 313, startTime: '2027-01-03T04:00:00.000Z' }));
+  expect(days[0].hours).toHaveLength(1);
+  expect(days[6].isLowConfidence).toBe(false);
+  expect(days[7].isLowConfidence).toBe(true);
+});
+
+test('the clock change day has 23 rows', () => {
+  const days = groupDays(makeForecast({ hourCount: 47, startTime: '2027-03-14T05:00:00.000Z' }));
+  expect(days.map((day) => day.hours.length)).toEqual([23, 24]);
+});
+
+// The test phone has text at double size.
+const TITLE = 40 * 2;
+const ROW = 38 * 2;
+
+const bar = () => screen.getByTestId('time-bar');
+const touch = (event: string, locationX: number) => fireEvent(bar(), event, { nativeEvent: { locationX } });
+// Fourteen days of 24 hours, so one point is one hour.
+const layOut = () => fireEvent(bar(), 'layout', { nativeEvent: { layout: { width: 336, height: 28, x: 0, y: 0 } } });
+
+test('one bar holds all days, and its colours follow the hours', async () => {
+  await show({ change: (index) => (index === 1 ? { gust10Ms: 20 } : {}) });
+  const { green, red } = getLevelColors(false);
+  const parts = screen.getAllByTestId('bar-day');
+  expect(parts).toHaveLength(14);
+  // Each day ends on the first hour of the next one, so the colours join up.
+  expect(parts[0].props.colors).toHaveLength(25);
+  expect(parts[0].props.colors.slice(0, 3)).toEqual([green, red, green].map(({ back }) => processColor(back)));
+});
+
+test('touching or dragging the bar moves the table to that time', async () => {
+  const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+  await show({ change: (index) => (index === 38 ? { gust10Ms: 20 } : {}) });
+  expect(screen.getByText('Sat 2 Jan, 0:00: Yes')).toBeTruthy();
+  await layOut();
+  await touch('responderGrant', 38.5);
+  expect(screen.getByText('Sun 3 Jan, 14:00: No')).toBeTruthy();
+  // One day title and 38 rows are above it, and the day title stays in view.
+  expect(scroll).toHaveBeenLastCalledWith({ offset: TITLE + 38 * ROW, animated: false });
+  await touch('responderMove', 9999);
+  expect(screen.getByText('Fri 15 Jan, 23:00: Yes')).toBeTruthy();
+});
+
+test('scrolling the table moves the mark on the bar', async () => {
+  await show();
+  const list = screen.getByTestId('hour-list');
+  await fireEvent(list, 'scrollBeginDrag');
+  await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: TITLE + 30 * ROW }, contentSize: { width: 900, height: 14000 }, layoutMeasurement: { width: 900, height: 500 } } });
+  expect(screen.getByText('Sun 3 Jan, 6:00: Yes')).toBeTruthy();
+});
+
+test('a screen reader can move the bar by a day', async () => {
+  await show();
+  await fireEvent(bar(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  expect(bar().props.accessibilityValue).toEqual({ text: 'Sun 3 Jan, 0:00: Yes' });
+  await fireEvent(bar(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+  await fireEvent(bar(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+  expect(bar().props.accessibilityValue).toEqual({ text: 'Sat 2 Jan, 0:00: Yes' });
+});
+
+test('days have a heading that stays at the top, with a note when confidence is low', async () => {
+  await show();
+  expect(screen.getByRole('header', { name: 'Sat 2 Jan' })).toBeTruthy();
+  const list = screen.getByTestId('hour-list');
+  // Only the days drawn so far are listed. The second day starts after a title and 24 hours.
+  expect(list.props.stickyHeaderIndices.slice(0, 2)).toEqual([0, 25]);
+});
+
+test('the time column follows sideways scrolling', async () => {
+  await show();
+  const cells = screen.getAllByTestId('time-cell');
+  // The heading and each row move with the same value.
+  expect(cells.length).toBeGreaterThan(20);
+  for (const cell of cells) expect(StyleSheet.flatten(cell.props.style).transform).toEqual([{ translateX: 0 }]);
+});
+
+test('columns are in the order of the design', async () => {
+  await show();
+  const header = screen.getAllByTestId('table-header')[0];
+  expect(within(header).getAllByText(/./).map((node) => node.props.children)).toEqual([
+    'Time', 'Wind', 'km/h', 'Gusts', 'km/h', 'Temp', '°C', 'Rain', '%', 'Rain', 'mm/h', 'Cloud', '%', 'Visib.', 'km', 'Sats', 'Kp', 'Fly?',
+  ]);
+});
+
+// The widest digit is about 7.5 points at this text size.
+const CHARACTER_WIDTH = 7.5 * 2;
+const inUnits = {
+  metric: { wind: 'kmh', temperature: 'c', distance: 'km', height: 'm', rain: 'mm' },
+  imperial: { wind: 'mph', temperature: 'f', distance: 'mi', height: 'ft', rain: 'in' },
+} as const;
+
+test.each(['metric', 'imperial'] as const)('each column has one fixed width that fits its largest value, in %s units', async (system) => {
+  const chances = [9, 99, 100];
+  await show(
+    { hourCount: 24, change: (index) => ({ rainChancePct: chances[index % 3], cloudPct: chances[index % 3], tempC: index % 2 ? -30 : 5 }) },
+    { units: inUnits[system] },
+  );
+  expect(screen.getAllByText('100').length).toBeGreaterThan(0);
+  const names = ['wind', 'gust', 'temperature', 'rainChance', 'rainAmount', 'cloud', 'visibility', 'satellites', 'kp', 'answer'];
+  for (const name of names) {
+    const cells = screen.getAllByTestId(`cell-${name}`);
+    expect(cells).toHaveLength(25); // the heading and 24 hours
+    const widths = cells.map((cell) => StyleSheet.flatten(cell.props.style).width as number);
+    expect(new Set(widths).size).toBe(1);
+    const longest = Math.max(...cells.slice(1).map((cell) => String(within(cell).getByText(/./).props.children).length));
+    expect(widths[0]).toBeGreaterThanOrEqual(longest * CHARACTER_WIDTH * 0.9);
+  }
+});
+
+test('columns share the spare room of a wide screen, in whole points', () => {
+  const narrow = columnWidths(360, 1, false);
+  const wide = columnWidths(1000, 1, false);
+  const total = (widths: Record<string, number>) => Object.values(widths).reduce((sum, width) => sum + width, 0);
+  expect(wide.wind).toBeGreaterThan(narrow.wind);
+  // The time column takes 47.
+  expect(total(wide)).toBeLessThanOrEqual(1000 - 47);
+  expect(total(wide)).toBeGreaterThan(1000 - 47 - 10);
+  expect(Object.values(wide).every(Number.isInteger)).toBe(true);
+  // Marks need more room.
+  expect(columnWidths(360, 1, true).wind).toBeGreaterThan(narrow.wind);
+});
+
+test('values have no unit on screen, and keep it for screen readers', async () => {
+  await show();
+  expect(screen.queryAllByText(/^\d+ km\/h$/)).toHaveLength(0);
+  expect(screen.getAllByLabelText(/Wind \d+ km\/h, Gusts \d+ km\/h/).length).toBeGreaterThan(0);
+});
+
+test('marks next to the values show only when switched on', async () => {
+  const gusty = { change: () => ({ gust10Ms: 20 }) };
+  await show(gusty);
+  expect(screen.queryAllByText(/!!/)).toHaveLength(0);
+  await screen.unmount();
+  await show(gusty, { accessibility: { showMarks: true, colourblind: false } });
+  expect(screen.getAllByText(/!!/).length).toBeGreaterThan(0);
+});
+
+test('the bar uses the colourblind colours when they are on', async () => {
+  await show({}, { accessibility: { showMarks: false, colourblind: true } });
+  expect(screen.getAllByTestId('bar-day')[0].props.colors[0]).toEqual(processColor(getLevelColors(true).green.back));
+});
+
+test('a limit that is off leaves its column plain', async () => {
+  await show({ settings: { limitsOff: ['gust'] }, change: () => ({ gust10Ms: 20 }) });
+  expect(screen.getAllByText('Yes').length).toBeGreaterThan(0);
+});
+
+test('missing values and night hours are marked', async () => {
+  await show({ change: () => ({ visibilityKm: null }) });
+  expect(screen.getAllByText('?').length).toBeGreaterThan(0);
+  expect(screen.getAllByLabelText(/^0:00, night/).length).toBeGreaterThan(0);
+  expect(screen.queryByLabelText(/^12:00, night/)).toBeNull();
+});
+
+test('an expired forecast shows no colours', async () => {
+  await show({ freshness: 'expired', ageMinutes: 1500 });
+  expect(screen.getByText(strings.now.expired)).toBeTruthy();
+  expect(screen.queryByTestId('time-bar')).toBeNull();
+});

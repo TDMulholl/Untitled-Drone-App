@@ -1,6 +1,10 @@
 # Drone weather app: design
 
+> **Changed on 2026-12-28, after the first phone test:** the return-trip check and the planned distance were taken out of the first release. They may come back in a later version. The last version with the check is commit `7530653`. The parts below that describe it do not match the app.
+
 Status: approved by Tyler on 28 December 2026, with two changes now included: flying height goes above 122 m, and Average is the default style.
+
+Changed after phone tests: the return trip check and the lens moisture warning are out. The Now screen is called Preflight and fits one screen, with popups for details. Limits can be turned off. The "!" and "!!" marks are off unless switched on in the accessibility settings, which also have a colourblind mode.
 
 Items marked **(proposed)** are starting values or calls made while writing. Tyler has not chosen them, and they can change.
 
@@ -149,9 +153,9 @@ For the chosen hour, flying height and planned distance, the app checks if the d
 
 **Wind at height**
 
-- The flying height can be set from 10 to 5,000 m above ground. The slider moves in small steps up to 122 m, then larger ones, and the exact height can be typed.
+- The flying height can be set from 10 to 1,500 m above ground. Tyler chose this limit, because higher values add clutter and no real use. The slider moves in small steps up to 122 m, then larger ones, and the exact height can be typed.
 - An info button beside the height says: "122 m (400 ft) is the usual legal limit in Canada. Flying higher normally needs special permission." The note stays visible while the height is above 122 m.
-- Up to 120 m, wind is worked out between the forecast heights of 10, 80 and 120 m. Above that, it uses the pressure levels from 1000 to 400 hPa. Their height above sea level changes hour by hour, so each is converted to height above ground by subtracting the place's elevation. Levels under 150 m above ground are ignored, because they overlap the lower heights or sit underground.
+- Up to 120 m, wind is worked out between the forecast heights of 10, 80 and 120 m. Above that, it uses the pressure levels from 1000 to 500 hPa. Their height above sea level changes hour by hour, so each is converted to height above ground by subtracting the place's elevation. Levels under 150 m above ground are ignored, because they overlap the lower heights or sit underground.
 - Speed and direction between two heights are worked out from the wind's east and north parts, not by averaging angles.
 - If the forecast doesn't reach the chosen height, the wind shows "No data".
 - Gust at height = the higher of the forecast gust at 10 m, and wind at height × gust ratio.
@@ -192,7 +196,7 @@ Check values for tests:
 ### Fog and lens moisture
 
 - **Lens moisture:** the pilot picks where the drone has been: outside, indoors (21°C) or an air-conditioned car (18°C) (proposed). If that temperature is at or below the outdoor dew point, the app warns the lens may fog and to let the drone adjust first. If it is under 5°C outside, it warns against taking the cold drone straight indoors.
-- **Fog:** "Possible" when air is within 2°C of its dew point and wind at 10 m is under 10 km/h. "Likely" when forecast visibility is also under 1 km (proposed). It is a note beside the result and doesn't change the colour.
+- **Fog:** "Likely" when air is within 2°C of its dew point, wind at 10 m is under 10 km/h and forecast visibility is under 1 km. It is a note beside the result and does not change the colour. A weaker "Possible" note was removed after the fog test (see `docs/decisions/fog.md`).
 - **Fog test before release:** compare one year of past forecasts with hourly reports from five Canadian airport stations. Keep "Likely" only if there are at least 100 such hours and half of them had fog reported. Keep "Possible" only if at least one in five did (proposed). Leave out whatever fails.
 
 ### Places
@@ -209,7 +213,7 @@ Opens the NAV Drone app if installed, otherwise its Play Store page. The app say
 
 | Data | Source | Notes |
 | --- | --- | --- |
-| Weather | Open-Meteo forecast API | Free only while the app has no ads or subscriptions. Tested on 28 December 2026: 10, 80 and 120 m wind, gusts, visibility and dew point cover 16 days. Wind at 180 m stops after about 8 days, so it isn't used. Pressure levels from 1000 to 400 hPa also cover 16 days, and reach at least 5,800 m above ground in Ottawa, Calgary and Whitehorse. |
+| Weather | Open-Meteo forecast API | Free only while the app has no ads or subscriptions. Tested on 28 December 2026: 10, 80 and 120 m wind, gusts, visibility and dew point cover 16 days. Wind at 180 m stops after about 8 days, so it isn't used. Pressure levels from 1000 to 500 hPa cover the rest. Every hour of a 14-day forecast was checked at 32 cities and towns in every province and territory, with no gaps up to 1,500 m above ground. Mount Robson's peak also passed. Above Mount Logan's peak, only the lowest 120 m has data, and greater heights show "No data". |
 | Place search | Open-Meteo geocoding | Names and postal codes, no street addresses |
 | Kp | NOAA Space Weather Prediction Center | Three-day forecast, then the daily value from the 27-day outlook |
 | Satellites | CelesTrak GPS, GLONASS, Galileo and BeiDou orbits (CSV) | Positions calculated on the phone, counting satellites over 10° high (proposed) |
