@@ -127,8 +127,8 @@ export default function SettingsScreen() {
         <Words>{text.purposeDetails[purpose]}</Words>
         <Words kind="muted">{text.purposeHelp}</Words>
       </Card>
-      <HeightInput heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />
-      <DistanceCard distanceM={settings.distanceM} units={units} onChange={(distanceM) => change({ distanceM })} />
+      <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />
+      <DistanceCard key={units.distance} distanceM={settings.distanceM} units={units} onChange={(distanceM) => change({ distanceM })} />
       <Card>
         <Words kind="heading">{text.daylight}</Words>
         <Choices
@@ -139,9 +139,10 @@ export default function SettingsScreen() {
       <WidgetCard />
       <Words kind="title">{text.limits}</Words>
       <Words kind="muted">{text.limitsHelp}</Words>
+      {/* A new unit starts the fields again, so a typed number never changes its meaning. */}
       {limitKeys.map((key) => (
         <LimitRow
-          key={key} limitKey={key} limit={limits[key]} purpose={purpose} units={units}
+          key={`${key} ${Object.values(units).join(' ')}`} limitKey={key} limit={limits[key]} purpose={purpose} units={units}
           onEdit={(values) => setEdit(key, values)} onReset={() => setEdit(key, null)}
         />
       ))}

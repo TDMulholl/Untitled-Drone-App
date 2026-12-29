@@ -6,11 +6,12 @@ import type { Place } from './placeSearch';
 import { useSavedData } from './SavedDataProvider';
 
 // Keeps the shown age and the current hour right while the app stays open.
-const RECHECK_MS = 5 * 60_000;
+export const RECHECK_MS = 5 * 60_000;
 
 interface Loaded {
   placeId: string;
   data: PlaceForecast | null;
+  isComplete: boolean; // false while something newer is still loading
 }
 
 export function usePlaceForecast(place: Place | null) {
@@ -24,9 +25,12 @@ export function usePlaceForecast(place: Place | null) {
     if (!place) return;
     newestCall.current += 1;
     const call = newestCall.current;
-    const data = await getPlaceForecast(place, saved, { force }).catch(() => null);
+    const show = (data: PlaceForecast | null, isComplete: boolean) => {
+      if (call === newestCall.current) setLoaded({ placeId: place.id, data, isComplete });
+    };
+    const data = await getPlaceForecast(place, saved, { force, onProgress: (early) => show(early, false) }).catch(() => null);
     if (call !== newestCall.current) return;
-    setLoaded({ placeId: place.id, data });
+    show(data, true);
     setRefreshing(false);
   }, [place, saved]);
 
@@ -50,8 +54,7 @@ export function usePlaceForecast(place: Place | null) {
   const isThisPlace = loaded !== null && loaded.placeId === place?.id;
   return {
     data: isThisPlace ? loaded.data : null,
-    // True until the first answer for this place arrives.
-    loading: refreshing || (place !== null && !isThisPlace),
+    loading: refreshing || (place !== null && !(isThisPlace && loaded.isComplete)),
     refresh,
   };
 }

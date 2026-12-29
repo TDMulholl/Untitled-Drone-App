@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
-import { FlatList } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 
 import ForecastScreen from '../../src/app/(tabs)/forecast';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
@@ -74,4 +74,12 @@ test('an expired forecast shows no colours', async () => {
   await show({ freshness: 'expired', ageMinutes: 1500 });
   expect(screen.getByText(strings.now.expired)).toBeTruthy();
   expect(screen.queryAllByLabelText(/^Show /)).toHaveLength(0);
+});
+
+test('timeline bars differ in height, not only in colour', async () => {
+  const levels = [{}, { visibilityKm: null }, { gust10Ms: 20 }];
+  await show({ hourCount: 24, change: (index) => levels[index % 3] });
+  const heights = screen.getAllByTestId('timeline-bar').slice(12, 15).map((bar) => StyleSheet.flatten(bar.props.style).height as number);
+  expect(heights[0]).toBeGreaterThan(heights[1]);
+  expect(heights[1]).toBeGreaterThan(heights[2]);
 });

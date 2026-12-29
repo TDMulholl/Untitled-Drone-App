@@ -14,7 +14,7 @@ test('hours use UTC times and internal units', () => {
   json.hourly.visibility[0] = 12800;
   const forecast = parse(json);
   expect(forecast).toMatchObject({ placeId: 'place', fetchedAt, elevationM: 68, timezone: 'America/Toronto' });
-  expect(forecast.hours).toHaveLength(72);
+  expect(forecast.hours).toHaveLength(71);
   expect(forecast.hours[0].time).toBe(new Date(json.hourly.time[0] * 1000).toISOString());
   expect(forecast.hours[0].visibilityKm).toBeCloseTo(12.8);
   expect(forecast.hours[0].tempC).toBe(json.hourly.temperature_2m[0]);
@@ -59,13 +59,44 @@ test('the day the clocks change has 23 different hours', () => {
   expect(clocks).not.toContain('2:00');
 });
 
-test('the request asks for 14 days and rounds the coordinates', async () => {
+test('rain and gusts go to the hour that they describe', () => {
+  // Open-Meteo gives them for the hour that ends at the timestamp. The app's hours start at theirs.
+  const json = structuredClone(ottawa);
+  for (const name of ['precipitation', 'precipitation_probability', 'wind_gusts_10m'] as const) {
+    json.hourly[name] = json.hourly[name].map((_value, index) => (index === 5 ? 9 : 0));
+  }
+  const { hours } = parse(json);
+  expect(hours.findIndex((hour) => hour.rainMm === 9)).toBe(4);
+  expect(hours.findIndex((hour) => hour.rainChancePct === 9)).toBe(4);
+  expect(hours.findIndex((hour) => hour.gust10Ms === 9)).toBe(4);
+  expect(hours[4].tempC).toBe(json.hourly.temperature_2m[4]);
+});
+
+test('no more than 14 days are kept, and the last hour has rain and gusts', () => {
+  const json = structuredClone(ottawa) as unknown as { hourly: Record<string, number[]> };
+  const midnight = Date.parse('2027-03-08T05:00:00Z') / 1000;
+  // Fifteen days with a clock change in them.
+  for (const name of Object.keys(json.hourly)) json.hourly[name] = Array.from({ length: 359 }, () => 1);
+  json.hourly.time = json.hourly.time.map((_time, index) => midnight + index * 3600);
+  const { hours } = parse(json);
+  expect(new Set(hours.map((hour) => localTime(hour.time, 'America/Toronto').dayKey)).size).toBe(14);
+  expect(hours).toHaveLength(14 * 24 - 1);
+  expect(hours[hours.length - 1]).toMatchObject({ rainMm: 1, gust10Ms: 1 });
+});
+
+test('a phone with old clock rules uses the time difference from the weather service', () => {
+  expect(parse({ ...ottawa, utc_offset_seconds: -18_000 }).timezone).toBe('America/Toronto');
+  const { timezone } = parse({ ...ottawa, utc_offset_seconds: -14_400 });
+  expect(localTime('2026-12-29T16:00:00.000Z', timezone).clock).toBe('12:00');
+});
+
+test('the request asks for one day more than 14 and rounds the coordinates', async () => {
   const fetcher = fakeFetch(ottawa);
   await fetchForecast(place, fetcher);
   const url = new URL(fetcher.mock.calls[0][0] as string);
   expect(url.searchParams.get('latitude')).toBe('45.421');
   expect(url.searchParams.get('longitude')).toBe('-75.698');
-  expect(url.searchParams.get('forecast_days')).toBe('14');
+  expect(url.searchParams.get('forecast_days')).toBe('15');
   expect(url.searchParams.get('wind_speed_unit')).toBe('ms');
   expect(url.searchParams.get('hourly')).toContain('geopotential_height_500hPa');
 });
@@ -79,6 +110,17 @@ test.each([
   ['a server fault', '', 503, 'server'],
 ])('%s', async (_name, body, status, kind) => {
   await expect(fetchForecast(place, fakeFetch(body, status))).rejects.toMatchObject({ kind });
+});
+
+test('a server that never answers is a timeout, not a lost connection', async () => {
+  jest.useFakeTimers();
+  const fetcher = jest.fn((_url: string, options?: { signal?: AbortSignal }) => new Promise<Response>((_resolve, reject) => {
+    options?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+  }));
+  const answer = expect(fetchForecast(place, fetcher)).rejects.toMatchObject({ kind: 'timeout' });
+  await jest.advanceTimersByTimeAsync(16_000);
+  await answer;
+  jest.useRealTimers();
 });
 
 test('no connection', async () => {

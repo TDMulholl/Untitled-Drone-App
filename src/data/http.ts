@@ -1,4 +1,4 @@
-export type SourceErrorKind = 'offline' | 'limit' | 'badData' | 'server';
+export type SourceErrorKind = 'offline' | 'timeout' | 'limit' | 'badData' | 'server';
 
 // The one error type that every outside source throws.
 export class SourceError extends Error {
@@ -23,7 +23,7 @@ export async function requestText(url: string, fetcher: Fetcher = fetch): Promis
     throw new SourceError(isLimit ? 'limit' : 'server', `Status ${response.status}`);
   } catch (error) {
     if (error instanceof SourceError) throw error;
-    throw new SourceError('offline', String(error));
+    throw new SourceError(controller.signal.aborted ? 'timeout' : 'offline', String(error));
   } finally {
     clearTimeout(timer);
   }

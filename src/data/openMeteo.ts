@@ -1,10 +1,13 @@
 import { z } from 'zod';
 
+import { localTime, trustedTimezone } from '../core/localTime';
 import type { Forecast, HourWeather, WindAtHeight } from '../core/types';
 import { requestJson, SourceError, type Fetcher } from './http';
 import { roundCoordinate, type Place } from './placeSearch';
 
 const FORECAST_DAYS = 14;
+// One day more is asked for, because rain and gusts of the last hour come with the hour after it.
+const REQUESTED_DAYS = FORECAST_DAYS + 1;
 const LOW_HEIGHTS_M = [10, 80, 120];
 const PRESSURE_LEVELS = [1000, 975, 950, 925, 900, 875, 850, 825, 800, 775, 750, 700, 650, 600, 550, 500];
 // Pressure levels under this height overlap the low heights or sit underground.
@@ -24,13 +27,15 @@ const hourlyNames = [
 const answerSchema = z.object({
   elevation: z.number(),
   timezone: z.string(),
+  utc_offset_seconds: z.number().optional(),
   hourly: z.object({ time: z.array(z.number()) }).catchall(z.array(z.number().nullable())),
 }).refine(({ hourly }) => Object.values(hourly).every((list) => list.length === hourly.time.length));
 
 export function parseForecast(placeId: string, json: unknown, fetchedAt: string): Forecast {
   const answer = answerSchema.safeParse(json);
   if (!answer.success) throw new SourceError('badData', answer.error.message);
-  const { elevation, timezone, hourly } = answer.data;
+  const { elevation, hourly, utc_offset_seconds: offsetSeconds } = answer.data;
+  const timezone = trustedTimezone(answer.data.timezone, offsetSeconds, [fetchedAt, new Date((hourly.time[0] ?? 0) * 1000).toISOString()]);
   const read = (name: string, index: number): number | null => hourly[name]?.[index] ?? null;
 
   const readWinds = (index: number): WindAtHeight[] => {
@@ -51,19 +56,25 @@ export function parseForecast(placeId: string, json: unknown, fetchedAt: string)
     return lastNeeded === -1 ? winds : winds.slice(0, lastNeeded + 1);
   };
 
-  const hours = hourly.time.map((seconds, index): HourWeather => {
+  const readHour = (seconds: number, index: number): HourWeather => {
     const visibilityM = read('visibility', index);
     return {
+      // Rain and gusts are given for the hour that ends at a timestamp, and the rest for the timestamp itself.
       time: new Date(seconds * 1000).toISOString(),
       tempC: read('temperature_2m', index),
       dewPointC: read('dew_point_2m', index),
-      rainChancePct: read('precipitation_probability', index),
-      rainMm: read('precipitation', index),
+      rainChancePct: read('precipitation_probability', index + 1),
+      rainMm: read('precipitation', index + 1),
       cloudPct: read('cloud_cover', index),
       visibilityKm: visibilityM === null ? null : visibilityM / 1000,
-      gust10Ms: read('wind_gusts_10m', index),
+      gust10Ms: read('wind_gusts_10m', index + 1),
       winds: readWinds(index),
     };
+  };
+  const days = new Set<string>();
+  const hours = hourly.time.slice(0, -1).map(readHour).filter(({ time }) => {
+    days.add(localTime(time, timezone).dayKey);
+    return days.size <= FORECAST_DAYS;
   });
   return { placeId, fetchedAt, elevationM: elevation, timezone, hours };
 }
@@ -73,7 +84,7 @@ export async function fetchForecast(place: Place, fetcher?: Fetcher): Promise<Fo
     latitude: String(roundCoordinate(place.latitude)),
     longitude: String(roundCoordinate(place.longitude)),
     hourly: hourlyNames.join(','),
-    forecast_days: String(FORECAST_DAYS),
+    forecast_days: String(REQUESTED_DAYS),
     wind_speed_unit: 'ms',
     timeformat: 'unixtime',
     timezone: 'auto',

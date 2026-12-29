@@ -10,6 +10,7 @@ import type { Place } from '../../data/placeSearch';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { usePlaceForecasts } from '../../data/usePlaceForecasts';
 import { strings } from '../../strings/en';
+import { describeAge } from '../../ui/DataAge';
 import { describeReason } from '../../ui/describe';
 import { Button, Card, LevelBadge, Page, Words } from '../../ui/kit';
 
@@ -33,6 +34,7 @@ function PlaceDetails({ forecast, distanceM, units }: { forecast?: PlaceForecast
     <>
       <LevelBadge level={assessment.level} label={strings.results[assessment.level]} />
       <Words>{window ? text.window(formatWindow(window, forecast.weather.timezone)) : text.noWindow}</Words>
+      {forecast.freshness === 'old' && <Words kind="warning">{describeAge(forecast.ageMinutes)}</Words>}
       {reason && <Words kind="muted">{describeReason(reason, assessment.returnTrip, distanceM, units)}</Words>}
     </>
   );

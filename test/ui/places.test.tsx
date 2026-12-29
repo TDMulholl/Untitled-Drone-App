@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { getCurrentPositionAsync, requestForegroundPermissionsAsync } from 'expo-location';
 import { router } from 'expo-router';
+import { AppState } from 'react-native';
 
 import PlacesScreen from '../../src/app/(tabs)/places';
 import AddPlaceScreen from '../../src/app/add-place';
@@ -133,4 +134,19 @@ test('a failed search says so', async () => {
   await fireEvent.changeText(screen.getByLabelText(strings.addPlace.search), 'Ottawa');
   await fireEvent.press(screen.getByText(strings.addPlace.searchButton));
   expect(await screen.findByText(strings.addPlace.searchFailed)).toBeTruthy();
+});
+
+test('coming back to the app loads the places again', async () => {
+  const listen = AppState.addEventListener as jest.Mock; // already a mock in the test setup
+  await renderWithData(<PlacesScreen />, manyPlaces);
+  await screen.findByText('Next good: Sat 14:00 to 17:00');
+  const before = getForecast.mock.calls.length;
+  await act(async () => { for (const [, listener] of listen.mock.calls) listener('active'); });
+  expect(getForecast.mock.calls.length).toBe(before + 3);
+});
+
+test('a forecast over 6 hours old says so', async () => {
+  getForecast.mockImplementation(async () => makeForecast({ freshness: 'old', ageMinutes: 420 }));
+  await renderWithData(<PlacesScreen />, { ...manyPlaces, places: [soon] });
+  expect(await screen.findByText('Updated 7 h ago')).toBeTruthy();
 });

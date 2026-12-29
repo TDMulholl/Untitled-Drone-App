@@ -78,8 +78,8 @@ test('the first hour is the one in progress', async () => {
   const forecast = (await get())!;
   expect(forecast.assessments[0].time).toBe(new Date(firstHour + 3600_000).toISOString());
   expect(forecast.weather.hours[0].time).toBe(forecast.assessments[0].time);
-  expect(forecast.assessments).toHaveLength(71);
-  expect(forecast.kpDaily).toHaveLength(71);
+  expect(forecast.assessments).toHaveLength(70);
+  expect(forecast.kpDaily).toHaveLength(70);
   expect(forecast).toMatchObject({ ageMinutes: 0, freshness: 'fresh', failures: [] });
   expect(forecast.weather.timezone).toBe('America/Toronto');
   expect(forecast.weather.elevationM).toBe(68);
@@ -146,4 +146,74 @@ test('a lost connection does not count as a refusal', async () => {
 test('nothing saved and no connection gives nothing', async () => {
   answers = { weather: 'offline', kp: 'offline', orbits: 'offline' };
   expect(await get()).toBeNull();
+});
+
+test('one failed satellite group keeps the others, and only that one is asked for again', async () => {
+  const answerAll = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => {
+    if (!url.includes('glo-ops')) return answerAll(url);
+    requests.push(url);
+    throw new TypeError('Network request failed');
+  }) as typeof fetch;
+  const forecast = (await get())!;
+  expect(forecast.failures).toEqual(['orbits']);
+  expect(forecast.assessments[0].measures.satellites.value).not.toBeNull();
+  globalThis.fetch = answerAll;
+  expect((await get(later(5)))!.failures).toEqual([]);
+  expect(count('gps-ops')).toBe(1);
+  expect(count('glo-ops')).toBe(2);
+});
+
+test('the saved copy shows at once with its real age, while new data is on its way', async () => {
+  await get();
+  const answerAll = globalThis.fetch;
+  let release = () => undefined as void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  globalThis.fetch = (async (url: string) => {
+    await gate;
+    return answerAll(url);
+  }) as typeof fetch;
+  const shown: Service.PlaceForecast[] = [];
+  const answer = service.getPlaceForecast(place, defaultData, { now: later(7 * 60), onProgress: (forecast) => shown.push(forecast) });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(shown).toHaveLength(1);
+  expect(shown[0]).toMatchObject({ ageMinutes: 7 * 60, freshness: 'old', failures: [] });
+  release();
+  expect(await answer).toMatchObject({ ageMinutes: 0, freshness: 'fresh' });
+});
+
+test('slow satellites do not hold back the weather', async () => {
+  const answerAll = globalThis.fetch;
+  let release = () => undefined as void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  globalThis.fetch = (async (url: string) => {
+    if (url.includes('celestrak')) await gate;
+    return answerAll(url);
+  }) as typeof fetch;
+  const shown: Service.PlaceForecast[] = [];
+  const answer = service.getPlaceForecast(place, defaultData, { now: start, onProgress: (forecast) => shown.push(forecast) });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(shown[0].assessments[0].measures.wind.value).not.toBeNull();
+  release();
+  expect((await answer)!.assessments[0].measures.satellites.value).not.toBeNull();
+});
+
+test('nothing is announced early when all saved data is new', async () => {
+  await get();
+  const onProgress = jest.fn();
+  await service.getPlaceForecast(place, defaultData, { now: later(5), onProgress });
+  expect(onProgress).not.toHaveBeenCalled();
+});
+
+test('a full phone still shows the new forecast with its real age', async () => {
+  await get();
+  // The service has its own copy of the storage module since the last reset.
+  const save = jest.spyOn((require('./fakeStorage') as { default: typeof fakeStorage }).default, 'setItem').mockRejectedValue(new Error('disk full'));
+  const changed = structuredClone(ottawa);
+  changed.hourly.temperature_2m = changed.hourly.temperature_2m.map(() => 33);
+  answers.weather = changed;
+  const forecast = (await get(later(60)))!;
+  save.mockRestore();
+  expect(forecast.weather.hours[0].tempC).toBe(33);
+  expect(forecast).toMatchObject({ ageMinutes: 0, failures: [] });
 });

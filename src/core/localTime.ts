@@ -37,3 +37,19 @@ export function localTime(time: string, timezone: string): LocalTime {
     clock: `${hour}:${pad(parts.minute)}`,
   };
 }
+
+function offsetSecondsAt(time: string, timezone: string): number {
+  const { dayKey, clock } = localTime(time, timezone);
+  const wallClock = Date.parse(`${dayKey}T${clock.padStart(5, '0')}:00Z`);
+  return Math.round((wallClock - Date.parse(time)) / 60_000) * 60;
+}
+
+// Phones learn new clock rules only with a system update. British Columbia, for example, stopped changing
+// its clocks in 2026. When the phone and the weather service disagree, the service's difference from UTC wins.
+export function trustedTimezone(timezone: string, serviceOffsetSeconds: number | undefined, times: string[]): string {
+  if (serviceOffsetSeconds === undefined || serviceOffsetSeconds % 3600 !== 0) return timezone;
+  if (times.some((time) => offsetSecondsAt(time, timezone) === serviceOffsetSeconds)) return timezone;
+  const hours = serviceOffsetSeconds / 3600;
+  // These zone names have the opposite sign: Etc/GMT+7 is seven hours behind UTC.
+  return `Etc/GMT${hours > 0 ? '-' : '+'}${Math.abs(hours)}`;
+}

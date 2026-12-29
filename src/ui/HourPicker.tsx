@@ -1,4 +1,4 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text } from 'react-native';
 
 import type { Assessment } from '../core/assess';
 import { localTime } from '../core/localTime';
@@ -33,7 +33,9 @@ export function HourPicker({ assessments, timezone, selectedIndex, onSelect }: H
           >
             <Text style={[styles.day, { color: colors.muted }]}>{index === 0 ? strings.now.currentHour : weekday}</Text>
             <Text style={[styles.clock, { color: colors.text }]}>{clock}</Text>
-            <View style={[styles.bar, { backgroundColor: levelColors[item.level].back }]} />
+            <Text style={[styles.bar, { backgroundColor: levelColors[item.level].back, color: levelColors[item.level].text }]}>
+              {strings.marks[item.level]}
+            </Text>
           </Pressable>
         );
       }}
@@ -46,5 +48,5 @@ const styles = StyleSheet.create({
   selected: { borderWidth: 3, paddingTop: 4 },
   day: { fontSize: 13 },
   clock: { fontSize: 15, fontWeight: '600' },
-  bar: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 10 },
+  bar: { alignSelf: 'stretch', marginTop: 4, paddingVertical: 1, textAlign: 'center', fontSize: 13, fontWeight: '800' },
 });

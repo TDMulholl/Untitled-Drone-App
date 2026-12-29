@@ -116,3 +116,9 @@ test('no forecast offers to try again', async () => {
   await fireEvent.press(await screen.findByText('Try again'));
   expect(refresh).toHaveBeenCalled();
 });
+
+test('each hour shows a mark as well as a colour', async () => {
+  await show({ hourCount: 2, change: (index) => (index === 0 ? { gust10Ms: 20 } : {}) });
+  expect(screen.getByText(strings.marks.red)).toBeTruthy();
+  expect(screen.getByText(strings.marks.green)).toBeTruthy();
+});

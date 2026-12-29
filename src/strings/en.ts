@@ -11,6 +11,7 @@ export const strings = {
   tabs: { now: 'Now', forecast: 'Forecast', places: 'Places', settings: 'Settings' },
 
   levels: { green: 'Good', yellow: 'Caution', red: 'Over limit', none: 'No data' },
+  marks: { green: '✓', yellow: '!', red: '!!', none: '?' }, // for small spaces
   results: { green: 'Good to fly', yellow: 'Fly with care', red: 'Not now', redLater: 'Not good to fly' },
 
   measures: {
@@ -57,6 +58,11 @@ export const strings = {
     lensFine: 'No moisture expected.',
   },
 
+  storage: {
+    loadFailed: 'Your places and settings could not be read from the phone. Nothing was deleted.',
+    saveFailed: 'Your last change was not saved. The phone may be full. Free some space and make the change again.',
+  },
+
   widget: {
     openToUpdate: 'Open to update',
     choosePlace: 'Choose a place in Settings',
@@ -81,7 +87,7 @@ export const strings = {
 
   forecast: {
     lowConfidence: 'Low confidence',
-    legend: '! Caution   !! Over limit   Shaded hours are night',
+    legend: 'Taller bars are better. Faint bars and shaded hours are night. ! Caution, !! over limit.',
     night: 'night',
     showDay: (day: string) => `Show ${day}`,
     hour: 'Hour',

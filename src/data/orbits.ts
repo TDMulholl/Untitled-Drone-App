@@ -1,7 +1,8 @@
-import type { Orbit, OrbitSet } from '../core/satellites';
+import type { Orbit } from '../core/satellites';
 import { requestText, SourceError, type Fetcher } from './http';
 
-const GROUPS = ['gps-ops', 'glo-ops', 'galileo', 'beidou'];
+export const orbitGroups = ['gps-ops', 'glo-ops', 'galileo', 'beidou'] as const;
+export type OrbitGroup = (typeof orbitGroups)[number];
 
 function parseOrbits(csv: string): Orbit[] {
   const [header, ...lines] = csv.trim().split(/\r?\n/);
@@ -33,12 +34,6 @@ function parseOrbits(csv: string): Orbit[] {
   });
 }
 
-// Asks for one group at a time and stops at the first problem, as CelesTrak requests.
-export async function fetchOrbits(fetcher?: Fetcher): Promise<OrbitSet> {
-  const satellites = new Map<number, Orbit>();
-  for (const group of GROUPS) {
-    const csv = await requestText(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=csv`, fetcher);
-    for (const orbit of parseOrbits(csv)) satellites.set(orbit.id, orbit);
-  }
-  return { fetchedAt: new Date().toISOString(), satellites: [...satellites.values()] };
+export async function fetchOrbitGroup(group: OrbitGroup, fetcher?: Fetcher): Promise<Orbit[]> {
+  return parseOrbits(await requestText(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=csv`, fetcher));
 }

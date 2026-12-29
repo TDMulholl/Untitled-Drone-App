@@ -1,11 +1,14 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import type { Level } from '../core/types';
 import { strings } from '../strings/en';
 import type { Day } from './days';
 import { SPACE, Words } from './kit';
 import { levelColors, useColors } from './theme';
 
-// Fourteen days side by side. Each hour is one coloured bar, and night bars are shorter.
+// Fourteen days side by side. Each hour is one coloured bar. Taller is better, and night bars are faint.
+const barHeights: Record<Level, number> = { green: 26, yellow: 17, none: 11, red: 6 };
+
 export function Timeline({ days, onSelect }: { days: Day[]; onSelect: (dayIndex: number) => void }) {
   const colors = useColors();
   return (
@@ -19,8 +22,8 @@ export function Timeline({ days, onSelect }: { days: Day[]; onSelect: (dayIndex:
           <View style={styles.bars}>
             {day.hours.map(({ assessment }) => (
               <View
-                key={assessment.time}
-                style={[styles.bar, { backgroundColor: levelColors[assessment.level].back, height: assessment.isDaylight ? 26 : 12 }]}
+                key={assessment.time} testID="timeline-bar"
+                style={[styles.bar, { backgroundColor: levelColors[assessment.level].back, height: barHeights[assessment.level], opacity: assessment.isDaylight ? 1 : 0.45 }]}
               />
             ))}
           </View>

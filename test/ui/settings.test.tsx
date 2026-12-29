@@ -165,3 +165,14 @@ test('one saved place can be shown on the widget', async () => {
   await fireEvent.press(await screen.findByRole('radio', { name: 'Ottawa, Ontario, Canada' }));
   await waitFor(async () => expect((await loadData()).widgetPlaceId).toBe('45.421,-75.691'));
 });
+
+test('changing the unit closes an open limit, so a number never changes its meaning', async () => {
+  await renderWithData(<SettingsScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: text.edit(text.names.wind) }));
+  await fireEvent.changeText(screen.getByLabelText(text.height), '300');
+  await fireEvent.press(screen.getByRole('radio', { name: text.unitLabels.ms }));
+  await fireEvent.press(screen.getByRole('radio', { name: text.unitLabels.ft }));
+  expect(screen.queryByLabelText(text.yellowField(text.unitLabels.kmh))).toBeNull();
+  expect(screen.queryByLabelText(text.yellowField(text.unitLabels.ms))).toBeNull();
+  expect(screen.getByLabelText(text.height).props.value).toBe('400');
+});

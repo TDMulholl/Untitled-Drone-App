@@ -31,3 +31,16 @@ test('no forecast at all ends the loading state', async () => {
   const { result } = await renderHook(() => usePlaceForecast(only), { wrapper });
   await waitFor(() => expect(result.current).toMatchObject({ data: null, loading: false }));
 });
+
+test('an early copy is shown while the rest is loading', async () => {
+  let finish = (_value: unknown) => undefined as void;
+  getForecast.mockImplementation((_place, _saved, { onProgress }) => {
+    onProgress({ name: 'saved copy' });
+    return new Promise((resolve) => { finish = resolve; });
+  });
+  const only = place('early');
+  const { result } = await renderHook(() => usePlaceForecast(only), { wrapper });
+  await waitFor(() => expect(result.current).toMatchObject({ data: { name: 'saved copy' }, loading: true }));
+  await act(async () => finish({ name: 'new' }));
+  expect(result.current).toMatchObject({ data: { name: 'new' }, loading: false });
+});
