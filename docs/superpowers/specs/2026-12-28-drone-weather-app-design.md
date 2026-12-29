@@ -209,7 +209,7 @@ Opens the NAV Drone app if installed, otherwise its Play Store page. The app say
 
 | Data | Source | Notes |
 | --- | --- | --- |
-| Weather | Open-Meteo forecast API | Free only while the app has no ads or subscriptions. Tested on 28 December 2026: 10, 80 and 120 m wind, gusts, visibility and dew point cover 16 days. Wind at 180 m stops after about 8 days, so it isn't used. Pressure levels from 1000 to 400 hPa also cover 16 days, and reach at least 5,800 m above ground in Ottawa, Calgary and Whitehorse. |
+| Weather | Open-Meteo forecast API | Free only while the app has no ads or subscriptions. Tested on 28 December 2026: 10, 80 and 120 m wind, gusts, visibility and dew point cover 16 days. Wind at 180 m stops after about 8 days, so it isn't used. Pressure levels from 1000 to 400 hPa also cover 16 days, and were checked for every hour of a 14-day forecast at 32 cities and towns in every province and territory. All reach 5,000 m above ground, and the lowest top was 5,568 m, in Canmore. Very high peaks reach less: about 3,250 m above Mount Robson and 840 m above Mount Logan, where greater heights show "No data". |
 | Place search | Open-Meteo geocoding | Names and postal codes, no street addresses |
 | Kp | NOAA Space Weather Prediction Center | Three-day forecast, then the daily value from the 27-day outlook |
 | Satellites | CelesTrak GPS, GLONASS, Galileo and BeiDou orbits (CSV) | Positions calculated on the phone, counting satellites over 10° high (proposed) |
