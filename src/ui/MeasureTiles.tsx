@@ -31,7 +31,7 @@ interface MeasureTilesProps {
   hour: HourWeather;
   isDailyKp: boolean;
   golden: GoldenHours;
-  onOpen: (name: SheetName | 'height') => void;
+  onOpen: (name: SheetName | 'height' | 'light') => void;
 }
 
 export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: MeasureTilesProps) {
@@ -74,7 +74,7 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
       </View>
       <View style={styles.bottom}>
         <MeasureTile isButton hasNoteSpace={false} name={strings.now.height} width={halfWidth} value={height} onPress={() => onOpen('height')} />
-        <MeasureTile hasNoteSpace={false} name={strings.now.goldenHour} width={halfWidth} value={golden.next ?? strings.now.noGoldenHour} onPress={() => onOpen('goldenHour')} />
+        <MeasureTile hasNoteSpace={false} name={strings.now.goldenHour} width={halfWidth} value={golden.next ?? strings.now.noGoldenHour} onPress={() => onOpen('light')} />
       </View>
     </>
   );

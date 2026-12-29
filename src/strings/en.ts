@@ -101,6 +101,35 @@ export const strings = {
     fogLikely: 'Fog is likely. The forecast shows very low visibility, damp air and little wind. Fog can also form without this note.',
   },
 
+  alerts: {
+    title: 'Weather alerts',
+    line: (name: string) => `Environment Canada alert: ${name}`,
+    more: (count: number) => `, and ${count} more`,
+    issued: (time: string) => `Issued ${time}`,
+    until: (time: string) => `until ${time}`,
+    impact: (impact: string) => `Impact: ${impact}.`,
+    confidence: (confidence: string) => `Confidence: ${confidence}.`,
+    open: 'Shows the full text',
+    source: 'Data Source: Environment and Climate Change Canada',
+    licence: 'Licence for this data',
+    note: 'The words of an alert are shown unchanged. Alerts do not change the result in this app. This app is not an official source and is not endorsed by Environment and Climate Change Canada.',
+  },
+
+  light: {
+    title: 'Light planner',
+    sun: (direction: string, degrees: number, height: number) => `Sun in the ${direction} (${degrees}°), ${height}° high`,
+    shadows: (length: string, direction: string) => `Shadows are ${length} times the height of an object and point ${direction}.`,
+    sunDown: 'The sun is below the horizon.',
+    help: 'Golden hour is soft, low light after sunrise and before sunset. Cloud and hills are not counted here.',
+    through: 'Sun through this day',
+    noSun: 'The sun does not rise on this day.',
+    columns: { time: 'Time', direction: 'Sun in the', height: 'Height', shadow: 'Shadow' },
+    shadowHelp: 'Shadow 2× means twice as long as the object is tall.',
+    row: (time: string, direction: string, height: number, shadow: string) => `${time}, sun in the ${direction}, ${height}° high, shadow ${shadow}`,
+    long: 'over 20',
+    north: 'N',
+  },
+
   // Shown at the top of each popup.
   measureHelp: {
     wind: 'Steady wind at your flying height.',
@@ -112,7 +141,6 @@ export const strings = {
     visibility: 'How far you can see near the ground.',
     kp: 'Activity in the magnetic field from the sun. High values can disturb satellite positioning and the compass.',
     satellites: 'Positioning satellites above the horizon, with an open sky. Trees and buildings reduce it.',
-    goldenHour: 'Soft, low light for photos, after sunrise and before sunset. It has no limit.',
   },
   current: (value: string) => `This hour: ${value}`,
   close: 'Close',
@@ -142,7 +170,7 @@ export const strings = {
     refreshing: 'Updating',
     warning: 'The forecast has a problem. Open the summary to see it.',
     failed: (sources: string) => `Could not update: ${sources}`,
-    sources: { weather: 'weather', kp: 'Kp', orbits: 'satellites' },
+    sources: { weather: 'weather', kp: 'Kp', orbits: 'satellites', alerts: 'weather alerts' },
   },
 
   forecast: {
@@ -370,6 +398,7 @@ export const strings = {
         title: 'What leaves your phone',
         lines: [
           'Open-Meteo gets the coordinates of your saved places, rounded to about 100 m, to send back a forecast. It also gets what you type in the place search, while you type.',
+          'Environment and Climate Change Canada gets the same rounded coordinates of the place on Preflight, if it is in or near Canada, to send back its weather alerts.',
           'OpenFreeMap gets the area of the map you look at.',
           'NOAA, CelesTrak and GitHub send files that are the same for everyone: Kp forecasts, satellite orbits and the drone list. They get nothing about your places.',
           'As with any website, each of these services can see your internet address.',

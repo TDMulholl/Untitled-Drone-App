@@ -9,7 +9,6 @@ import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
 import { levelLabel, measureName, shownLevel } from './condition';
 import { describeMargin, directionName, formatHeightText, formatMeasure } from './describe';
-import type { GoldenHours } from './goldenHour';
 import { HeightInput } from './HeightInput';
 import { Card, Words } from './kit';
 import { hasColor } from './levelColors';
@@ -21,7 +20,7 @@ import { useColors, useLevelColors } from './theme';
 import { UnitChoice } from './UnitChoice';
 import { WindHeights } from './WindHeights';
 
-export type SheetName = Exclude<LimitKey, 'tempLow' | 'tempHigh'> | 'temperature' | 'cloud' | 'goldenHour';
+export type SheetName = Exclude<LimitKey, 'tempLow' | 'tempHigh'> | 'temperature' | 'cloud';
 
 interface Contents {
   title: string;
@@ -41,19 +40,17 @@ const contents: Record<SheetName, Contents> = {
   visibility: { title: strings.measures.visibility, limits: ['visibility'], units: ['distance'] },
   kp: { title: strings.measures.kp, limits: ['kp'], units: [] },
   satellites: { title: strings.measures.satellites, limits: ['satellites'], units: [] },
-  goldenHour: { title: strings.now.goldenHour, limits: [], units: [] },
 };
 
 interface MeasureSheetProps {
   name: SheetName;
   assessment: Assessment;
   hour: HourWeather;
-  golden: GoldenHours;
   onClose: () => void;
 }
 
 // One measure, with its limits and every setting that changes it.
-export function MeasureSheet({ name, assessment, hour, golden, onClose }: MeasureSheetProps) {
+export function MeasureSheet({ name, assessment, hour, onClose }: MeasureSheetProps) {
   const { units } = useSavedData().saved;
   const colors = useColors();
   const levelColors = useLevelColors();
@@ -76,16 +73,13 @@ export function MeasureSheet({ name, assessment, hour, golden, onClose }: Measur
   const inTop = { color: topColors.text };
   const top = (
     <>
-      {name !== 'goldenHour' && <Words kind="heading" style={inTop}>{[strings.current(shown), ...where].join(', ')}</Words>}
+      <Words kind="heading" style={inTop}>{[strings.current(shown), ...where].join(', ')}</Words>
       {level && <Words kind="heading" style={inTop}>{levelLabel(shownLimit, assessment)}</Words>}
       {severe && <Words style={inTop}>{strings.severe[severe]}</Words>}
       {shownLimit && assessment.measures[shownLimit].level !== 'off' && value !== null && (
         <Words style={inTop}>{describeMargin(shownLimit, value, limitValues[shownLimit], units)}</Words>
       )}
       {name === 'visibility' && fogRisk(hour) === 'likely' && <Words kind="warning" style={inTop}>{strings.now.fogLikely}</Words>}
-      {name === 'goldenHour' && golden.next === null && <Words style={inTop}>{strings.now.noGoldenHour}</Words>}
-      {name === 'goldenHour' && golden.morning !== null && <Words style={inTop}>{strings.now.morning(golden.morning)}</Words>}
-      {name === 'goldenHour' && golden.evening !== null && <Words style={inTop}>{strings.now.evening(golden.evening)}</Words>}
       <Words kind="muted" style={inTop}>{strings.measureHelp[name]}</Words>
     </>
   );

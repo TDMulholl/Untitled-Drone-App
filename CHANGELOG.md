@@ -20,4 +20,10 @@
 - Added offline use with the last forecast and its age.
 - Added a home screen widget that moves on by itself and turns grey when its data is too old.
 - Added About, privacy, software licences and the first-start disclaimer.
+- Added official Environment Canada alerts on Preflight, in their own words. They show only when there is one and do not change the result.
+- Added snow, freezing rain and thunderstorms on the rain card. An hour with freezing rain or a thunderstorm is red, unless this is turned off.
+- Added a light planner behind the golden hour card: where the sun is, how high, and how long shadows are, for the chosen hour and through the day.
+- Added the last update time and a refresh button on Places.
+- Added every limit to the drone card in Settings, and what the chosen flying style and purpose change. Limits take less space, and each one says what changed it.
+- Checked the storm and freezing rain warnings against a year of airport reports. The forecast misses most of them, and the app says so.
 - Checked the fog note against a year of airport reports. "Possible" was wrong too often and was left out.

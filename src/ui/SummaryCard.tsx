@@ -21,6 +21,7 @@ interface SummaryCardProps {
   assessment: Assessment;
   isNow: boolean;
   loading: boolean;
+  hasWarning: boolean;
   onRefresh: () => void;
   onOpen: () => void;
   onGoTo: (time: string) => void;
@@ -30,14 +31,13 @@ export const resultTitle = (assessment: Assessment, isNow: boolean) =>
   (assessment.level === 'red' && !isNow ? strings.results.redLater : strings.results[assessment.level]);
 
 // Only the answer and what comes next. A tap shows everything behind it.
-export function SummaryCard({ placeName, forecast, assessment, isNow, loading, onRefresh, onOpen, onGoTo }: SummaryCardProps) {
+export function SummaryCard({ placeName, forecast, assessment, isNow, loading, hasWarning, onRefresh, onOpen, onGoTo }: SummaryCardProps) {
   const { settings } = useSavedData().saved;
   const { back, text } = useLevelColors()[assessment.level];
   const isAllOff = settings.limitsOff.length === limitKeys.length;
   const { lead, next, start } = isAllOff ? { lead: settings.severeOn ? strings.now.onlySevereOn : strings.now.allLimitsOff, next: null, start: null } : findNext(assessment.time, forecast, settings);
   // A later time is a button below. Without one, the text belongs to the answer.
   const line = [lead, start === null ? next : null].filter((part) => part !== null).join(' ');
-  const hasWarning = forecast.freshness === 'old' || forecast.failures.length > 0;
   const { width, fontScale } = useWindowDimensions();
   // With large text or a small screen, the age moves down to leave room for the place.
   const isNarrow = width / Math.max(1, fontScale) < NARROW_WIDTH;
