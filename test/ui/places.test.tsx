@@ -112,6 +112,43 @@ test('refusing location still allows a search', async () => {
   expect(router.back).toHaveBeenCalled();
 });
 
+describe('search while typing', () => {
+  const search = searchPlaces as jest.Mock;
+  const type = async (typed: string) => fireEvent.changeText(screen.getByLabelText(strings.addPlace.search), typed);
+  const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
+
+  test('matches appear without pressing Search, after one request for quick typing', async () => {
+    search.mockResolvedValue([ottawa]);
+    await renderWithData(<AddPlaceScreen />);
+    for (const typed of ['O', 'Ot', 'Ott']) await type(typed);
+    expect(await screen.findByText('Ottawa, Ontario, Canada')).toBeTruthy();
+    expect(search.mock.calls.map(([typed]) => typed)).toEqual(['Ott']);
+  });
+
+  test('a slow answer to older text is ignored', async () => {
+    let answerOld: (places: Place[]) => void = () => undefined;
+    search.mockImplementation((typed: string) => (typed === 'Lat' ? new Promise((resolve) => { answerOld = resolve; }) : Promise.resolve([ottawa])));
+    await renderWithData(<AddPlaceScreen />);
+    await type('Lat');
+    await wait(400);
+    await type('Ott');
+    expect(await screen.findByText('Ottawa, Ontario, Canada')).toBeTruthy();
+    await act(async () => answerOld([late]));
+    expect(screen.queryByText('Late')).toBeNull();
+  });
+
+  test('clearing the text clears the matches', async () => {
+    search.mockResolvedValue([ottawa]);
+    await renderWithData(<AddPlaceScreen />);
+    await type('Ott');
+    await screen.findByText('Ottawa, Ontario, Canada');
+    await type('');
+    expect(screen.queryByText('Ottawa, Ontario, Canada')).toBeNull();
+    await wait(400);
+    expect(screen.queryByText(strings.addPlace.noMatch)).toBeNull();
+  });
+});
+
 test('the phone location becomes a place', async () => {
   (requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ granted: true });
   (getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 45.12345, longitude: -75.98765 } });

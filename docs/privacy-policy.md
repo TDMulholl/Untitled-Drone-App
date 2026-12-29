@@ -8,7 +8,7 @@ This is the same text as in the app, under About.
 
 ## What leaves your phone
 
-- Open-Meteo gets the coordinates of your saved places, rounded to about 100 m, to send back a forecast. It also gets the words you type in the place search.
+- Open-Meteo gets the coordinates of your saved places, rounded to about 100 m, to send back a forecast. It also gets what you type in the place search, while you type.
 - OpenFreeMap gets the area of the map you look at.
 - NOAA, CelesTrak and GitHub send files that are the same for everyone: Kp forecasts, satellite orbits and the drone list. They get nothing about your places.
 - As with any website, each of these services can see your internet address.
