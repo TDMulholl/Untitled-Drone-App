@@ -2,7 +2,7 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "types": ["jest"],
+    "types": ["jest", "node"],
     "resolveJsonModule": true
   },
   "include": ["src", "test", "tools", ".expo/types/**/*.ts", "expo-env.d.ts"]

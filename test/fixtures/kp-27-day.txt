@@ -1,0 +1,38 @@
+:Product: 27-day Space Weather Outlook Table 27DO.txt
+:Issued: 2026 Dec 28
+# Prepared by the US Dept. of Commerce, NOAA, Space Weather Prediction Center
+# Product description and SWPC contact on the Web
+# https://www.swpc.noaa.gov/content/subscription-services
+#
+#      27-day Space Weather Outlook Table
+#                Issued 2026-12-28
+#
+#   UTC      Radio Flux   Planetary   Largest
+#  Date       10.7 cm      A Index    Kp Index
+2026 Dec 28     150           5          2
+2026 Dec 29     151           6          3
+2026 Dec 30     152           7          4
+2026 Dec 31     153           8          5
+2027 Jan 01     154           9          2
+2027 Jan 02     155          10          3
+2027 Jan 03     156          11          4
+2027 Jan 04     157          12          5
+2027 Jan 05     158          13          2
+2027 Jan 06     150          14          3
+2027 Jan 07     151          15          4
+2027 Jan 08     152          16          5
+2027 Jan 09     153           5          2
+2027 Jan 10     154           6          3
+2027 Jan 11     155           7          4
+2027 Jan 12     156           8          5
+2027 Jan 13     157           9          2
+2027 Jan 14     158          10          3
+2027 Jan 15     150          11          4
+2027 Jan 16     151          12          5
+2027 Jan 17     152          13          2
+2027 Jan 18     153          14          3
+2027 Jan 19     154          15          4
+2027 Jan 20     155          16          5
+2027 Jan 21     156           5          2
+2027 Jan 22     157           6          3
+2027 Jan 23     158           7          4
