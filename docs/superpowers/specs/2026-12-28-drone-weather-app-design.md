@@ -149,9 +149,9 @@ For the chosen hour, flying height and planned distance, the app checks if the d
 
 **Wind at height**
 
-- The flying height can be set from 10 to 5,000 m above ground. The slider moves in small steps up to 122 m, then larger ones, and the exact height can be typed.
+- The flying height can be set from 10 to 1,500 m above ground. Tyler chose this limit, because higher values add clutter and no real use. The slider moves in small steps up to 122 m, then larger ones, and the exact height can be typed.
 - An info button beside the height says: "122 m (400 ft) is the usual legal limit in Canada. Flying higher normally needs special permission." The note stays visible while the height is above 122 m.
-- Up to 120 m, wind is worked out between the forecast heights of 10, 80 and 120 m. Above that, it uses the pressure levels from 1000 to 400 hPa. Their height above sea level changes hour by hour, so each is converted to height above ground by subtracting the place's elevation. Levels under 150 m above ground are ignored, because they overlap the lower heights or sit underground.
+- Up to 120 m, wind is worked out between the forecast heights of 10, 80 and 120 m. Above that, it uses the pressure levels from 1000 to 500 hPa. Their height above sea level changes hour by hour, so each is converted to height above ground by subtracting the place's elevation. Levels under 150 m above ground are ignored, because they overlap the lower heights or sit underground.
 - Speed and direction between two heights are worked out from the wind's east and north parts, not by averaging angles.
 - If the forecast doesn't reach the chosen height, the wind shows "No data".
 - Gust at height = the higher of the forecast gust at 10 m, and wind at height × gust ratio.
@@ -209,7 +209,7 @@ Opens the NAV Drone app if installed, otherwise its Play Store page. The app say
 
 | Data | Source | Notes |
 | --- | --- | --- |
-| Weather | Open-Meteo forecast API | Free only while the app has no ads or subscriptions. Tested on 28 December 2026: 10, 80 and 120 m wind, gusts, visibility and dew point cover 16 days. Wind at 180 m stops after about 8 days, so it isn't used. Pressure levels from 1000 to 400 hPa also cover 16 days, and were checked for every hour of a 14-day forecast at 32 cities and towns in every province and territory. All reach 5,000 m above ground, and the lowest top was 5,568 m, in Canmore. Very high peaks reach less: about 3,250 m above Mount Robson and 840 m above Mount Logan, where greater heights show "No data". |
+| Weather | Open-Meteo forecast API | Free only while the app has no ads or subscriptions. Tested on 28 December 2026: 10, 80 and 120 m wind, gusts, visibility and dew point cover 16 days. Wind at 180 m stops after about 8 days, so it isn't used. Pressure levels from 1000 to 500 hPa cover the rest. Every hour of a 14-day forecast was checked at 32 cities and towns in every province and territory, with no gaps up to 1,500 m above ground. Mount Robson's peak also passed. Above Mount Logan's peak, only the lowest 120 m has data, and greater heights show "No data". |
 | Place search | Open-Meteo geocoding | Names and postal codes, no street addresses |
 | Kp | NOAA Space Weather Prediction Center | Three-day forecast, then the daily value from the 27-day outlook |
 | Satellites | CelesTrak GPS, GLONASS, Galileo and BeiDou orbits (CSV) | Positions calculated on the phone, counting satellites over 10° high (proposed) |

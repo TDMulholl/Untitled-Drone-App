@@ -230,12 +230,12 @@ searchPlaces(text: string, fetcher?: typeof fetch): Promise<Place[]>
 class SourceError extends Error { kind: 'offline' | 'limit' | 'badData' | 'server' }
 ```
 
-Request 14 days, `wind_speed_unit=ms`, `timeformat=unixtime`, `timezone=auto`. Hourly: `temperature_2m`, `dew_point_2m`, `precipitation_probability`, `precipitation`, `cloud_cover`, `visibility`, `wind_gusts_10m`, speed and direction at 10, 80 and 120 m, and speed, direction and geopotential height at 1000, 975, 950, 925, 900, 875, 850, 825, 800, 775, 750, 700, 650, 600, 550, 500 and 400 hPa. Round coordinates to three decimals. Time out after 15 seconds.
+Request 14 days, `wind_speed_unit=ms`, `timeformat=unixtime`, `timezone=auto`. Hourly: `temperature_2m`, `dew_point_2m`, `precipitation_probability`, `precipitation`, `cloud_cover`, `visibility`, `wind_gusts_10m`, speed and direction at 10, 80 and 120 m, and speed, direction and geopotential height at 1000, 975, 950, 925, 900, 875, 850, 825, 800, 775, 750, 700, 650, 600, 550 and 500 hPa. Round coordinates to three decimals. Time out after 15 seconds.
 
 - [ ] Save real responses for Ottawa and Calgary as fixtures, trimmed to three days.
 - [ ] Write failing tests:
   - Visibility 12800 m becomes 12.8 km. Times are UTC.
-  - Calgary (1049 m) has no wind entry between 121 and 149 m or below 10 m, and `windAt(…, 122)` and `windAt(…, 5000)` aren't null.
+  - Calgary (1049 m) has no wind entry between 121 and 149 m or below 10 m, and `windAt(…, 122)` and `windAt(…, 1500)` aren't null.
   - A null value stays null, and a wind entry with a null part is dropped.
   - A fixture covering 14 March 2027 in Toronto has 23 different hours for that local day.
   - A reply with `error: true` and "limit" in the reason throws `limit`. A reply missing `hourly` throws `badData`.
@@ -354,7 +354,7 @@ Refresh weather after 30 minutes, Kp after 3 hours, orbits after 24 hours. `old`
   - New users get Average, General flying and 122 m.
   - Review shows old and new values, all ticked. Unticking one and applying leaves it unchanged. A looser old limit shows a warning.
   - Each limit shows its origin, such as "from Photo and video". Reset removes a hand edit.
-  - Height accepts 10 to 5,000 m, and 400 ft when the unit is feet. 6,000 is refused with a message. The info button shows the spec's text.
+  - Height accepts 10 to 1,500 m, and 400 ft when the unit is feet. 1,600 is refused with a message. The info button shows the spec's text.
   - Import shows what will be replaced and changes nothing on Cancel.
 - [ ] Build it. Export uses the Android share sheet, and import uses the document picker.
 - [ ] Run `npm test -- settings dronePicker`, expect PASS. Commit `feat: add settings and drone picker`.
