@@ -72,6 +72,28 @@ test('rain and gusts go to the hour that they describe', () => {
   expect(hours[4].tempC).toBe(json.hourly.temperature_2m[4]);
 });
 
+test('the kind of weather goes to the hour that its rain falls in', () => {
+  const json = structuredClone(ottawa) as unknown as { hourly: Record<string, number[]> };
+  const { length } = json.hourly.time;
+  const only = (index: number, value: number) => Array.from({ length }, (_unused, position) => (position === index ? value : 0));
+  json.hourly.weather_code = only(5, 73);
+  json.hourly.cape = only(9, 800);
+  json.hourly.precipitation = only(10, 1);
+  json.hourly.temperature_2m = Array.from({ length }, () => 12);
+  json.hourly.weather_code[10] = 61;
+  const { hours } = parse(json);
+  expect(hours[4].condition).toBe('snow');
+  expect(hours[5].condition).toBe('dry');
+  // Unstable air at the start of the hour is enough.
+  expect(hours[9].condition).toBe('thunderstorm');
+});
+
+test('without weather codes the kind of weather is unknown', () => {
+  const json = structuredClone(ottawa) as unknown as { hourly: Record<string, number[]> };
+  delete json.hourly.weather_code;
+  expect(parse(json).hours[0].condition).toBeNull();
+});
+
 test('no more than 14 days are kept, and the last hour has rain and gusts', () => {
   const json = structuredClone(ottawa) as unknown as { hourly: Record<string, number[]> };
   const midnight = Date.parse('2027-03-08T05:00:00Z') / 1000;
@@ -99,6 +121,7 @@ test('the request asks for one day more than 14 and rounds the coordinates', asy
   expect(url.searchParams.get('forecast_days')).toBe('15');
   expect(url.searchParams.get('wind_speed_unit')).toBe('ms');
   expect(url.searchParams.get('hourly')).toContain('geopotential_height_500hPa');
+  expect(url.searchParams.get('hourly')).toMatch(/weather_code,cape/);
 });
 
 test.each([

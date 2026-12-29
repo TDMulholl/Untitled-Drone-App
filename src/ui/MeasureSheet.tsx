@@ -1,19 +1,22 @@
 import type { Assessment } from '../core/assess';
 import { fogRisk } from '../core/fog';
-import type { LimitKey, Style } from '../core/limits';
+import type { LimitKey } from '../core/limits';
 import type { HourWeather } from '../core/types';
 import type { UnitSettings } from '../core/units';
 import { windAt } from '../core/wind';
 import { useSavedData } from '../data/SavedDataProvider';
 import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
+import { levelLabel, measureName, shownLevel } from './condition';
 import { describeMargin, directionName, formatHeightText, formatMeasure } from './describe';
 import type { GoldenHours } from './goldenHour';
 import { HeightInput } from './HeightInput';
-import { Card, Choices, Words } from './kit';
+import { Card, Words } from './kit';
 import { hasColor } from './levelColors';
-import { LimitRow } from './LimitRow';
+import { LimitList } from './LimitRow';
+import { SevereSwitch } from './SevereSwitch';
 import { Sheet } from './Sheet';
+import { StyleCard } from './StyleCard';
 import { useColors, useLevelColors } from './theme';
 import { UnitChoice } from './UnitChoice';
 import { WindHeights } from './WindHeights';
@@ -41,8 +44,6 @@ const contents: Record<SheetName, Contents> = {
   goldenHour: { title: strings.now.goldenHour, limits: [], units: [] },
 };
 
-const styleOptions = (Object.keys(strings.styles) as Style[]).map((value) => ({ value, label: strings.styles[value] }));
-
 interface MeasureSheetProps {
   name: SheetName;
   assessment: Assessment;
@@ -67,16 +68,18 @@ export function MeasureSheet({ name, assessment, hour, golden, onClose }: Measur
     name === 'wind' && wind && strings.windFrom(directionName(wind.directionDeg)),
   ].filter(Boolean);
   // Low and high temperature share one value, so only one result shows: a passed limit, or else one that is on.
-  const levelOf = (key: LimitKey) => assessment.measures[key].level;
+  const levelOf = (key: LimitKey) => shownLevel(key, assessment);
   const shownLimit = limits.find((key) => ['red', 'yellow'].includes(levelOf(key))) ?? limits.find((key) => levelOf(key) !== 'off') ?? mainLimit;
   const level = shownLimit && levelOf(shownLimit);
+  const severe = name === 'rainAmount' ? assessment.severe : null;
   const topColors = hasColor(level) ? levelColors[level] : { back: colors.card, text: colors.text };
   const inTop = { color: topColors.text };
   const top = (
     <>
       {name !== 'goldenHour' && <Words kind="heading" style={inTop}>{[strings.current(shown), ...where].join(', ')}</Words>}
-      {level && <Words kind="heading" style={inTop}>{strings.levels[level]}</Words>}
-      {shownLimit && level !== 'off' && value !== null && (
+      {level && <Words kind="heading" style={inTop}>{levelLabel(shownLimit, assessment)}</Words>}
+      {severe && <Words style={inTop}>{strings.severe[severe]}</Words>}
+      {shownLimit && assessment.measures[shownLimit].level !== 'off' && value !== null && (
         <Words style={inTop}>{describeMargin(shownLimit, value, limitValues[shownLimit], units)}</Words>
       )}
       {name === 'visibility' && fogRisk(hour) === 'likely' && <Words kind="warning" style={inTop}>{strings.now.fogLikely}</Words>}
@@ -87,17 +90,13 @@ export function MeasureSheet({ name, assessment, hour, golden, onClose }: Measur
     </>
   );
   return (
-    <Sheet title={title} onClose={onClose} top={top} topColors={topColors}>
-      {limits.map((key) => <LimitRow key={key} limitKey={key} isInPopup />)}
+    <Sheet title={mainLimit && mainLimit !== 'tempLow' ? measureName(mainLimit, assessment) : title} onClose={onClose} top={top} topColors={topColors}>
+      {limits.length > 0 && (
+        <LimitList limitKeys={limits} isInPopup>{name === 'rainAmount' ? <SevereSwitch /> : undefined}</LimitList>
+      )}
       {name === 'wind' && <WindHeights hour={hour} />}
       {hasHeight && <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />}
-      {hasStyle && (
-        <Card>
-          <Words kind="heading">{strings.settings.style}</Words>
-          <Words kind="muted">{strings.settings.styleHelp}</Words>
-          <Choices options={styleOptions} selected={settings.style} onSelect={(style) => change({ style })} />
-        </Card>
-      )}
+      {hasStyle && <StyleCard />}
       {unitNames.length > 0 && <Card>{unitNames.map((unit) => <UnitChoice key={unit} name={unit} />)}</Card>}
     </Sheet>
   );

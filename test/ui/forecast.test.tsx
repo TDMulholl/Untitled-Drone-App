@@ -271,3 +271,11 @@ test('without a place there is a way to add one', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: strings.now.addPlace }));
   expect(router.push).toHaveBeenCalledWith('/add-place');
 });
+
+test('the rain column says when it is snow, ice or a storm', async () => {
+  await show({ change: (index) => ({ condition: (['snow', 'freezingRain', 'thunderstorm', 'rain'] as const)[index] ?? 'dry', rainMm: index < 4 ? 0.1 : 0 }) });
+  const rain = screen.getAllByTestId('cell-rainAmount').slice(1, 6).map((cell) => within(cell).getAllByText(/./).map((node) => node.props.children));
+  expect(rain).toEqual([['0.1', 'Snow'], ['0.1', 'Ice'], ['0.1', 'Storm'], ['0.1'], ['0']]);
+  expect(StyleSheet.flatten(screen.getAllByTestId('cell-rainAmount')[2].props.style).backgroundColor).toBe(getLevelColors(false).red.back);
+  expect(screen.getByLabelText(/^1:00.*Freezing rain 0.1 mm\/h, Unsafe/)).toBeTruthy();
+});

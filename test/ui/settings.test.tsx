@@ -47,30 +47,93 @@ test('new users get Average, General flying and 122 m', async () => {
   expect(screen.getByLabelText(text.height).props.value).toBe('122');
 });
 
-test('each limit says where it comes from', async () => {
+const originOf = (key: string) => within(screen.getByTestId(`limit-${key}`)).queryByTestId('origin')?.props.children;
+
+test('each limit says exactly what changed it, and nothing when nothing did', async () => {
   await show(withDrone({ purpose: 'photo', edits: { kp: { yellow: 5, red: null } } }));
-  expect(within(screen.getByTestId('limit-gust')).getByText('from Photo and video')).toBeTruthy();
-  expect(within(screen.getByTestId('limit-wind')).getByText(text.fromDrone)).toBeTruthy();
-  expect(within(screen.getByTestId('limit-satellites')).getByText(text.fromGeneral)).toBeTruthy();
-  expect(within(screen.getByTestId('limit-kp')).getByText(text.fromEdit)).toBeTruthy();
+  expect(originOf('wind')).toBe('75% of the 39 km/h your drone can handle');
+  expect(originOf('gust')).toBe('90% of the 39 km/h your drone can handle, then 20% less for Photo and video');
+  expect(originOf('tempLow')).toBe('The range of your drone');
+  expect(originOf('rainChance')).toBe('Limit moved from 50% to 30% for Photo and video');
+  expect(originOf('visibility')).toBe('Caution moved from 8.0 km to 10 km for Photo and video');
+  expect(originOf('kp')).toBe('Set by you');
+  expect(originOf('satellites')).toBeUndefined();
+});
+
+test('without a drone, a purpose is the only thing that changes a limit', async () => {
+  await show({ settings: { ...defaultData.settings, purpose: 'inspection' } });
+  expect(originOf('gust')).toBe('30% less for Inspection');
+  expect(originOf('wind')).toBeUndefined();
+});
+
+const threshold = (key: string) => within(screen.getByTestId(`threshold-${key}`)).getAllByText(/./).map((node) => node.props.children);
+
+test('the first card has the drone and every threshold', async () => {
+  await show(withDrone({ limitsOff: ['kp'], edits: { rainChance: { yellow: 10, red: 45 } } }));
+  const card = within(screen.getByTestId('drone-card'));
+  expect(card.getByText('DJI Mini 4 Pro')).toBeTruthy();
+  expect(card.getAllByTestId(/^threshold-/)).toHaveLength(10);
+  expect(threshold('wind')).toEqual(['Wind', '22 km/h', '29 km/h']);
+  expect(threshold('rainChance')).toEqual(['Rain chance', '10%', '45%']);
+  expect(threshold('tempLow')).toEqual(['Lowest temperature', '0°C', '-10°C']);
+  expect(threshold('satellites')).toEqual(['Fewest satellites', '12', '–']);
+  expect(threshold('kp')).toEqual(['Kp', 'Off']);
+  expect(threshold('severe')).toEqual(['Freezing rain and thunderstorms', '–', 'Always']);
+});
+
+test('the selected flying style says what it does for this drone', async () => {
+  await show(withDrone());
+  expect(screen.getByText(text.styleDetails.average)).toBeTruthy();
+  expect(screen.getByText('Over the limit at 29 km/h of wind or 35 km/h of gusts: 75% and 90% of the 39 km/h your drone can handle. Caution starts at 22 km/h and 26 km/h.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Confident' }));
+  expect(screen.getByText(text.styleDetails.confident)).toBeTruthy();
+  expect(screen.getByText(/35 km\/h of wind or 39 km\/h of gusts: 90% and 100%/)).toBeTruthy();
+});
+
+test('the style says when it has no effect', async () => {
+  await show();
+  expect(screen.getByText(text.styleNoDrone)).toBeTruthy();
+  await screen.unmount();
+  await show(withDrone({ purpose: 'inspection', edits: { wind: { yellow: 5, red: 6 } } }));
+  expect(screen.getByText('You set this yourself, so the style does not change it: Wind.')).toBeTruthy();
+  expect(screen.getByText('Inspection makes this stricter: Gusts.')).toBeTruthy();
+});
+
+test('the selected purpose lists what it changes', async () => {
+  await show(withDrone({ purpose: 'photo', edits: { visibility: { yellow: 6, red: 2 } } }));
+  const effects = within(screen.getByTestId('purpose-card'));
+  expect(effects.getByText(text.purposeDetails.photo)).toBeTruthy();
+  expect(effects.getByText('Gusts: limit 28 km/h instead of 35 km/h')).toBeTruthy();
+  expect(effects.getByText('Rain chance: limit 30% instead of 50%')).toBeTruthy();
+  expect(effects.getByText('Lowest visibility: set by you, so not changed')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: 'General flying' }));
+  expect(effects.getByText(text.purposeDetails.general)).toBeTruthy();
+  expect(effects.queryByText(/instead of/)).toBeNull();
+});
+
+test('freezing rain and thunderstorms can be turned off', async () => {
+  await show();
+  await fireEvent(screen.getByRole('switch', { name: text.severe }), 'valueChange', false);
+  await waitFor(async () => expect((await loadData()).settings.severeOn).toBe(false));
+  expect(threshold('severe')).toEqual(['Freezing rain and thunderstorms', 'Off']);
 });
 
 test('a limit can be changed and reset', async () => {
   await show();
-  await fireEvent.press(screen.getByText('Change Gusts'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Change Gusts' }));
   await fireEvent.changeText(screen.getByLabelText('Caution (km/h)'), '18');
   await fireEvent.changeText(screen.getByLabelText('Over limit (km/h)'), '36');
   await fireEvent.press(screen.getByText('Save'));
   expect(screen.getByText('Caution 18 km/h, over limit 36 km/h')).toBeTruthy();
   await waitFor(async () => expect((await loadData()).settings.edits.gust?.red).toBeCloseTo(10));
-  await fireEvent.press(screen.getByText('Reset Gusts'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Reset Gusts' }));
   expect(screen.getByText('Caution 28 km/h, over limit 40 km/h')).toBeTruthy();
   await waitFor(async () => expect((await loadData()).settings.edits).toEqual({}));
 });
 
 test('limits in the wrong order are refused', async () => {
   await show();
-  await fireEvent.press(screen.getByText('Change Lowest visibility'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Change Lowest visibility' }));
   await fireEvent.changeText(screen.getByLabelText('Caution (km)'), '3');
   await fireEvent.press(screen.getByText('Save'));
   expect(screen.getByText(text.badOrder)).toBeTruthy();

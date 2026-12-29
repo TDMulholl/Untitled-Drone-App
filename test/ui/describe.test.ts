@@ -1,6 +1,6 @@
 import { generalLimits, type LimitKey } from '../../src/core/limits';
 import { defaultData } from '../../src/data/backup';
-import { describeMargin, describeNext, formatBare, unitName } from '../../src/ui/describe';
+import { describeMargin, describeNext, describeReason, formatBare, unitName } from '../../src/ui/describe';
 import { makeForecast } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -71,4 +71,10 @@ test('when nothing good is inside the available times, the next other time shows
 
 test('without any later good time, a good hour does not claim that there is none now', () => {
   expect(nextAt(8, { hourCount: 10 })).toBe('Good until Sat 22:00\nDark at this hour. No other good time in this forecast.');
+});
+
+test('a storm or freezing rain is a reason without numbers', () => {
+  const reason = { key: 'rainAmount', level: 'red', value: null, limit: null } as const;
+  expect(describeReason({ ...reason, severe: 'thunderstorm' }, units)).toBe('Thunderstorm in the forecast');
+  expect(describeReason({ ...reason, level: 'none', severe: 'unknown' }, units)).toBe('Storms and freezing rain: no data');
 });

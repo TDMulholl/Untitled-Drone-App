@@ -1,3 +1,5 @@
+import type { Condition } from './condition';
+
 // Units everywhere in the code: m/s, °C, m, km for visibility, mm for rain, UTC ISO time.
 
 // 'none' means no data.
@@ -18,6 +20,7 @@ export interface HourWeather {
   cloudPct: number | null;
   visibilityKm: number | null;
   gust10Ms: number | null;
+  condition: Condition | null; // null when unknown
   winds: WindAtHeight[]; // sorted by height
 }
 

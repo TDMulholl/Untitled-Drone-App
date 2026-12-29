@@ -12,7 +12,11 @@ import { AvailableTimesCard } from '../../ui/AvailableTimesCard';
 import { BackupCard } from '../../ui/BackupCard';
 import { HeightInput } from '../../ui/HeightInput';
 import { Button, Card, Choices, Page, SwitchRow, Words } from '../../ui/kit';
-import { LimitRow } from '../../ui/LimitRow';
+import { LimitList } from '../../ui/LimitRow';
+import { PurposeCard } from '../../ui/PurposeCard';
+import { SevereSwitch } from '../../ui/SevereSwitch';
+import { StyleCard } from '../../ui/StyleCard';
+import { ThresholdTable } from '../../ui/ThresholdTable';
 import { UnitChoice, unitOptions } from '../../ui/UnitChoice';
 
 const text = strings.settings;
@@ -26,9 +30,10 @@ function DroneCard() {
   const { drone } = saved.settings;
   const updated = drone && list ? newerNumbers(drone, list) : null;
   return (
-    <Card>
+    <Card testID="drone-card">
       <Words kind="heading">{text.drone}</Words>
       <Words>{drone ? `${drone.make} ${drone.model}`.trim() || strings.dronePicker.customTitle : text.noDrone}</Words>
+      <ThresholdTable />
       {updated && (
         <>
           <Words kind="warning">{text.newNumbers}</Words>
@@ -79,22 +84,12 @@ export default function SettingsScreen() {
   const { saved, update } = useSavedData();
   const { settings, change } = useSettings();
   const { units } = saved;
-  const { style, purpose } = settings;
 
   return (
     <Page>
       <DroneCard />
-      <Card>
-        <Words kind="heading">{text.style}</Words>
-        <Words kind="muted">{text.styleHelp}</Words>
-        <Choices options={listChoices(strings.styles)} selected={style} onSelect={(value) => change({ style: value })} />
-      </Card>
-      <Card>
-        <Words kind="heading">{text.purpose}</Words>
-        <Choices options={listChoices(strings.purposes)} selected={purpose} onSelect={(value) => change({ purpose: value })} />
-        <Words>{text.purposeDetails[purpose]}</Words>
-        <Words kind="muted">{text.purposeHelp}</Words>
-      </Card>
+      <StyleCard />
+      <PurposeCard />
       <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />
       <Card>
         <Words kind="heading">{text.daylight}</Words>
@@ -107,8 +102,7 @@ export default function SettingsScreen() {
       <WidgetCard />
       <Words kind="title">{text.limits}</Words>
       <Words kind="muted">{text.limitsHelp}</Words>
-      {/* A new unit closes an open limit, so a typed number never changes its meaning. */}
-      {limitKeys.map((key) => <LimitRow key={`${key} ${Object.values(units).join(' ')}`} limitKey={key} />)}
+      <LimitList limitKeys={limitKeys}><SevereSwitch /></LimitList>
       <Card>
         <Words kind="heading">{text.units}</Words>
         {(Object.keys(unitOptions) as (keyof UnitSettings)[]).map((name) => <UnitChoice key={name} name={name} />)}

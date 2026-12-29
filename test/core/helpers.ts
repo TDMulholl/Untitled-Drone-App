@@ -9,7 +9,7 @@ export function steadyWind(speedMs: number, directionDeg = 270): WindAtHeight[] 
 export function makeHour(changes: Partial<HourWeather> = {}): HourWeather {
   return {
     time: '2027-01-02T17:00:00.000Z', tempC: 15, dewPointC: 5, rainChancePct: 0, rainMm: 0,
-    cloudPct: 10, visibilityKm: 20, gust10Ms: 2, winds: steadyWind(2), ...changes,
+    cloudPct: 10, visibilityKm: 20, gust10Ms: 2, condition: 'dry', winds: steadyWind(2), ...changes,
   };
 }
 

@@ -34,7 +34,7 @@ export function SummaryCard({ placeName, forecast, assessment, isNow, loading, o
   const { settings } = useSavedData().saved;
   const { back, text } = useLevelColors()[assessment.level];
   const isAllOff = settings.limitsOff.length === limitKeys.length;
-  const { lead, next, start } = isAllOff ? { lead: strings.now.allLimitsOff, next: null, start: null } : findNext(assessment.time, forecast, settings);
+  const { lead, next, start } = isAllOff ? { lead: settings.severeOn ? strings.now.onlySevereOn : strings.now.allLimitsOff, next: null, start: null } : findNext(assessment.time, forecast, settings);
   // A later time is a button below. Without one, the text belongs to the answer.
   const line = [lead, start === null ? next : null].filter((part) => part !== null).join(' ');
   const hasWarning = forecast.freshness === 'old' || forecast.failures.length > 0;

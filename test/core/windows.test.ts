@@ -9,7 +9,7 @@ type Hour = [level: Assessment['level'], isDaylight?: boolean];
 const makeHours = (hours: Hour[], startMs = start): Assessment[] =>
   hours.map(([level, isDaylight = true], index) => ({
     time: new Date(startMs + index * HOUR_MS).toISOString(), level, isDaylight,
-    reasons: [], measures: {} as Assessment['measures'],
+    condition: 'dry', severe: null, reasons: [], measures: {} as Assessment['measures'],
   }));
 
 test('three green hours make one window that ends after the last hour', () => {

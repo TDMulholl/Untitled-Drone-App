@@ -1,4 +1,5 @@
 import type { AvailableTime } from './availableTimes';
+import { isSevere, type Condition, type Severe } from './condition';
 import {
   levelFor, limitKeys, resolveLimits, type DroneSpec, type Edits, type LimitKey, type Limits, type Purpose, type Style,
 } from './limits';
@@ -14,10 +15,11 @@ export interface Settings {
   heightM: number;
   daylightOnly: boolean;
   availableTimes: AvailableTime[]; // empty when any time is fine
+  severeOn: boolean; // freezing rain and thunderstorms turn an hour red
 }
 
 export const defaultSettings: Settings = {
-  drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, availableTimes: [],
+  drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, availableTimes: [], severeOn: true,
 };
 
 export interface Extras {
@@ -31,6 +33,7 @@ export interface Reason {
   level: Level;
   value: number | null;
   limit: number | null;
+  severe?: Severe | 'unknown'; // set when the kind of weather is the reason, not the amount
 }
 
 // 'off' means the pilot turned the limit off.
@@ -43,6 +46,8 @@ export interface Assessment {
   reasons: Reason[]; // everything that isn't green, worst first
   measures: Measures;
   isDaylight: boolean;
+  condition: Condition | null;
+  severe: Severe | 'unknown' | null; // null when there is none, or when the pilot turned it off
 }
 
 const severity: Record<Level, number> = { green: 0, none: 1, yellow: 2, red: 3 };
@@ -62,8 +67,9 @@ function readValues(hour: HourWeather, extras: Extras, heightM: number): Record<
   };
 }
 
-function listReasons(measures: Measures, limits: Limits): Reason[] {
+function listReasons(measures: Measures, limits: Limits, severe: Assessment['severe']): Reason[] {
   const reasons: Reason[] = [];
+  if (severe) reasons.push({ key: 'rainAmount', level: severe === 'unknown' ? 'none' : 'red', value: null, limit: null, severe });
   for (const key of limitKeys) {
     const { value, level } = measures[key];
     // A missing temperature shows once, under the low limit.
@@ -76,14 +82,17 @@ function listReasons(measures: Measures, limits: Limits): Reason[] {
 
 // The one place that decides a result. Every screen and the widget use it.
 export function assessHour(hour: HourWeather, extras: Extras, settings: Settings): Assessment {
-  const { drone, style, purpose, edits, limitsOff, heightM } = settings;
+  const { drone, style, purpose, edits, limitsOff, heightM, severeOn } = settings;
   const limits = resolveLimits(drone, style, purpose, edits);
   const values = readValues(hour, extras, heightM);
   const measures = Object.fromEntries(
     limitKeys.map((key) => [key, { value: values[key], level: limitsOff.includes(key) ? 'off' : levelFor(key, values[key], limits[key]) }]),
   ) as Measures;
-  const reasons = listReasons(measures, limits);
+  // Forecasts saved by an older version have no condition.
+  const condition = hour.condition ?? null;
+  const severe = !severeOn ? null : condition === null ? 'unknown' : isSevere(condition) ? condition : null;
+  const reasons = listReasons(measures, limits, severe);
   // With every limit off nothing was judged, so that is never green. Missing data isn't either.
   const worst = reasons[0]?.level ?? (limitsOff.length === limitKeys.length ? 'none' : 'green');
-  return { time: hour.time, level: worst === 'none' ? 'yellow' : worst, reasons, measures, isDaylight: extras.isDaylight };
+  return { time: hour.time, level: worst === 'none' ? 'yellow' : worst, reasons, measures, isDaylight: extras.isDaylight, condition, severe };
 }
