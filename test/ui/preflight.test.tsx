@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import { StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
-import ConditionsScreen from '../../src/app/(tabs)/index';
+import PreflightScreen from '../../src/app/(tabs)/index';
 import { limitKeys } from '../../src/core/limits';
 import { defaultData, type SavedData } from '../../src/data/backup';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
@@ -23,17 +23,21 @@ type Options = Parameters<typeof makeForecast>[0];
 async function show(options: Options = {}, saved: Partial<SavedData> = {}) {
   const settings = { ...defaultData.settings, ...options.settings };
   (usePlaceForecast as jest.Mock).mockReturnValue({ data: makeForecast({ ...options, settings }), loading: false, refresh });
-  await renderWithData(<ConditionsScreen />, { settings, ...saved });
+  await renderWithData(<PreflightScreen />, { settings, ...saved });
   await screen.findByText('Ottawa, Ontario');
 }
 
-test('red gusts show the reason and the next good window', async () => {
+test('the main card has only the result, the next good window and the age', async () => {
   // Noon to 13:00 is gusty, and good hours follow until the evening.
   await show({ change: (index) => (index === 0 ? { gust10Ms: 44 / 3.6 } : {}) });
   expect(screen.getByText('Not now')).toBeTruthy();
-  expect(screen.getByText('Gusts 44 km/h, limit 40')).toBeTruthy();
   expect(screen.getByText(/^Next good: Sat 13:00 to 17:00$/)).toBeTruthy();
   expect(screen.getByText('Updated 12 min ago')).toBeTruthy();
+  // The reason is on its own card and in the summary.
+  const card = within(screen.getByTestId('main-card'));
+  expect(card.getAllByText(/./).map((node) => node.props.children)).toEqual([
+    'Ottawa, Ontario', 'Updated 12 min ago', 'Not now', 'Next good: Sat 13:00 to 17:00',
+  ]);
 });
 
 test('a good hour says how long it lasts', async () => {
@@ -48,10 +52,13 @@ test('an expired forecast shows no result', async () => {
   for (const text of ['Good to fly', 'Not now', 'Fly with care', 'Good']) expect(screen.queryByText(text)).toBeNull();
 });
 
-test('an old forecast shows a warning', async () => {
-  await show({ freshness: 'old', ageMinutes: 400 });
+test('an old forecast has a warning sign, explained in the summary', async () => {
+  await show({ freshness: 'old', ageMinutes: 400, failures: ['kp'] });
+  expect(screen.getByLabelText(strings.age.warning)).toBeTruthy();
+  expect(screen.queryByText(strings.age.old)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: /^Good to fly/ }));
   expect(screen.getByText(strings.age.old)).toBeTruthy();
-  expect(screen.getByText('Good to fly')).toBeTruthy();
+  expect(screen.getByText(strings.age.failed(strings.age.sources.kp))).toBeTruthy();
 });
 
 test('without a drone the app offers to pick one', async () => {
@@ -98,22 +105,22 @@ test('likely fog shows a note, and damp air alone does not', async () => {
   expect(screen.queryByText(strings.now.fogShort)).toBeNull();
 });
 
-test('missing data is listed as a reason', async () => {
+test('missing data shows on its own card', async () => {
   await show({ change: () => ({ visibilityKm: null }) });
-  expect(screen.getByText('Visibility: no data')).toBeTruthy();
+  expect(screen.getByLabelText(/^Visibility, No data/)).toBeTruthy();
   expect(screen.getByText('Fly with care')).toBeTruthy();
 });
 
 test('no saved place offers to add one', async () => {
   (usePlaceForecast as jest.Mock).mockReturnValue({ data: null, loading: false, refresh });
-  await renderWithData(<ConditionsScreen />, { places: [], selectedPlaceId: null });
+  await renderWithData(<PreflightScreen />, { places: [], selectedPlaceId: null });
   await fireEvent.press(await screen.findByText('Add a place'));
   expect(router.push).toHaveBeenCalledWith('/add-place');
 });
 
 test('no forecast offers to try again', async () => {
   (usePlaceForecast as jest.Mock).mockReturnValue({ data: null, loading: false, refresh });
-  await renderWithData(<ConditionsScreen />);
+  await renderWithData(<PreflightScreen />);
   await fireEvent.press(await screen.findByText('Try again'));
   expect(refresh).toHaveBeenCalled();
 });
@@ -121,7 +128,7 @@ test('no forecast offers to try again', async () => {
 test('hours show a mark only when marks are switched on', async () => {
   const hours: Options = { hourCount: 2, change: (index) => (index === 0 ? { gust10Ms: 20 } : {}) };
   await show(hours);
-  expect(screen.queryByText(strings.marks.red)).toBeNull();
+  expect(screen.queryAllByText(/!/)).toHaveLength(0);
   await screen.unmount();
   await show(hours, { accessibility: { showMarks: true, colourblind: false } });
   expect(screen.getByText(strings.marks.red)).toBeTruthy();
@@ -184,7 +191,6 @@ test('a limit can be turned off in its popup', async () => {
   await fireEvent.press(screen.getByLabelText(/^Kp/));
   await fireEvent(within(screen.getByTestId('limit-kp')).getByRole('switch'), 'valueChange', false);
   await waitFor(async () => expect((await loadData()).settings.limitsOff).toEqual(['kp']));
-  expect(screen.getByText('1 limit is off')).toBeTruthy();
 });
 
 test('the temperature popup has the low and the high limit', async () => {

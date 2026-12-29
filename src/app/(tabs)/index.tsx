@@ -26,14 +26,14 @@ import { useColors } from '../../ui/theme';
 const LEGAL_HEIGHT_M = 122;
 const LOW_SUN_DEG = 30;
 
-interface ConditionsProps {
+interface PreflightProps {
   place: Place;
   forecast: PlaceForecast;
   loading: boolean;
   onRefresh: () => void;
 }
 
-function Conditions({ place, forecast, loading, onRefresh }: ConditionsProps) {
+function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const { settings } = useSavedData().saved;
   // The time is kept rather than its position, because the list moves on every hour.
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
@@ -48,7 +48,10 @@ function Conditions({ place, forecast, loading, onRefresh }: ConditionsProps) {
   const golden = goldenHours(place, assessment.time, timezone);
   const isLowSun = settings.purpose === 'mapping' && assessment.isDaylight &&
     sunHeightDeg(place.latitude, place.longitude, assessment.time) < LOW_SUN_DEG;
+  const failed = forecast.failures.map((source) => strings.age.sources[source]).join(', ');
   const warnings = [
+    forecast.freshness === 'old' && strings.age.old,
+    failed !== '' && strings.age.failed(failed),
     settings.heightM > LEGAL_HEIGHT_M && strings.now.legalNote,
     fogRisk(hour) === 'likely' && strings.now.fogLikely,
     isLowSun && strings.now.lowSun,
@@ -80,7 +83,7 @@ function Conditions({ place, forecast, loading, onRefresh }: ConditionsProps) {
   );
 }
 
-export default function ConditionsScreen() {
+export default function PreflightScreen() {
   const colors = useColors();
   const { saved, ready } = useSavedData();
   const place = saved.places.find(({ id }) => id === saved.selectedPlaceId) ?? null;
@@ -108,7 +111,7 @@ export default function ConditionsScreen() {
             {!loading && <Button label={strings.retry} onPress={refresh} />}
           </>
         )}
-        {place && isUsable && <Conditions key={place.id} place={place} forecast={data} loading={loading} onRefresh={refresh} />}
+        {place && isUsable && <Preflight key={place.id} place={place} forecast={data} loading={loading} onRefresh={refresh} />}
       </ScrollView>
     </SafeAreaView>
   );

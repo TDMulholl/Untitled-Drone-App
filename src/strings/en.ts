@@ -8,7 +8,7 @@ export const strings = {
   retry: 'Try again',
   cancel: 'Cancel',
 
-  tabs: { main: 'Conditions', forecast: 'Forecast', places: 'Places', settings: 'Settings' },
+  tabs: { main: 'Preflight', forecast: 'Forecast', places: 'Places', settings: 'Settings' },
 
   levels: { green: 'Good', yellow: 'Caution', red: 'Over limit', none: 'No data', off: 'Limit off' },
   marks: { green: '✓', yellow: '!', red: '!!', none: '?' }, // for small spaces
@@ -60,8 +60,6 @@ export const strings = {
     noDrone: 'No drone picked',
     generalLimits: 'Using general limits',
     droneFacts: (wind: string, low: string, high: string) => `Max ${wind}, ${low} to ${high}`,
-    more: (count: number) => `and ${count} more`,
-    limitsOff: (count: number) => `${count} ${count === 1 ? 'limit is' : 'limits are'} off`,
     allLimitsOff: 'All limits are off, so nothing is checked.',
     openSummary: 'Shows every measure and its limits',
     openMeasure: 'Shows the limits and settings',
@@ -118,6 +116,7 @@ export const strings = {
     old: 'This forecast is more than 6 hours old. Connect to update.',
     refresh: 'Refresh',
     refreshing: 'Updating',
+    warning: 'The forecast has a problem. Open the summary to see it.',
     failed: (sources: string) => `Could not update: ${sources}`,
     sources: { weather: 'weather', kp: 'Kp', orbits: 'satellites' },
   },
