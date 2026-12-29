@@ -2,4 +2,4 @@
 
 ## Unreleased
 
-- Added the design for the first release.
+- Added the design and build plan for the first release.
