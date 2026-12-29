@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   time: { height: '100%', justifyContent: 'center', borderRightWidth: 2, zIndex: 1 },
   timeText: { textAlign: 'center', fontSize: 16, fontWeight: '700' },
   cellBox: { flex: 1, height: '100%', justifyContent: 'center' },
-  cell: { flex: 1, textAlign: 'center', textAlignVertical: 'center', fontSize: 14 },
-  columnName: { fontWeight: '600' },
+  cell: { textAlign: 'center', fontSize: 14 },
+  columnName: { flex: 1, fontWeight: '600' },
   title: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
 });

@@ -17,6 +17,7 @@ const answerSchema = z.object({
     country_code: z.string().optional(),
     country: z.string().optional(),
     admin1: z.string().optional(),
+    admin2: z.string().optional(),
     population: z.number().nullish(),
     feature_code: z.string().optional(),
   })).default([]),
@@ -53,8 +54,12 @@ function bestFirst(matches: Match[], typed: string): Match[] {
     isExact(second) - isExact(first) || isTown(second) - isTown(first) || (second.population ?? 0) - (first.population ?? 0));
 }
 
-const describeMatch = ({ name, admin1, country, latitude, longitude }: Match) =>
-  makePlace([name, admin1, country].filter(Boolean).join(', '), latitude, longitude);
+// Two towns can share a name and province. Their county or region then tells them apart.
+function describeMatch(match: Match, _index: number, all: Match[]): Place {
+  const isRepeated = all.filter(({ name, admin1 }) => name === match.name && admin1 === match.admin1).length > 1;
+  const parts = [match.name, isRepeated ? match.admin2 : undefined, match.admin1, match.country];
+  return makePlace(parts.filter(Boolean).join(', '), match.latitude, match.longitude);
+}
 
 export async function searchPlaces(text: string, fetcher?: Fetcher): Promise<Place[]> {
   // The search service only knows names such as "St. John's" with the dot.
@@ -64,6 +69,5 @@ export async function searchPlaces(text: string, fetcher?: Fetcher): Promise<Pla
   const [canada, world] = await Promise.all([requestMatches(name, 'CA', fetcher), requestMatches(name, null, fetcher)]);
   const inCanada = bestFirst(canada.filter((match) => match.country_code === 'CA'), name);
   const elsewhere = world.filter((match) => match.country_code !== 'CA');
-  const places = [...inCanada.slice(0, Math.max(MAX_IN_CANADA, MAX_PLACES - elsewhere.length)), ...elsewhere].map(describeMatch);
-  return places.filter(({ id }, index) => places.findIndex((other) => other.id === id) === index).slice(0, MAX_PLACES);
+  return [...inCanada.slice(0, Math.max(MAX_IN_CANADA, MAX_PLACES - elsewhere.length)), ...elsewhere].slice(0, MAX_PLACES).map(describeMatch);
 }

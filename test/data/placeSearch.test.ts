@@ -32,6 +32,12 @@ test('at most eight places are listed, with room for other countries', async () 
   expect(names).toEqual(['CA 0', 'CA 1', 'CA 2', 'CA 3', 'CA 4', 'CA 5', 'US 0', 'US 1']);
 });
 
+test('towns with the same name show their county', async () => {
+  const twins = ['Niagara', 'Perth'].map((admin2) => ({ ...match('St. Johns', 'CA'), admin1: 'Ontario', admin2 }));
+  const names = (await searchPlaces('st johns', searchFetch(twins, []))).map(({ name }) => name);
+  expect(names).toEqual(['St. Johns, Niagara, Ontario', 'St. Johns, Perth, Ontario']);
+});
+
 test('"St John" finds "St. John\'s"', async () => {
   const fetcher = searchFetch([], []);
   await searchPlaces('st john', fetcher);
