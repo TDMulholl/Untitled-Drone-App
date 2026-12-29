@@ -1,12 +1,14 @@
 import { isLowerWorse, levelFor, type LimitKey, type LimitValues } from '../core/limits';
-import type { Reason } from '../core/assess';
+import type { Reason, Settings } from '../core/assess';
 import { localTime } from '../core/localTime';
 import {
   formatDistance, formatHeight, formatRain, formatTemperature, formatWind, type UnitSettings,
 } from '../core/units';
 import { formatWindow, type FlyingWindow } from '../core/windows';
+import type { PlaceForecast } from '../data/forecastService';
 import { strings } from '../strings/en';
 
+const HOUR_MS = 3600_000;
 const KM_PER_MILE = 1.609344;
 const plainNumber = (value: number) => String(Math.round(value * 10) / 10);
 
@@ -100,15 +102,37 @@ export function describeReason(reason: Reason, units: UnitSettings): string {
 
 export const formatHeightText = (heightM: number, units: UnitSettings) => formatHeight(heightM, units.height);
 
-// Says what comes next, from the chosen hour onwards.
-export function describeNext(time: string, windows: FlyingWindow[], timezone: string): string {
-  const coming = windows.filter((window) => window.end > time);
-  const next = coming[0];
-  if (!next) return strings.now.noWindow;
-  if (next.level === 'yellow') return strings.now.nextCareful(formatWindow(next, timezone));
-  if (next.start <= time) {
-    const end = localTime(next.end, timezone);
-    return strings.now.goodUntil(`${end.weekday} ${end.clock}`);
-  }
-  return strings.now.nextGood(formatWindow(next, timezone));
+// Says how long a good hour lasts, or else when the next good time is.
+export function describeNext(time: string, forecast: PlaceForecast, { daylightOnly }: Settings): string {
+  const { assessments, windows, availableWindows } = forecast;
+  const { timezone } = forecast.weather;
+  const text = strings.now;
+  const index = assessments.findIndex((assessment) => assessment.time === time);
+  const hour = assessments[index];
+  const isInside = ({ start, end }: FlyingWindow) => start <= time && time < end;
+  const goodUntil = (end: string) => {
+    const { weekday, clock } = localTime(end, timezone);
+    return text.goodUntil(`${weekday} ${clock}`);
+  };
+  const isGood = hour.level === 'green';
+  const current = isGood && (availableWindows ?? windows).find((window) => window.level === 'green' && isInside(window));
+  if (current) return goodUntil(current.end);
+
+  const isComing = (window: FlyingWindow) => window.end > time && !(isGood && isInside(window));
+  const format = (window: FlyingWindow) => formatWindow(window, timezone, time);
+  const describeOther = () => {
+    const other = windows.find(isComing);
+    if (!other) return isGood ? text.noOtherWindow : text.noWindow;
+    return other.level === 'yellow' ? text.nextCareful(format(other)) : text.nextGood(format(other));
+  };
+  const available = availableWindows?.find(isComing);
+  const isNoneAvailable = availableWindows !== null && !available;
+  const next = available ? text.nextGood(format(available)) : describeOther();
+  if (!isGood) return isNoneAvailable ? `${text.noneInTimes} ${next}` : next;
+
+  // Good weather, but in the dark or outside the pilot's times.
+  const following = assessments.slice(index).find(({ level }) => level !== 'green');
+  const end = following?.time ?? new Date(Date.parse(assessments[assessments.length - 1].time) + HOUR_MS).toISOString();
+  const why = daylightOnly && !hour.isDaylight ? text.dark : isNoneAvailable ? text.noneInTimes : text.outsideTimes;
+  return `${goodUntil(end)}\n${why} ${next}`;
 }

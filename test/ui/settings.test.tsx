@@ -77,6 +77,29 @@ test('limits in the wrong order are refused', async () => {
   expect((await loadData()).settings.edits).toEqual({});
 });
 
+test('available times can be added, changed and removed', async () => {
+  await show();
+  await fireEvent.press(screen.getByText(text.addTimes));
+  await waitFor(async () => expect((await loadData()).settings.availableTimes).toEqual([{ days: [6, 0], from: 9, to: 17 }]));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Fri' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Sun' }));
+  await fireEvent.press(screen.getByLabelText('Start later'));
+  await fireEvent.press(screen.getByLabelText('End later'));
+  expect(screen.getByText('10:00')).toBeTruthy();
+  expect(screen.getByText('18:00')).toBeTruthy();
+  await waitFor(async () => expect((await loadData()).settings.availableTimes).toEqual([{ days: [6, 5], from: 10, to: 18 }]));
+  await fireEvent.press(screen.getByText(text.removeTimes));
+  await waitFor(async () => expect((await loadData()).settings.availableTimes).toEqual([]));
+});
+
+test('the end of an available time stays after its start', async () => {
+  await show({ settings: { ...defaultData.settings, availableTimes: [{ days: [1], from: 0, to: 1 }] } });
+  for (const name of ['Start earlier', 'Start later', 'End earlier']) {
+    expect(screen.getByLabelText(name).props.accessibilityState.disabled).toBe(true);
+  }
+  expect(screen.getByLabelText('End later').props.accessibilityState.disabled).toBe(false);
+});
+
 test.each([['10', 10], ['1500', 1500], ['1,500', 1500]])('height accepts %s', async (typed, expected) => {
   await show();
   await fireEvent.changeText(screen.getByLabelText(text.height), typed);

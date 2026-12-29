@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FlatList, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent,
+} from 'react-native';
 
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
@@ -14,32 +16,58 @@ interface HourPickerProps {
   onSelect: (hourIndex: number) => void;
 }
 
+interface HourItem extends DayHour {
+  dayIndex: number;
+  title: string; // the day
+}
+
 const HOUR_WIDTH = 54;
 const text = strings.now;
 
-// One day of hours at a time. The arrows move one day, or straight to the first or last day.
+// All hours in one row. The date above follows the hours in view, and the arrows move the choice by a day.
 export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
   const colors = useColors();
   const levelColors = useLevelColors();
   const { showMarks } = useSavedData().saved.accessibility;
+  const list = useRef<FlatList<HourItem>>(null);
+  const isScrolledByHand = useRef(false);
+  const tappedIndex = useRef<number | null>(null);
+  // The hour that names the day: the chosen hour, or the first one in view after a swipe.
+  const [view, setView] = useState({ selectedIndex, hourIndex: selectedIndex });
+  if (view.selectedIndex !== selectedIndex) setView({ selectedIndex, hourIndex: selectedIndex });
 
-  const dayStarts = days.map((_day, index) => days.slice(0, index).reduce((count, { hours }) => count + hours.length, 0));
-  const dayIndex = dayStarts.findLastIndex((start) => start <= selectedIndex);
+  const hours = useMemo(() => days.flatMap((day, dayIndex) => day.hours.map((hour): HourItem => ({ ...hour, dayIndex, title: day.title }))), [days]);
+  const { dayIndex } = hours[Math.min(view.hourIndex, hours.length - 1)];
   const day = days[dayIndex];
-  const positionInDay = selectedIndex - dayStarts[dayIndex];
   const lastDay = days.length - 1;
 
-  // The time can also be picked on the time bar, so the picked hour is kept in view.
-  const list = useRef<FlatList<DayHour>>(null);
-  const firstShown = Math.max(0, positionInDay - 2);
+  const scrollTo = (hourIndex: number) => {
+    isScrolledByHand.current = false;
+    list.current?.scrollToOffset({ offset: hourIndex * HOUR_WIDTH, animated: false });
+  };
+  // The time can also be picked on the time bar, so the picked hour is brought into view. A tapped hour is there already.
   useEffect(() => {
-    list.current?.scrollToOffset({ offset: firstShown * HOUR_WIDTH, animated: false });
-  }, [firstShown]);
+    if (tappedIndex.current !== selectedIndex) scrollTo(selectedIndex);
+    tappedIndex.current = null;
+  }, [selectedIndex]);
+
+  const reportFirstHour = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!isScrolledByHand.current) return;
+    const hourIndex = Math.min(hours.length - 1, Math.max(0, Math.round(nativeEvent.contentOffset.x / HOUR_WIDTH)));
+    // The page is drawn again only when the day changes.
+    if (hours[hourIndex].dayIndex !== dayIndex) setView({ selectedIndex, hourIndex });
+  };
 
   // Keeps the same time of day, so days are easy to compare.
-  const goToDay = (index: number) => {
-    const sameTime = days[index].hours.findIndex(({ clock }) => clock === day.hours[positionInDay].clock);
-    onSelect(dayStarts[index] + Math.max(0, sameTime));
+  const goToDay = (target: number) => {
+    const { clock } = hours[selectedIndex];
+    const start = hours.findIndex((hour) => hour.dayIndex === target);
+    const sameTime = days[target].hours.findIndex((hour) => hour.clock === clock);
+    const hourIndex = start + Math.max(0, sameTime);
+    onSelect(hourIndex);
+    // The chosen hour can be on that day already, after a swipe away from it.
+    setView({ selectedIndex: hourIndex, hourIndex });
+    scrollTo(hourIndex);
   };
   const arrow = (icon: 'page-first' | 'chevron-left' | 'chevron-right' | 'page-last', label: string, target: number, isOff: boolean) => (
     <IconButton icon={icon} label={label} color={colors.accent} disabled={isOff} onPress={() => goToDay(target)} />
@@ -58,22 +86,25 @@ export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
         {arrow('page-last', text.days.last, lastDay, dayIndex === lastDay)}
       </View>
       <FlatList
-        ref={list} key={day.dayKey} horizontal data={day.hours} extraData={`${positionInDay} ${colors.page} ${showMarks}`}
+        ref={list} testID="hour-buttons" horizontal data={hours} extraData={`${selectedIndex} ${colors.page} ${showMarks}`}
         keyExtractor={({ assessment }) => assessment.time} showsHorizontalScrollIndicator={false}
-        initialScrollIndex={firstShown}
+        initialScrollIndex={selectedIndex} initialNumToRender={16} scrollEventThrottle={32} onScroll={reportFirstHour}
+        onScrollBeginDrag={() => { isScrolledByHand.current = true; }}
         getItemLayout={(_data, index) => ({ length: HOUR_WIDTH, offset: HOUR_WIDTH * index, index })}
-        renderItem={({ item: { assessment, clock }, index }) => {
+        renderItem={({ item: { assessment, clock, title }, index }) => {
           const { back, text: textColor } = levelColors[assessment.level];
-          const isSelected = index === positionInDay;
-          const isNow = dayIndex === 0 && index === 0;
+          const isSelected = index === selectedIndex;
           return (
             <Pressable
               accessibilityRole="button" accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`${day.title} ${clock}, ${strings.levels[assessment.level]}`}
-              onPress={() => onSelect(dayStarts[dayIndex] + index)}
+              accessibilityLabel={`${title} ${clock}, ${strings.levels[assessment.level]}`}
+              onPress={() => {
+                tappedIndex.current = index;
+                onSelect(index);
+              }}
               style={[styles.hour, { backgroundColor: back, borderColor: isSelected ? colors.text : back }]}
             >
-              <Text style={[styles.clock, { color: textColor }]}>{isNow ? text.currentHour : clock}</Text>
+              <Text style={[styles.clock, { color: textColor }]}>{index === 0 ? text.currentHour : clock}</Text>
               {showMarks && <Text style={[styles.mark, { color: textColor }]}>{strings.marks[assessment.level]}</Text>}
             </Pressable>
           );

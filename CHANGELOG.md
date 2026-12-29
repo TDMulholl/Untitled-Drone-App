@@ -4,7 +4,9 @@
 
 - Added the design and build plan for the first release.
 - Added the Expo project, automatic checks and the Android build.
-- Added the Preflight screen, which fits one screen: the drone, a button to NAV Drone, good to fly or not, the next good window, one day of hours at a time, a colour bar for the whole forecast, and a coloured card for each measure. Cards and the summary open popups with details, limits and settings.
+- Added the Preflight screen, which fits one screen: the drone, a button to NAV Drone, good to fly or not, the next good window, the hours, a colour bar for the whole forecast, and a coloured card for each measure. Cards and the summary open popups with details, limits and settings.
+- Added Available Times: the days and hours a pilot can fly, which "Next good" looks at first. A good hour always says how long it lasts, and why when it is dark or outside those times.
+- Added a place button on Preflight, and hours that scroll through every day.
 - Added the Forecast screen with every hour for 14 days: a time column that stays in place, a heading for each day, units in the column headings, and one colour bar to move through the forecast.
 - Added places, found by name while typing, by pin on a map or by location, and compared by next good window.
 - Added settings: drone, flying style, purpose, height, limits that can be changed or turned off, units, theme, export and import.

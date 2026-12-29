@@ -47,10 +47,24 @@ const manyPlaces = { places: [windy, late, soon], selectedPlaceId: windy.id, wid
 test('places are sorted by next good window, and ones without a window come last', async () => {
   await renderWithData(<PlacesScreen />, manyPlaces);
   await screen.findByText('Next good: Sat 14:00 to 17:00');
+  // A place that is good now says until when.
+  expect(screen.getByText('Good until Sat 17:00')).toBeTruthy();
   const names = screen.getAllByTestId('place-name').map((node) => node.props.children);
   expect(names).toEqual(['Soon', 'Late', 'Windy']);
   expect(screen.getAllByText('Gusts 44 km/h, limit 40')).toHaveLength(2);
-  expect(screen.getByText('No good window')).toBeTruthy();
+  expect(screen.getByText(strings.now.noWindow)).toBeTruthy();
+});
+
+test('places with a good time inside the available times come first', async () => {
+  // Late is good from 14:00. Soon is good until 14:00.
+  const availableTimes = [{ days: [6], from: 14, to: 16 }];
+  getForecast.mockImplementation(async ({ name }: Place) => makeForecast({
+    settings: { availableTimes }, change: (index) => ((name === 'Soon') === (index >= 2) ? redHour : {}),
+  }));
+  await renderWithData(<PlacesScreen />, { places: [soon, late], selectedPlaceId: soon.id, settings: { ...defaultData.settings, availableTimes } });
+  await screen.findByText('Next good: Sat 14:00 to 16:00');
+  expect(screen.getAllByTestId('place-name').map((node) => node.props.children)).toEqual(['Late', 'Soon']);
+  expect(screen.getByText(/None in your times/)).toBeTruthy();
 });
 
 test('a place with an old or missing forecast shows no colour', async () => {

@@ -1,6 +1,7 @@
 import { generalLimits, type LimitKey } from '../../src/core/limits';
 import { defaultData } from '../../src/data/backup';
-import { describeMargin, formatBare, unitName } from '../../src/ui/describe';
+import { describeMargin, describeNext, formatBare, unitName } from '../../src/ui/describe';
+import { makeForecast } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 
@@ -33,4 +34,41 @@ test('table values have no unit, because the heading shows it', () => {
   expect([formatBare('visibility', 24.2, units), formatBare('visibility', 8.14, units), formatBare('visibility', 0.04, units)]).toEqual(['24', '8.1', '<0.1']);
   expect([formatBare('tempLow', -4.6, units), formatBare('rainChance', 52, units)]).toEqual(['-5', '52']);
   expect(['wind', 'rainChance', 'rainAmount', 'visibility', 'tempLow', 'kp'].map((key) => unitName(key as LimitKey, units))).toEqual(['km/h', '%', 'mm/h', 'km', '°C', '']);
+});
+
+// The forecast starts on Saturday 2 January 2027 at noon in Ottawa, and it is dark there from 17:00.
+const gustyAt = (...hours: number[]) => (index: number) => (hours.includes(index) ? { gust10Ms: 20 } : {});
+const nextAt = (index: number, options: Parameters<typeof makeForecast>[0]) => {
+  const settings = { ...defaultData.settings, ...options?.settings };
+  const forecast = makeForecast({ hourCount: 48, ...options });
+  return describeNext(forecast.assessments[index].time, forecast, settings);
+};
+const sunday = { availableTimes: [{ days: [0], from: 10, to: 12 }] };
+
+test('a good hour says how long it lasts, and nothing about the next one', () => {
+  expect(nextAt(0, { change: gustyAt(2) })).toBe('Good until Sat 14:00');
+});
+
+test('an hour that is not good shows the next good time', () => {
+  expect(nextAt(0, { change: gustyAt(0) })).toBe('Next good: Sat 13:00 to 17:00');
+});
+
+test('a good hour in the dark says so before the next good time', () => {
+  expect(nextAt(8, { change: gustyAt(11) })).toMatch(/^Good until Sat 23:00\nDark at this hour\. Next good: Sun \d:00 to 17:00$/);
+  // With "Any time" chosen, the dark doesn't matter.
+  expect(nextAt(8, { change: gustyAt(11), settings: { daylightOnly: false } })).toBe('Good until Sat 23:00');
+});
+
+test('with available times, the next good time is looked for inside them', () => {
+  expect(nextAt(0, { change: gustyAt(0), settings: sunday })).toBe('Next good: Sun 10:00 to 12:00');
+  expect(nextAt(0, { settings: sunday })).toMatch(/\nOutside your times\. Next good: Sun 10:00 to 12:00$/);
+  expect(nextAt(22, { settings: sunday })).toBe('Good until Sun 12:00');
+});
+
+test('when nothing good is inside the available times, the next other time shows', () => {
+  expect(nextAt(0, { change: gustyAt(0, 22, 23), settings: sunday })).toBe('None in your times. Next good: Sat 13:00 to 17:00');
+});
+
+test('without any later good time, a good hour does not claim that there is none now', () => {
+  expect(nextAt(8, { hourCount: 10 })).toBe('Good until Sat 22:00\nDark at this hour. No other good time in this forecast.');
 });

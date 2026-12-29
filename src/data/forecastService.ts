@@ -4,7 +4,7 @@ import { assessHour, type Assessment } from '../core/assess';
 import { countSatellites, type Orbit, type OrbitSet } from '../core/satellites';
 import { isDaylightHour } from '../core/sun';
 import type { Forecast } from '../core/types';
-import { findWindows, type FlyingWindow } from '../core/windows';
+import { findAvailableWindows, findWindows, type FlyingWindow } from '../core/windows';
 import type { SavedData } from './backup';
 import { SourceError } from './http';
 import { fetchKp, kpAt, type KpForecast } from './kp';
@@ -19,6 +19,7 @@ export interface PlaceForecast {
   weather: Forecast; // the same hours as assessments
   kpDaily: boolean[]; // true where Kp is one value for the whole day
   windows: FlyingWindow[];
+  availableWindows: FlyingWindow[] | null; // inside the pilot's own times, or null when none are set
   ageMinutes: number;
   freshness: 'fresh' | 'old' | 'expired';
   failures: Source[];
@@ -185,6 +186,7 @@ async function buildForecast(place: Place, saved: SavedData, now: number, failur
     weather: current,
     kpDaily: kpValues.map((value) => value?.daily ?? false),
     windows: findWindows(assessments, saved.settings.daylightOnly),
+    availableWindows: findAvailableWindows(assessments, saved.settings, weather.data.timezone),
     ageMinutes,
     freshness: ageMinutes > EXPIRED_MINUTES ? 'expired' : ageMinutes > OLD_MINUTES ? 'old' : 'fresh',
     failures,

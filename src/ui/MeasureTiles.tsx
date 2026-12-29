@@ -15,7 +15,6 @@ import type { SheetName } from './MeasureSheet';
 export const PAGE_SPACE = 10;
 const GAP = 6;
 const TILE_COUNT = 10;
-const MAX_TILE_HEIGHT = 130;
 
 const worstOf = (first: MeasureLevel, second: MeasureLevel): MeasureLevel =>
   (['red', 'yellow', 'none', 'green', 'off'] as const).find((level) => first === level || second === level) ?? 'none';
@@ -58,7 +57,6 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
   const { value: tempC } = measures.tempLow;
   // A tile that would be alone in its row becomes a low line instead.
   const isGoldenAlone = TILE_COUNT % columns === 1;
-  const rowCount = isGoldenAlone ? (TILE_COUNT - 1) / columns : Math.ceil(TILE_COUNT / columns);
   const goldenTile = (
     <MeasureTile
       name={strings.now.goldenHour} width={isGoldenAlone ? width - 2 * PAGE_SPACE : tileWidth} isLine={isGoldenAlone}
@@ -67,7 +65,7 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
   );
   return (
     <>
-      <View style={[styles.tiles, { maxHeight: rowCount * MAX_TILE_HEIGHT * Math.max(1, fontScale) }]}>
+      <View style={styles.tiles}>
         {tile('wind', wind ? strings.windFrom(directionName(wind.directionDeg)) : undefined)}
         {tile('gust', strings.estimate)}
         <MeasureTile
@@ -90,6 +88,6 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
 }
 
 const styles = StyleSheet.create({
-  // Fills the rest of the screen, so the rows grow on tall phones, up to a limit.
-  tiles: { flexGrow: 1, alignContent: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  // Takes most of the spare height, so the page always reaches the menu.
+  tiles: { flexGrow: 6, alignContent: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
 });

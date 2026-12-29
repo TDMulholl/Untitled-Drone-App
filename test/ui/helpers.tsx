@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { assessHour, type Settings } from '../../src/core/assess';
 import { isDaylightHour } from '../../src/core/sun';
 import type { HourWeather } from '../../src/core/types';
-import { findWindows } from '../../src/core/windows';
+import { findAvailableWindows, findWindows } from '../../src/core/windows';
 import { defaultData, type SavedData } from '../../src/data/backup';
 import type { PlaceForecast } from '../../src/data/forecastService';
 import { SavedDataProvider } from '../../src/data/SavedDataProvider';
@@ -14,7 +14,7 @@ import { makeHour } from '../core/helpers';
 const HOUR_MS = 3600_000;
 export const ottawa = { id: '45.421,-75.691', name: 'Ottawa, Ontario, Canada', latitude: 45.421, longitude: -75.691 };
 
-interface ForecastOptions extends Partial<Omit<PlaceForecast, 'weather' | 'assessments' | 'windows'>> {
+interface ForecastOptions extends Partial<Omit<PlaceForecast, 'weather' | 'assessments' | 'windows' | 'availableWindows'>> {
   settings?: Partial<Settings>;
   hourCount?: number;
   startTime?: string;
@@ -36,6 +36,7 @@ export function makeForecast(options: ForecastOptions = {}): PlaceForecast {
     assessments,
     weather: { placeId: ottawa.id, fetchedAt: startTime, elevationM: 70, timezone: 'America/Toronto', hours },
     kpDaily: hours.map(() => false), windows: findWindows(assessments, allSettings.daylightOnly),
+    availableWindows: findAvailableWindows(assessments, allSettings, 'America/Toronto'),
     ageMinutes: 12, freshness: 'fresh', failures: [], ...rest,
   };
 }
