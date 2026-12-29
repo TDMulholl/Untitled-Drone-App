@@ -21,4 +21,7 @@ const colourblind: LevelColors = {
 
 export const getLevelColors = (isColourblind: boolean) => (isColourblind ? colourblind : standard);
 
+export const worstOf = (first: MeasureLevel, second: MeasureLevel): MeasureLevel =>
+  (['red', 'yellow', 'none', 'green', 'off'] as const).find((level) => first === level || second === level) ?? 'none';
+
 export const hasColor = (level: MeasureLevel | undefined): level is Level => level !== undefined && level !== 'off';

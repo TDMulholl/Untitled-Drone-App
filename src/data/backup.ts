@@ -82,6 +82,7 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     availableTimes: z.array(z.object({
       days: z.array(z.number().int().min(0).max(6)), from: z.number().int().min(0).max(23), to: z.number().int().min(1).max(24),
     }).refine(({ from, to }) => from < to)).default([]),
+    severeOn: z.boolean().default(true),
   }),
   units: z.object({
     wind: z.enum(['kmh', 'ms', 'mph', 'kn']),

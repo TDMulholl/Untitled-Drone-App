@@ -15,6 +15,7 @@ interface MeasureTileProps {
   name: string;
   value: string | null;
   level?: MeasureLevel; // left out for measures without limits
+  levelText?: string; // read out instead of the usual name of the level
   note?: string;
   width: number;
   hasNoteSpace?: boolean;
@@ -23,7 +24,7 @@ interface MeasureTileProps {
 }
 
 // The whole tile has the colour of its result.
-export function MeasureTile({ name, value, level, note, width, hasNoteSpace = true, isButton = false, onPress }: MeasureTileProps) {
+export function MeasureTile({ name, value, level, levelText, note, width, hasNoteSpace = true, isButton = false, onPress }: MeasureTileProps) {
   const colors = useColors();
   const levelColors = useLevelColors();
   const { showMarks } = useSavedData().saved.accessibility;
@@ -35,7 +36,7 @@ export function MeasureTile({ name, value, level, note, width, hasNoteSpace = tr
   const mark = showMarks && level !== undefined ? strings.forecast.marks[level] : '';
   const shownValue = value ?? strings.levels.none;
   const small = level === 'off' ? strings.levels.off : note;
-  const label = [name, shownValue, level && strings.levels[level], note].filter(Boolean).join(', ');
+  const label = [name, shownValue, levelText ?? (level && strings.levels[level]), note].filter(Boolean).join(', ');
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityHint={strings.now.openMeasure} onPress={onPress}

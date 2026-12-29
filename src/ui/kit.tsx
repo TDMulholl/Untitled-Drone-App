@@ -136,25 +136,31 @@ export function Field({ label, value, onChangeText, onSubmit, isNumber = false, 
   );
 }
 
-interface SwitchRowProps {
+interface ToggleProps {
   label: string;
   detail?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }
 
-export function SwitchRow({ label, detail, value, onChange }: SwitchRowProps) {
+export function Toggle({ label, detail, value, onChange }: ToggleProps) {
   const colors = useColors();
+  return (
+    <Switch
+      accessibilityLabel={label} accessibilityHint={detail} value={value} onValueChange={onChange}
+      trackColor={{ true: colors.switchOn, false: colors.switchOff }} thumbColor="#FFFFFF"
+    />
+  );
+}
+
+export function SwitchRow({ label, detail, value, onChange }: ToggleProps) {
   return (
     <View style={styles.switchRow}>
       <View style={styles.switchText}>
         <Words>{label}</Words>
         {detail !== undefined && <Words kind="muted">{detail}</Words>}
       </View>
-      <Switch
-        accessibilityLabel={label} accessibilityHint={detail} value={value} onValueChange={onChange}
-        trackColor={{ true: colors.switchOn, false: colors.switchOff }} thumbColor="#FFFFFF"
-      />
+      <Toggle label={label} detail={detail} value={value} onChange={onChange} />
     </View>
   );
 }

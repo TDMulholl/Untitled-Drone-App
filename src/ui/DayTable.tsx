@@ -9,6 +9,7 @@ import type { UnitSettings } from '../core/units';
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import type { Day, DayHour } from './days';
+import { levelLabel, measureName, shownLevel } from './condition';
 import { formatBare, formatMeasure, unitName } from './describe';
 import { Words } from './kit';
 import { hasColor } from './levelColors';
@@ -54,6 +55,9 @@ export interface DayTableHandle {
 interface Cell {
   value: string;
   spoken: string; // with the unit
+  name?: string; // instead of the name of the column
+  note?: string; // a small second line
+  levelText?: string;
   level?: MeasureLevel; // left out for values that are only shown
 }
 
@@ -63,11 +67,16 @@ function makeCells({ assessment, weather }: DayHour, units: UnitSettings): Recor
     if (value === null) return { value: '?', spoken: strings.levels.none, level };
     return { value: formatBare(key, value, units), spoken: formatMeasure(key, value, units), level };
   };
+  const { condition } = assessment;
+  const rain: Cell = {
+    ...cell('rainAmount'), level: shownLevel('rainAmount', assessment), levelText: levelLabel('rainAmount', assessment), name: measureName('rainAmount', assessment),
+    note: condition === null || condition === 'dry' || condition === 'rain' ? undefined : strings.shortConditions[condition],
+  };
   const hasProblem = ({ level }: Cell) => level !== 'green' && level !== 'off';
   const cloud = weather.cloudPct === null ? null : String(Math.round(weather.cloudPct));
   return {
     wind: cell('wind'), gust: cell('gust'), temperature: [cell('tempLow'), cell('tempHigh')].find(hasProblem) ?? cell('tempLow'),
-    rainChance: cell('rainChance'), rainAmount: cell('rainAmount'),
+    rainChance: cell('rainChance'), rainAmount: rain,
     cloud: cloud === null ? { value: '?', spoken: strings.levels.none, level: 'none' } : { value: cloud, spoken: `${cloud}%` },
     visibility: cell('visibility'), satellites: cell('satellites'), kp: cell('kp'),
     answer: { value: text.shortAnswers[assessment.level], spoken: text.answers[assessment.level], level: assessment.level },
@@ -107,9 +116,9 @@ const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidt
   const label = [
     isNight ? `${hour.clock}, ${text.night}` : hour.clock,
     ...columns.map(({ name, spoken }) => {
-      const { level } = cells[name];
-      const problem = name !== 'answer' && (level === 'yellow' || level === 'red') ? `, ${strings.levels[level]}` : '';
-      return `${spoken} ${cells[name].spoken}${problem}`;
+      const { level, levelText, name: cellName = spoken } = cells[name];
+      const problem = name !== 'answer' && (level === 'yellow' || level === 'red') ? `, ${levelText ?? strings.levels[level]}` : '';
+      return `${cellName} ${cells[name].spoken}${problem}`;
     }),
   ].join(', ');
   return (
@@ -119,13 +128,14 @@ const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidt
     >
       <TimeCell label={hour.clock} width={timeWidth} sideways={sideways} />
       {columns.map(({ name }) => {
-        const { value, level } = cells[name];
+        const { value, level, note } = cells[name];
         // Good values stay plain, so problems stand out.
         const isColored = hasColor(level) && (level !== 'green' || name === 'answer');
         const mark = showMarks && level && name !== 'answer' ? text.marks[level] : '';
         return (
           <View key={name} testID={`cell-${name}`} style={[styles.cellBox, { width: widths[name] }, isColored && { backgroundColor: levelColors[level].back }]}>
             <Text numberOfLines={1} style={[styles.cell, { color: isColored ? levelColors[level].text : colors.text }]}>{`${value}${mark}`}</Text>
+            {note !== undefined && <Text numberOfLines={1} style={[styles.unit, { color: isColored ? levelColors[level].text : colors.text }]}>{note}</Text>}
           </View>
         );
       })}

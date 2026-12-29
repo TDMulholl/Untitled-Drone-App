@@ -57,7 +57,7 @@ test('About shows the version, the disclaimer and every credit with its link', a
 test('the privacy text names every service the app contacts', async () => {
   await renderWithData(<PrivacyScreen />);
   const shown = strings.privacy.sections.flatMap(({ lines }) => lines).join(' ');
-  for (const service of ['Open-Meteo', 'OpenFreeMap', 'NOAA', 'CelesTrak', 'GitHub']) expect(shown).toContain(service);
+  for (const service of ['Open-Meteo', 'OpenFreeMap', 'NOAA', 'CelesTrak', 'GitHub', 'Environment and Climate Change Canada']) expect(shown).toContain(service);
   for (const { title } of strings.privacy.sections) expect(screen.getByText(title)).toBeTruthy();
 });
 

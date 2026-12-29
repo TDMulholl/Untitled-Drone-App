@@ -199,5 +199,56 @@ test('coming back to the app loads the places again', async () => {
 test('a forecast over 6 hours old says so', async () => {
   getForecast.mockImplementation(async () => makeForecast({ freshness: 'old', ageMinutes: 420 }));
   await renderWithData(<PlacesScreen />, { ...manyPlaces, places: [soon] });
-  expect(await screen.findByText('Updated 7 h ago')).toBeTruthy();
+  // Once for the page and once on the place itself.
+  expect(await screen.findAllByText('Updated 7 h ago')).toHaveLength(2);
+});
+
+describe('the last update', () => {
+  const ages: Record<string, number> = { Windy: 3, Late: 41, Soon: 3 };
+  const withAges = () => getForecast.mockImplementation(async ({ name }: Place) => makeForecast({ ageMinutes: ages[name] }));
+
+  test('the page says how old the oldest forecast is', async () => {
+    withAges();
+    await renderWithData(<PlacesScreen />, manyPlaces);
+    expect(await screen.findByText('Oldest: updated 41 min ago')).toBeTruthy();
+  });
+
+  test('forecasts of the same age are simply updated', async () => {
+    withAges();
+    await renderWithData(<PlacesScreen />, { ...manyPlaces, places: [windy, soon] });
+    expect(await screen.findByText('Updated 3 min ago')).toBeTruthy();
+  });
+
+  test('the button asks for new weather for every place', async () => {
+    withAges();
+    await renderWithData(<PlacesScreen />, manyPlaces);
+    await screen.findByText('Oldest: updated 41 min ago');
+    getForecast.mockClear();
+    getForecast.mockImplementation(async () => makeForecast({ ageMinutes: 0 }));
+    await fireEvent.press(screen.getByRole('button', { name: strings.places.refresh }));
+    expect(await screen.findByText('Updated just now')).toBeTruthy();
+    expect(getForecast.mock.calls.map(([, , options]) => options.force)).toEqual([true, true, true]);
+    expect(screen.getByRole('button', { name: strings.places.refresh }).props.accessibilityState.disabled).toBe(false);
+  });
+
+  test('while updating, the button waits and the page says so', async () => {
+    withAges();
+    await renderWithData(<PlacesScreen />, manyPlaces);
+    await screen.findByText('Oldest: updated 41 min ago');
+    getForecast.mockImplementation(() => new Promise(() => undefined));
+    await fireEvent.press(screen.getByRole('button', { name: strings.places.refresh }));
+    expect(screen.getByText(strings.age.refreshing)).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.places.refresh }).props.accessibilityState.disabled).toBe(true);
+  });
+
+  test('a failed update says so', async () => {
+    getForecast.mockImplementation(async () => makeForecast({ failures: ['weather'] }));
+    await renderWithData(<PlacesScreen />, manyPlaces);
+    expect(await screen.findByText(strings.age.failed('weather'))).toBeTruthy();
+  });
+
+  test('without places there is nothing to update', async () => {
+    await renderWithData(<PlacesScreen />, { places: [], selectedPlaceId: null });
+    expect(screen.queryByRole('button', { name: strings.places.refresh })).toBeNull();
+  });
 });

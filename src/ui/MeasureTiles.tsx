@@ -1,22 +1,21 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import type { Assessment, MeasureLevel } from '../core/assess';
+import type { Assessment } from '../core/assess';
 import { fogRisk } from '../core/fog';
 import type { LimitKey } from '../core/limits';
 import type { HourWeather } from '../core/types';
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
+import { levelLabel, measureName, shownLevel } from './condition';
 import { formatHeightText, formatMeasure } from './describe';
 import type { GoldenHours } from './goldenHour';
+import { worstOf } from './levelColors';
 import { MeasureTile } from './MeasureTile';
 import type { SheetName } from './MeasureSheet';
 
 export const PAGE_SPACE = 10;
 const GAP = 6;
 const TALL_SCREEN = 760;
-
-const worstOf = (first: MeasureLevel, second: MeasureLevel): MeasureLevel =>
-  (['red', 'yellow', 'none', 'green', 'off'] as const).find((level) => first === level || second === level) ?? 'none';
 
 // Short screens get less text and spacing, so the whole page fits.
 export const useIsTall = () => useWindowDimensions().height >= TALL_SCREEN;
@@ -32,7 +31,7 @@ interface MeasureTilesProps {
   hour: HourWeather;
   isDailyKp: boolean;
   golden: GoldenHours;
-  onOpen: (name: SheetName | 'height') => void;
+  onOpen: (name: SheetName | 'height' | 'light') => void;
 }
 
 export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: MeasureTilesProps) {
@@ -42,14 +41,13 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
   // Rounded down, so the last tile of a row never moves to the next one.
   const tileWidth = Math.floor((width - 2 * PAGE_SPACE - (columns - 1) * GAP) / columns);
   const height = formatHeightText(settings.heightM, units);
-  const { measures } = assessment;
-
+  const { measures, condition } = assessment;
 
   const tile = (key: Exclude<LimitKey, 'tempLow' | 'tempHigh'>, note?: string) => {
-    const { value, level } = measures[key];
+    const { value } = measures[key];
     return (
       <MeasureTile
-        key={key} name={strings.measures[key]} width={tileWidth} level={level} note={note}
+        key={key} name={measureName(key, assessment)} width={tileWidth} level={shownLevel(key, assessment)} levelText={levelLabel(key, assessment)} note={note}
         value={value === null ? null : formatMeasure(key, value, units)} onPress={() => onOpen(key)}
       />
     );
@@ -66,7 +64,7 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
           value={tempC === null ? null : formatMeasure('tempLow', tempC, units)} note={strings.atHeight(height)} onPress={() => onOpen('temperature')}
         />
         {tile('rainChance')}
-        {tile('rainAmount')}
+        {tile('rainAmount', condition === 'snow' ? strings.melted : undefined)}
         <MeasureTile
           name={strings.cloud} width={tileWidth} value={hour.cloudPct === null ? null : `${Math.round(hour.cloudPct)}%`} onPress={() => onOpen('cloud')}
         />
@@ -76,7 +74,7 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
       </View>
       <View style={styles.bottom}>
         <MeasureTile isButton hasNoteSpace={false} name={strings.now.height} width={halfWidth} value={height} onPress={() => onOpen('height')} />
-        <MeasureTile hasNoteSpace={false} name={strings.now.goldenHour} width={halfWidth} value={golden.next ?? strings.now.noGoldenHour} onPress={() => onOpen('goldenHour')} />
+        <MeasureTile hasNoteSpace={false} name={strings.now.goldenHour} width={halfWidth} value={golden.next ?? strings.now.noGoldenHour} onPress={() => onOpen('light')} />
       </View>
     </>
   );

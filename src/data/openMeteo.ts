@@ -1,12 +1,13 @@
 import { z } from 'zod';
 
+import { readCondition } from '../core/condition';
 import { localTime, trustedTimezone } from '../core/localTime';
 import type { Forecast, HourWeather, WindAtHeight } from '../core/types';
 import { requestJson, SourceError, type Fetcher } from './http';
 import { roundCoordinate, type Place } from './placeSearch';
 
 const FORECAST_DAYS = 14;
-// One day more is asked for, because rain and gusts of the last hour come with the hour after it.
+// One day more is asked for, because rain, gusts and the weather code of the last hour come with the hour after it.
 const REQUESTED_DAYS = FORECAST_DAYS + 1;
 const LOW_HEIGHTS_M = [10, 80, 120];
 const PRESSURE_LEVELS = [1000, 975, 950, 925, 900, 875, 850, 825, 800, 775, 750, 700, 650, 600, 550, 500];
@@ -17,7 +18,7 @@ const HIGHEST_NEEDED_M = 1500;
 
 const hourlyNames = [
   'temperature_2m', 'dew_point_2m', 'precipitation_probability', 'precipitation', 'cloud_cover', 'visibility',
-  'wind_gusts_10m',
+  'wind_gusts_10m', 'weather_code', 'cape',
   ...LOW_HEIGHTS_M.flatMap((height) => [`wind_speed_${height}m`, `wind_direction_${height}m`]),
   ...PRESSURE_LEVELS.flatMap((level) => [
     `wind_speed_${level}hPa`, `wind_direction_${level}hPa`, `geopotential_height_${level}hPa`,
@@ -56,10 +57,16 @@ export function parseForecast(placeId: string, json: unknown, fetchedAt: string)
     return lastNeeded === -1 ? winds : winds.slice(0, lastNeeded + 1);
   };
 
+  // Takes the worse of the start and the end of an hour. Null when both are missing.
+  const readEither = (name: string, index: number, pick: (...values: number[]) => number): number | null => {
+    const values = [read(name, index), read(name, index + 1)].filter((value) => value !== null);
+    return values.length === 0 ? null : pick(...values);
+  };
+
   const readHour = (seconds: number, index: number): HourWeather => {
     const visibilityM = read('visibility', index);
     return {
-      // Rain and gusts are given for the hour that ends at a timestamp, and the rest for the timestamp itself.
+      // Rain, gusts and the weather code are given for the hour that ends at a timestamp, and the rest for the timestamp itself.
       time: new Date(seconds * 1000).toISOString(),
       tempC: read('temperature_2m', index),
       dewPointC: read('dew_point_2m', index),
@@ -68,6 +75,10 @@ export function parseForecast(placeId: string, json: unknown, fetchedAt: string)
       cloudPct: read('cloud_cover', index),
       visibilityKm: visibilityM === null ? null : visibilityM / 1000,
       gust10Ms: read('wind_gusts_10m', index + 1),
+      condition: readCondition({
+        code: read('weather_code', index + 1), rainMm: read('precipitation', index + 1),
+        capeJkg: readEither('cape', index, Math.max), tempC: readEither('temperature_2m', index, Math.min),
+      }),
       winds: readWinds(index),
     };
   };

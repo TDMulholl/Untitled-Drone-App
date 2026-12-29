@@ -90,6 +90,7 @@ export function describeMargin(key: LimitKey, value: number | null, limit: Limit
 export const directionName = (bearingDeg: number) => strings.directions[Math.round(bearingDeg / 45) % 8];
 
 export function describeReason(reason: Reason, units: UnitSettings): string {
+  if (reason.severe) return strings.severe[reason.severe];
   const name = strings.measures[reason.key];
   if (reason.value === null || reason.limit === null) return strings.reasonNoData(name);
   const value = formatMeasure(reason.key, reason.value, units);

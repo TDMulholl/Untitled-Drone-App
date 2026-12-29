@@ -7,7 +7,7 @@ const settings = (changes: Partial<Settings> = {}): Settings => ({ ...defaultSet
 
 test('default settings', () => {
   expect(defaultSettings).toEqual({
-    drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, availableTimes: [],
+    drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, availableTimes: [], severeOn: true,
   });
 });
 
@@ -74,4 +74,36 @@ test('darkness does not change the colour', () => {
   const result = assessHour(makeHour(), { ...goodExtras, isDaylight: false }, settings());
   expect(result.level).toBe('green');
   expect(result.isDaylight).toBe(false);
+});
+
+test.each(['freezingRain', 'thunderstorm'] as const)('%s is red, whatever the amount', (condition) => {
+  const result = assessHour(makeHour({ condition }), goodExtras, settings());
+  expect(result).toMatchObject({ level: 'red', condition, severe: condition });
+  expect(result.reasons[0]).toEqual({ key: 'rainAmount', level: 'red', value: null, limit: null, severe: condition });
+});
+
+test('freezing rain comes before other reasons', () => {
+  const result = assessHour(makeHour({ condition: 'freezingRain', gust10Ms: 30, rainMm: 2 }), goodExtras, settings());
+  expect(result.reasons[0].severe).toBe('freezingRain');
+});
+
+test('snow only follows the rain limits', () => {
+  expect(assessHour(makeHour({ condition: 'snow' }), goodExtras, settings())).toMatchObject({ level: 'green', severe: null });
+  expect(assessHour(makeHour({ condition: 'snow', rainMm: 1 }), goodExtras, settings()).level).toBe('red');
+});
+
+test('an unknown kind of weather is never green', () => {
+  const result = assessHour(makeHour({ condition: null }), goodExtras, settings());
+  expect(result).toMatchObject({ level: 'yellow', severe: 'unknown' });
+  // Forecasts saved by an older version don't have the field at all.
+  const { condition: _condition, ...old } = makeHour();
+  expect(assessHour(old as ReturnType<typeof makeHour>, goodExtras, settings()).severe).toBe('unknown');
+});
+
+test('freezing rain and thunderstorms count with the rain limit off, until they are turned off themselves', () => {
+  const hour = makeHour({ condition: 'thunderstorm' });
+  expect(assessHour(hour, goodExtras, settings({ limitsOff: ['rainAmount'] })).level).toBe('red');
+  const off = assessHour(hour, goodExtras, settings({ severeOn: false }));
+  expect(off).toMatchObject({ level: 'green', condition: 'thunderstorm', severe: null });
+  expect(assessHour(makeHour({ condition: null }), goodExtras, settings({ severeOn: false })).level).toBe('green');
 });

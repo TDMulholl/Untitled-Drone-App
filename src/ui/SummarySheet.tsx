@@ -7,6 +7,7 @@ import { formatWindow } from '../core/windows';
 import { useSavedData } from '../data/SavedDataProvider';
 import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
+import { levelLabel, shownLevel } from './condition';
 import { describeMargin, formatMeasure } from './describe';
 import { SPACE, Words, Card } from './kit';
 import { LevelBadge } from './LevelBadge';
@@ -38,8 +39,9 @@ export function SummarySheet({ title, moment, assessment, warnings, windows, ava
   const topColors = useLevelColors()[assessment.level];
   const { units } = useSavedData().saved;
   const { limits } = useSettings();
-  const { measures } = assessment;
-  const keys = [...limitKeys].sort((first, second) => order.indexOf(measures[first].level) - order.indexOf(measures[second].level));
+  const { measures, severe } = assessment;
+  const rank = (key: LimitKey) => (key === 'rainAmount' && severe !== null && severe !== 'unknown' ? -1 : order.indexOf(shownLevel(key, assessment)));
+  const keys = [...limitKeys].sort((first, second) => rank(first) - rank(second));
   const isComing = ({ end }: FlyingWindow) => end > assessment.time;
   // Windows that are partly inside the pilot's times are already in the first list.
   const isListed = (window: FlyingWindow) => availableWindows?.some(({ start, end }) => window.start <= start && end <= window.end);
@@ -66,8 +68,9 @@ export function SummarySheet({ title, moment, assessment, warnings, windows, ava
               <View style={styles.top}>
                 <Words style={styles.name}>{strings.settings.names[key]}</Words>
                 <Words kind="heading">{shown}</Words>
-                <LevelBadge level={level} />
+                <LevelBadge level={shownLevel(key, assessment)} label={levelLabel(key, assessment)} />
               </View>
+              {key === 'rainAmount' && severe && <Words>{strings.severe[severe]}</Words>}
               {level !== 'off' && (
                 <Words kind="muted">
                   {[value !== null && describeMargin(key, value, limits[key], units), describeLimit(key, limits[key], units)].filter(Boolean).join('. ')}

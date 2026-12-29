@@ -1,11 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { FlatList, StyleSheet } from 'react-native';
+import { FlatList, Linking, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
 import PreflightScreen from '../../src/app/(tabs)/index';
 import { limitKeys } from '../../src/core/limits';
 import { defaultData, type SavedData } from '../../src/data/backup';
 import { searchPlaces } from '../../src/data/placeSearch';
+import type { WeatherAlert } from '../../src/data/alerts';
+import { usePlaceAlerts } from '../../src/data/usePlaceAlerts';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
 import { loadData } from '../../src/data/store';
@@ -17,11 +19,16 @@ import { makeForecast, ottawa, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
+jest.mock('../../src/data/usePlaceAlerts');
 jest.mock('../../src/data/placeSearch', () => ({ ...jest.requireActual('../../src/data/placeSearch'), searchPlaces: jest.fn() }));
 jest.mock('../../src/ui/navDrone', () => ({ openNavDrone: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 
 const refresh = jest.fn();
+const refreshAlerts = jest.fn();
+const setAlerts = (alerts: WeatherAlert[], hasFailed = false) =>
+  (usePlaceAlerts as jest.Mock).mockReturnValue({ alerts, hasFailed, refresh: refreshAlerts });
+beforeEach(() => setAlerts([]));
 type Options = Parameters<typeof makeForecast>[0];
 
 async function show(options: Options = {}, saved: Partial<SavedData> = {}) {
@@ -355,7 +362,7 @@ test('the refresh button updates the forecast without opening the summary', asyn
 });
 
 test('with every limit off, the app says that nothing is checked', async () => {
-  await show({ settings: { limitsOff: [...limitKeys] } });
+  await show({ settings: { limitsOff: [...limitKeys], severeOn: false } });
   expect(screen.getByText(strings.now.allLimitsOff)).toBeTruthy();
   expect(screen.queryByText('Good to fly')).toBeNull();
 });
@@ -467,4 +474,122 @@ test('the wind popup lists the wind at heights up to the flying height', async (
   await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
   await fireEvent.press(screen.getByLabelText(/^Gusts, /));
   expect(screen.queryByTestId('wind-heights')).toBeNull();
+});
+
+test.each([
+  ['thunderstorm', 'Thunderstorm', strings.severe.thunderstorm], ['freezingRain', 'Freezing rain', strings.severe.freezingRain],
+] as const)('%s names the rain card, turns it red and is explained in the popups', async (condition, name, reason) => {
+  await show({ change: () => ({ condition, rainMm: 0.1 }) });
+  expect(screen.getByText('Not now')).toBeTruthy();
+  expect(backOf(new RegExp(`^${name}, 0.1 mm/h, Unsafe`))).toBe(getLevelColors(false).red.back);
+  await fireEvent.press(screen.getByLabelText(new RegExp(`^${name}, `)));
+  expect(screen.getByText(reason)).toBeTruthy();
+  expect(topOfPopup()).toBe(getLevelColors(false).red.back);
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
+  const [first] = screen.getAllByTestId(/^summary-/);
+  expect(first.props.testID).toBe('summary-rainAmount');
+  expect(within(first).getByText(reason)).toBeTruthy();
+});
+
+test('snow names both rain cards, without changing their limits', async () => {
+  await show({ change: () => ({ condition: 'snow', rainMm: 0.4 }) });
+  expect(screen.getByLabelText('Snow, 0.4 mm/h, Over limit, melted')).toBeTruthy();
+  expect(screen.getByLabelText('Snow chance, 0%, Good')).toBeTruthy();
+});
+
+test('unknown weather shows on the rain card', async () => {
+  await show({ change: () => ({ condition: null }) });
+  expect(screen.getByText('Fly with care')).toBeTruthy();
+  expect(screen.getByLabelText(/^Rain, 0.0 mm\/h, No data/)).toBeTruthy();
+});
+
+test('freezing rain and thunderstorms can be turned off in the rain popup', async () => {
+  await show({ change: () => ({ condition: 'thunderstorm' }) });
+  await fireEvent.press(screen.getByLabelText(/^Thunderstorm, /));
+  await fireEvent(screen.getByRole('switch', { name: strings.settings.severe }), 'valueChange', false);
+  await waitFor(async () => expect((await loadData()).settings.severeOn).toBe(false));
+});
+
+test('with every limit off, freezing rain and storms are still named as checked', async () => {
+  await show({ settings: { limitsOff: [...limitKeys] } });
+  expect(screen.getByText(strings.now.onlySevereOn)).toBeTruthy();
+  expect(screen.queryByText(strings.now.allLimitsOff)).toBeNull();
+});
+
+test('the golden hour card opens the light planner for the chosen hour', async () => {
+  await show();
+  await fireEvent.press(screen.getByLabelText(/^Golden hour, /));
+  // Noon in Ottawa on 2 January.
+  expect(screen.getByText('Sat 2 Jan, 12:00')).toBeTruthy();
+  expect(screen.getByText('Sun in the south (178°), 22° high')).toBeTruthy();
+  expect(screen.getByText('Shadows are 2.5 times the height of an object and point north.')).toBeTruthy();
+  expect(screen.getByText(/^Morning: 7:4\d to 8:\d\d$/)).toBeTruthy();
+  const rows = within(screen.getByTestId('sun-hours')).getAllByLabelText(/, sun /).map((row) => row.props.accessibilityLabel);
+  expect(rows).toHaveLength(9);
+  expect(rows[4]).toBe('12:00, sun in the south, 22° high, shadow 2.5×');
+  expect(rows[0]).toMatch(/^8:00, sun in the southeast, \d° high, shadow over 20×$/);
+});
+
+test('the light planner says when the sun is down', async () => {
+  await show({ startTime: '2027-01-02T05:00:00.000Z' });
+  await fireEvent.press(screen.getByLabelText(/^Golden hour, /));
+  expect(screen.getByText(strings.light.sunDown)).toBeTruthy();
+  expect(screen.queryByText(/^Shadows are/)).toBeNull();
+  expect(screen.queryByTestId('sun-compass')).toBeNull();
+  // The daylight hours of that day are still there to plan with.
+  expect(within(screen.getByTestId('sun-hours')).getAllByLabelText(/, sun /)).toHaveLength(9);
+});
+
+const snowfall: WeatherAlert = {
+  id: 'alert-1', name: 'snowfall warning', area: 'Ottawa North - Kanata - Orléans', text: 'Heavy snow is expected.\n\nWhat:\nSnowfall amounts of 15 cm.',
+  issued: '2027-01-02T15:12:00.000Z', starts: '2027-01-02T20:00:00.000Z', ends: '2027-01-03T06:00:00.000Z', expires: '2027-01-03T07:12:00.000Z', colour: 'yellow', impact: 'Moderate', confidence: 'High',
+};
+
+test('without an alert there is no alert line', async () => {
+  await show();
+  expect(screen.queryByTestId('alerts')).toBeNull();
+});
+
+test('an official alert shows its exact name, and its popup the whole text with the source', async () => {
+  setAlerts([snowfall]);
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Environment Canada alert: snowfall warning' }));
+  expect(screen.getByText('Ottawa North - Kanata - Orléans')).toBeTruthy();
+  expect(screen.getByText('From Sat 15:00 until Sun 1:00. Issued Sat 10:12.')).toBeTruthy();
+  expect(screen.getByText('Colour: yellow. Impact: Moderate. Confidence: High.')).toBeTruthy();
+  expect(screen.getByText(snowfall.text)).toBeTruthy();
+  expect(screen.getByText('Data Source: Environment and Climate Change Canada')).toBeTruthy();
+  expect(screen.getByText(strings.alerts.note)).toBeTruthy();
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+  await fireEvent.press(screen.getByRole('link', { name: strings.alerts.licence }));
+  expect(open).toHaveBeenCalledWith('https://eccc-msc.github.io/open-data/licence/readme_en/');
+});
+
+test('more than one alert shows the first name and the number of others', async () => {
+  setAlerts([snowfall, { ...snowfall, id: 'alert-2', name: 'wind warning' }]);
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Environment Canada alert: snowfall warning, and 1 more' }));
+  expect(screen.getByText('wind warning')).toBeTruthy();
+});
+
+test('an alert does not change the result', async () => {
+  setAlerts([snowfall]);
+  await show();
+  expect(screen.getByText('Good to fly')).toBeTruthy();
+});
+
+test('a failed alert check gets the warning sign, explained in the summary', async () => {
+  setAlerts([], true);
+  await show();
+  expect(screen.getByLabelText(strings.age.warning)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: /^Good to fly/ }));
+  expect(screen.getByText('Could not update: weather alerts')).toBeTruthy();
+});
+
+test('refresh also asks for alerts', async () => {
+  await show();
+  await fireEvent.press(screen.getByLabelText(strings.age.refresh));
+  expect(refresh).toHaveBeenCalled();
+  expect(refreshAlerts).toHaveBeenCalled();
 });
