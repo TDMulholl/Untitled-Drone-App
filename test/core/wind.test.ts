@@ -1,5 +1,5 @@
 import type { WindAtHeight } from '../../src/core/types';
-import { gustAt, temperatureAt, windAt } from '../../src/core/wind';
+import { gustAt, heightsUpTo, temperatureAt, windAt } from '../../src/core/wind';
 import { makeHour } from './helpers';
 
 const wind = (heightM: number, speedMs: number, directionDeg = 270): WindAtHeight => ({ heightM, speedMs, directionDeg });
@@ -52,4 +52,11 @@ test('gust at height is missing when any part is missing', () => {
 
 test('air is 6.5 degrees colder for each 1,000 m', () => {
   expect(temperatureAt(20, 1000)).toBeCloseTo(13.5);
+});
+
+test('the heights to compare stop below the flying height, which comes last', () => {
+  expect(heightsUpTo(122)).toEqual([10, 30, 60, 122]);
+  expect(heightsUpTo(60)).toEqual([10, 30, 60]);
+  expect(heightsUpTo(10)).toEqual([10]);
+  expect(heightsUpTo(1500)).toEqual([10, 30, 60, 100, 200, 500, 1000, 1500]);
 });

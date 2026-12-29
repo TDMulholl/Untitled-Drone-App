@@ -71,7 +71,7 @@ test('without a drone the app offers to pick one', async () => {
 
 test('the wind tile says where the wind comes from', async () => {
   await show({ change: () => ({ winds: steadyWind(5, 270) }) });
-  expect(screen.getByText('from the west')).toBeTruthy();
+  expect(screen.getByText('at 122 m from the west')).toBeTruthy();
 });
 
 test('the legal note shows only above 122 m', async () => {
@@ -179,6 +179,11 @@ test('the summary says that airspace is not checked', async () => {
 });
 
 const barTime = () => screen.getByTestId('time-bar').props.accessibilityValue.text;
+async function tapBar(x: number) {
+  const touch = { nativeEvent: { locationX: x, pageX: x, pageY: 10 } };
+  await fireEvent(screen.getByTestId('time-bar'), 'responderGrant', touch);
+  await fireEvent(screen.getByTestId('time-bar'), 'responderRelease', touch);
+}
 
 test('the time bar and the hour buttons follow each other', async () => {
   // Noon on Saturday to 11:00 on Monday, so one point of the bar is one hour.
@@ -187,20 +192,20 @@ test('the time bar and the hour buttons follow each other', async () => {
   await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 48, height: 28, x: 0, y: 0 } } });
   await fireEvent.press(screen.getByLabelText(/^Sat 2 Jan 14:00/));
   expect(barTime()).toBe('Sat 2 Jan, 14:00: Yes');
-  await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 27.5 } });
+  await tapBar(27.5);
   expect(barTime()).toBe('Sun 3 Jan, 15:00: Yes');
   expect(screen.getByText('Sun 3 Jan')).toBeTruthy();
   // The day is already above the bar, so its own title is left out.
   expect(screen.queryByText('Sun 3 Jan, 15:00: Yes')).toBeNull();
 });
 
-test('dragging the bar inside one day scrolls the hour buttons along', async () => {
+test('a tap on the bar inside one day scrolls the hour buttons along', async () => {
   const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
   await show({ startTime: '2027-01-02T05:00:00.000Z' });
   const bar = screen.getByTestId('time-bar');
   await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 24, height: 28, x: 0, y: 0 } } });
   scroll.mockClear();
-  await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 20.5 } });
+  await tapBar(20.5);
   expect(scroll).toHaveBeenLastCalledWith({ offset: 20 * 54, animated: false });
 });
 
@@ -353,6 +358,62 @@ test('with every limit off, the app says that nothing is checked', async () => {
 test('cards per row follow the width and the text size', () => {
   expect(columnCount(360, 1)).toBe(3);
   expect(columnCount(360, 1.3)).toBe(2);
-  expect(columnCount(700, 1)).toBe(4);
-  expect(columnCount(1000, 1)).toBe(6);
+  expect(columnCount(700, 1)).toBe(5);
+  expect(columnCount(1000, 1)).toBe(5);
+});
+
+test('Now brings back the current hour, after a pick or a swipe', async () => {
+  const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+  await show({ hourCount: 48 });
+  const nowButton = () => screen.queryByRole('button', { name: strings.now.backToNow });
+  expect(nowButton()).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
+  await fireEvent.press(nowButton()!);
+  expect(barTime()).toBe('Sat 2 Jan, 12:00: Yes');
+  expect(scroll).toHaveBeenLastCalledWith({ offset: 0, animated: false });
+  expect(nowButton()).toBeNull();
+  // A swipe to another day leaves the hour of the page alone, but the way back is still there.
+  const hours = screen.getByTestId('hour-buttons');
+  await fireEvent(hours, 'scrollBeginDrag');
+  await fireEvent.scroll(hours, { nativeEvent: { contentOffset: { x: 20 * 54, y: 0 }, contentSize: { width: 48 * 54, height: 44 }, layoutMeasurement: { width: 380, height: 44 } } });
+  scroll.mockClear();
+  await fireEvent.press(nowButton()!);
+  expect(scroll).toHaveBeenLastCalledWith({ offset: 0, animated: false });
+  expect(screen.getByText('Today, Sat 2 Jan')).toBeTruthy();
+});
+
+test('wind, gusts and temperature say their height', async () => {
+  await show({ settings: { heightM: 60 } });
+  expect(screen.getByLabelText(/^Wind, .*at 60 m/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Gusts, .*estimate at 60 m/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Temperature, .*at 60 m/)).toBeTruthy();
+});
+
+test('the height card is left of the golden hour, and changes the height', async () => {
+  await show();
+  const order = JSON.stringify(screen.toJSON());
+  expect(order.indexOf('Flying height, 122 m')).toBeGreaterThan(0);
+  expect(order.indexOf('Flying height, 122 m')).toBeLessThan(order.indexOf('Golden hour, '));
+  await fireEvent.press(screen.getByLabelText(/^Flying height, 122 m/));
+  await fireEvent.changeText(screen.getByLabelText(strings.settings.height), '50');
+  await fireEvent.press(screen.getByRole('button', { name: `${strings.settings.set} ${strings.settings.height}` }));
+  await waitFor(async () => expect((await loadData()).settings.heightM).toBe(50));
+  // The cards follow.
+  expect(screen.getByLabelText(/^Flying height, 50 m/, { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByLabelText(/^Wind, .*at 50 m/, { includeHiddenElements: true })).toBeTruthy();
+});
+
+test('the wind popup lists the wind at heights up to the flying height', async () => {
+  const winds = [{ heightM: 10, speedMs: 2, directionDeg: 270 }, { heightM: 130, speedMs: 14, directionDeg: 270 }];
+  await show({ change: () => ({ winds }) });
+  await fireEvent.press(screen.getByLabelText(/^Wind, /));
+  const list = within(screen.getByTestId('wind-heights'));
+  expect(list.getByText(strings.now.windHeights)).toBeTruthy();
+  const rows = list.getAllByLabelText(/ m, /).map((row) => row.props.accessibilityLabel);
+  expect(rows).toHaveLength(4);
+  expect(rows[0]).toBe('10 m, 7 km/h, from the west, Good');
+  expect(rows[3]).toMatch(/^122 m, 48 km\/h, from the west, Over limit$/);
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  await fireEvent.press(screen.getByLabelText(/^Gusts, /));
+  expect(screen.queryByTestId('wind-heights')).toBeNull();
 });

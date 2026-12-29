@@ -7,7 +7,9 @@ import { usePlaceForecast } from '../../data/usePlaceForecast';
 import { strings } from '../../strings/en';
 import { describeAge } from '../../ui/age';
 import { DayTable, type DayTableHandle } from '../../ui/DayTable';
-import { groupDays } from '../../ui/days';
+import { DaySelector } from '../../ui/DaySelector';
+import { findHour, groupDays, sameTimeOn } from '../../ui/days';
+import { IconButton } from '../../ui/IconButton';
 import { Button, Page, SPACE, Words } from '../../ui/kit';
 import { shortPlace } from '../../ui/places';
 import { useColors } from '../../ui/theme';
@@ -22,10 +24,18 @@ function Days({ forecast }: { forecast: PlaceForecast }) {
     setHourIndex(index);
     table.current?.scrollToHour(index);
   }, []);
+  const shownIndex = Math.min(hourIndex, forecast.assessments.length - 1);
+  const { dayIndex, hour } = findHour(days, shownIndex);
   return (
     <>
+      <View style={styles.time}>
+        <DaySelector
+          days={days} dayIndex={dayIndex} note={strings.forecast.hourWithAnswer(hour.clock, strings.forecast.answers[hour.assessment.level])}
+          isAtNow={shownIndex === 0} onDay={(target) => select(sameTimeOn(days, shownIndex, target))} onNow={() => select(0)}
+        />
+        <TimeBar days={days} hourIndex={shownIndex} onSelect={select} />
+      </View>
       <DayTable ref={table} days={days} units={saved.units} onTopHour={setHourIndex} />
-      <TimeBar days={days} hourIndex={Math.min(hourIndex, forecast.assessments.length - 1)} onSelect={select} />
     </>
   );
 }
@@ -50,9 +60,12 @@ export default function ForecastScreen() {
   return (
     <View style={[styles.page, { backgroundColor: colors.page }]}>
       <View style={styles.heading}>
-        <Words kind="heading">{shortPlace(place.name)}</Words>
-        <Words kind="muted">{`${describeAge(data.ageMinutes)}. ${strings.forecast.legend}`}</Words>
-        {data.freshness === 'old' && <Words kind="warning">{strings.age.old}</Words>}
+        <View style={styles.words}>
+          <Words kind="heading">{shortPlace(place.name)}</Words>
+          <Words kind="muted">{`${loading ? strings.age.refreshing : describeAge(data.ageMinutes)}. ${strings.forecast.legend}`}</Words>
+          {data.freshness === 'old' && <Words kind="warning">{strings.age.old}</Words>}
+        </View>
+        <IconButton icon="refresh" label={strings.age.refresh} color={colors.accent} disabled={loading} onPress={refresh} />
       </View>
       <Days forecast={data} />
     </View>
@@ -61,5 +74,7 @@ export default function ForecastScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, gap: SPACE / 2 },
-  heading: { paddingHorizontal: SPACE, paddingTop: SPACE / 2 },
+  heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACE, paddingTop: SPACE / 2 },
+  words: { flex: 1 },
+  time: { paddingHorizontal: SPACE },
 });

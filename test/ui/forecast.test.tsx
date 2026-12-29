@@ -49,7 +49,7 @@ const TITLE = 40 * 2;
 const ROW = 38 * 2;
 
 const bar = () => screen.getByTestId('time-bar');
-const touch = (event: string, locationX: number) => fireEvent(bar(), event, { nativeEvent: { locationX } });
+const touch = (event: string, x: number, y = 10) => fireEvent(bar(), event, { nativeEvent: { locationX: x, pageX: x, pageY: y } });
 // Fourteen days of 24 hours, so one point is one hour.
 const layOut = () => fireEvent(bar(), 'layout', { nativeEvent: { layout: { width: 336, height: 28, x: 0, y: 0 } } });
 
@@ -63,17 +63,77 @@ test('one bar holds all days, and its colours follow the hours', async () => {
   expect(parts[0].props.colors.slice(0, 3)).toEqual([green, red, green].map(({ back }) => processColor(back)));
 });
 
-test('touching or dragging the bar moves the table to that time', async () => {
+test('a quick tap on the bar moves the table to that time', async () => {
   const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
   await show({ change: (index) => (index === 38 ? { gust10Ms: 20 } : {}) });
-  expect(screen.getByText('Sat 2 Jan, 0:00: Yes')).toBeTruthy();
+  expect(screen.getByText('Today, Sat 2 Jan')).toBeTruthy();
+  expect(screen.getByText('0:00: Yes')).toBeTruthy();
   await layOut();
   await touch('responderGrant', 38.5);
-  expect(screen.getByText('Sun 3 Jan, 14:00: No')).toBeTruthy();
+  // Nothing moves until the finger is lifted.
+  expect(screen.getByText('0:00: Yes')).toBeTruthy();
+  await touch('responderRelease', 38.5);
+  expect(screen.getByText('14:00: No')).toBeTruthy();
   // One day title and 38 rows are above it, and the day title stays in view.
   expect(scroll).toHaveBeenLastCalledWith({ offset: TITLE + 38 * ROW, animated: false });
+});
+
+test('dragging the bar moves on from the time it was at', async () => {
+  await show();
+  await layOut();
+  await touch('responderGrant', 38.5);
+  await touch('responderRelease', 38.5);
+  // The finger lands far away from the mark, and the time only follows how far it moves.
+  await touch('responderGrant', 200);
+  await touch('responderMove', 203);
+  expect(bar().props.accessibilityValue.text).toBe('Sun 3 Jan, 14:00: Yes');
+  await touch('responderMove', 210);
+  expect(bar().props.accessibilityValue.text).toBe('Mon 4 Jan, 0:00: Yes');
+  await touch('responderMove', 190);
+  expect(bar().props.accessibilityValue.text).toBe('Sun 3 Jan, 4:00: Yes');
+  await touch('responderRelease', 190);
+  expect(bar().props.accessibilityValue.text).toBe('Sun 3 Jan, 4:00: Yes');
+  await touch('responderGrant', 10);
   await touch('responderMove', 9999);
-  expect(screen.getByText('Fri 15 Jan, 23:00: Yes')).toBeTruthy();
+  expect(bar().props.accessibilityValue.text).toBe('Fri 15 Jan, 23:00: Yes');
+});
+
+test('an up or down swipe over the bar is not a tap', async () => {
+  await show();
+  await layOut();
+  await touch('responderGrant', 100, 10);
+  await touch('responderMove', 100, 60);
+  await touch('responderRelease', 100, 60);
+  expect(bar().props.accessibilityValue.text).toBe('Sat 2 Jan, 0:00: Yes');
+});
+
+test('the date and the bar are above the table', async () => {
+  await show();
+  const order = JSON.stringify(screen.toJSON());
+  const positions = ['day-selector', 'time-bar', 'table-header'].map((id) => order.indexOf(`"testID":"${id}"`));
+  expect(positions[0]).toBeGreaterThan(0);
+  expect(positions).toEqual([...positions].sort((first, second) => first - second));
+});
+
+test('the arrows move the table by a day, and Now goes back', async () => {
+  const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+  await show();
+  expect(screen.queryByRole('button', { name: strings.now.backToNow })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
+  expect(within(screen.getByTestId('day-selector')).getByText('Sun 3 Jan')).toBeTruthy();
+  expect(scroll).toHaveBeenLastCalledWith({ offset: TITLE + 24 * ROW, animated: false });
+  await fireEvent.press(screen.getByRole('button', { name: 'Last day' }));
+  expect(bar().props.accessibilityValue.text).toBe('Fri 15 Jan, 0:00: Yes');
+  await fireEvent.press(screen.getByRole('button', { name: strings.now.backToNow }));
+  expect(bar().props.accessibilityValue.text).toBe('Sat 2 Jan, 0:00: Yes');
+  expect(scroll).toHaveBeenLastCalledWith({ offset: 0, animated: false });
+  expect(screen.queryByRole('button', { name: strings.now.backToNow })).toBeNull();
+});
+
+test('the refresh button updates the forecast', async () => {
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: strings.age.refresh }));
+  expect((usePlaceForecast as jest.Mock).mock.results.at(-1)!.value.refresh).toHaveBeenCalledTimes(1);
 });
 
 test('scrolling the table moves the mark on the bar', async () => {
@@ -81,7 +141,8 @@ test('scrolling the table moves the mark on the bar', async () => {
   const list = screen.getByTestId('hour-list');
   await fireEvent(list, 'scrollBeginDrag');
   await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: TITLE + 30 * ROW }, contentSize: { width: 900, height: 14000 }, layoutMeasurement: { width: 900, height: 500 } } });
-  expect(screen.getByText('Sun 3 Jan, 6:00: Yes')).toBeTruthy();
+  expect(within(screen.getByTestId('day-selector')).getByText('Sun 3 Jan')).toBeTruthy();
+  expect(screen.getByText('6:00: Yes')).toBeTruthy();
 });
 
 test('a screen reader can move the bar by a day', async () => {

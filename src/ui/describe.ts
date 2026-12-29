@@ -87,7 +87,7 @@ export function describeMargin(key: LimitKey, value: number | null, limit: Limit
   return (isRed ? text.overLimit : level === 'yellow' ? text.pastCaution : text.belowCaution)(difference);
 }
 
-export const directionName = (bearingDeg: number) => strings.directions[Math.round(bearingDeg / 45) % 8];
+export const directionName = (bearingDeg: number, names = strings.directions) => names[Math.round(bearingDeg / 45) % 8];
 
 export function describeReason(reason: Reason, units: UnitSettings): string {
   const name = strings.measures[reason.key];
