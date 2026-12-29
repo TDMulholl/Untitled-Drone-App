@@ -1,6 +1,6 @@
 # Drone weather app: design
 
-Status: draft, waiting for Tyler's approval.
+Status: approved by Tyler on 28 December 2026, with two changes now included: flying height goes above 122 m, and Average is the default style.
 
 Items marked **(proposed)** are starting values or calls made while writing. Tyler has not chosen them, and they can change.
 
@@ -86,7 +86,7 @@ A widget for the home screen shows the place, the colour now, the reason the nex
 - Darkness doesn't change the colour. Night hours are shaded, and good windows only include daylight unless the pilot turns that off (proposed). Daylight runs from the start of morning civil twilight to the end of evening civil twilight.
 - A good window is at least one hour with an overall green (proposed). Yellow windows are listed only when there are no green ones in the next seven days.
 
-Limits before a drone is picked (proposed). Wind and gusts are at the chosen flying height, 60 m by default. The gust estimate is explained under "Return-trip check".
+Limits before a drone is picked (proposed). Wind and gusts are at the chosen flying height, 122 m (400 ft) by default. The gust estimate is explained under "Return-trip check".
 
 | Measure | Green | Yellow | Red |
 | --- | --- | --- | --- |
@@ -106,7 +106,7 @@ The satellite number assumes an open sky, so it will rarely turn yellow. The til
 
 1. **Make:** the ten most common first, then the rest alphabetically. Has a search bar, "Another brand" and "Homemade drone".
 2. **Model:** fills in maximum wind, lowest and highest temperature, normal and sport speed, and flight time.
-3. **Flying style:** Cautious (default), Average or Confident.
+3. **Flying style:** Cautious, Average (default) or Confident.
 4. **Review:** a checklist shows each limit's old and new value. Only ticked limits change on Apply. An unticked limit keeps its value and is then treated as edited by hand. If it is looser than the new drone's own limit, the checklist says so in a warning.
 
 Another brand and Homemade ask for the same numbers, prefilled with 8 m/s wind, 0 to 40°C, 10 m/s speed and 15 minutes (proposed).
@@ -118,7 +118,7 @@ How the numbers become limits (proposed):
 | Style | Red wind limit | Battery kept in reserve |
 | --- | --- | --- |
 | Cautious | 60% of the maker's limit | 40% |
-| Average | 75% | 30% |
+| Average (default) | 75% | 30% |
 | Confident | 90% | 25% |
 
 - Yellow wind starts at 75% of the red limit.
@@ -149,7 +149,11 @@ For the chosen hour, flying height and planned distance, the app checks if the d
 
 **Wind at height**
 
-- Worked out between the forecast heights of 10, 80 and 120 m. The flying height can be set from 10 to 120 m, the usual legal ceiling in Canada.
+- The flying height can be set from 10 to 5,000 m above ground. The slider moves in small steps up to 122 m, then larger ones, and the exact height can be typed.
+- An info button beside the height says: "122 m (400 ft) is the usual legal limit in Canada. Flying higher normally needs special permission." The note stays visible while the height is above 122 m.
+- Up to 120 m, wind is worked out between the forecast heights of 10, 80 and 120 m. Above that, it uses the pressure levels from 1000 to 400 hPa. Their height above sea level changes hour by hour, so each is converted to height above ground by subtracting the place's elevation. Levels under 150 m above ground are ignored, because they overlap the lower heights or sit underground.
+- Speed and direction between two heights are worked out from the wind's east and north parts, not by averaging angles.
+- If the forecast doesn't reach the chosen height, the wind shows "No data".
 - Gust at height = the higher of the forecast gust at 10 m, and wind at height × gust ratio.
 - Gust ratio = gust at 10 m ÷ wind at 10 m, kept between 1 and 2. It is 1 when wind at 10 m is under 3 km/h, to avoid dividing by almost zero.
 - The app labels the gust at height as an estimate.
@@ -162,8 +166,10 @@ For the chosen hour, flying height and planned distance, the app checks if the d
 
 **Longest distance**
 
-- Usable time = maker's flight time × 75% for real flying × cold factor × (1 − reserve).
-- Cold factor: 100% above 10°C, 90% from 0 to 10°C, 80% from -10 to 0°C, 70% below that.
+- Usable time = maker's flight time × 75% for real flying × cold factor × (1 − reserve) − climb and descent time.
+- Climb and descent time = 2 × flying height ÷ 4 m/s (proposed). At 122 m that is about a minute. At 1,500 m it is over 12 minutes, which rules out many drones.
+- If no usable time is left, every direction shows "Don't fly this way", with "Not enough battery to reach this height".
+- Cold factor: 100% above 10°C, 90% from 0 to 10°C, 80% from -10 to 0°C, 70% below that. It uses the estimated temperature at the flying height, taken as 6.5°C colder for each 1,000 m. The temperature limit uses that estimate too.
 - Longest distance = usable time ÷ (1 ÷ speed out + 1 ÷ speed back).
 
 **Result for each direction**, using the first line that applies:
@@ -203,7 +209,7 @@ Opens the NAV Drone app if installed, otherwise its Play Store page. The app say
 
 | Data | Source | Notes |
 | --- | --- | --- |
-| Weather | Open-Meteo forecast API | Free only while the app has no ads or subscriptions. Tested on 28 December 2026: 10, 80 and 120 m wind, gusts, visibility and dew point cover 16 days. Wind at 180 m stops after about 8 days, so it isn't used. |
+| Weather | Open-Meteo forecast API | Free only while the app has no ads or subscriptions. Tested on 28 December 2026: 10, 80 and 120 m wind, gusts, visibility and dew point cover 16 days. Wind at 180 m stops after about 8 days, so it isn't used. Pressure levels from 1000 to 400 hPa also cover 16 days, and reach at least 5,800 m above ground in Ottawa, Calgary and Whitehorse. |
 | Place search | Open-Meteo geocoding | Names and postal codes, no street addresses |
 | Kp | NOAA Space Weather Prediction Center | Three-day forecast, then the daily value from the 27-day outlook |
 | Satellites | CelesTrak GPS, GLONASS, Galileo and BeiDou orbits (CSV) | Positions calculated on the phone, counting satellites over 10° high (proposed) |
@@ -241,7 +247,7 @@ Units: wind in km/h, m/s, mph or knots; temperature in °C or °F; distance in k
 
 ### First technical check
 
-Before building screens, make a throwaway test of the widget. Expo's Android widgets need a custom build and can't schedule their own updates, so the check is whether a background task can refresh one at least hourly, and turn it grey when its data is too old. If not, write the widget in Kotlin inside the same app.
+Before building screens, make a throwaway test of the widget. Expo's Android widgets need a custom build and can't schedule their own updates, so the check is whether a background task can refresh one at least hourly, and turn it grey when its data is too old. If not, try the `react-native-android-widget` package, then a Kotlin widget inside the same app.
 
 ## Left to the builder
 
