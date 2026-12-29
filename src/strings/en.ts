@@ -63,7 +63,6 @@ export const strings = {
     allLimitsOff: 'All limits are off, so nothing is checked.',
     openSummary: 'Shows every measure and its limits',
     openMeasure: 'Shows the limits and settings',
-    airspace: 'Airspace',
     allGood: 'Every measure is inside your limits.',
     legalShort: 'Above 122 m (400 ft), the usual legal limit in Canada.',
     legalNote: '122 m (400 ft) is the usual legal limit in Canada. Flying higher normally needs special permission.',
@@ -261,7 +260,8 @@ export const strings = {
     maxTemp: (unit: string) => `Highest temperature (${unit})`,
     next: 'Next',
     badNumbers: 'Check the numbers. Each one needs a sensible value.',
-    source: 'Numbers from the maker page',
+    source: 'Where the numbers come from',
+    unconfirmed: 'The maker does not confirm all of these numbers. Check them in the manual of your drone.',
     choose: 'Ticked limits will change. Unticked ones keep their old value.',
     noChanges: 'No limits change with this drone.',
     change: (name: string, from: string, to: string) => `${name}: ${from} to ${to}`,
@@ -276,7 +276,7 @@ export const strings = {
 
   navDrone: {
     open: 'Open NAV Drone',
-    note: 'Not checked by this app',
+    note: 'This app does not check airspace.',
   },
 
   disclaimer: {

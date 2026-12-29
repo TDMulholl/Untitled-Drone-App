@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fogRisk } from '../../core/fog';
@@ -22,9 +22,11 @@ import { shortPlace } from '../../ui/places';
 import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
 import { SummarySheet } from '../../ui/SummarySheet';
 import { useColors } from '../../ui/theme';
+import { TimeBar } from '../../ui/TimeBar';
 
 const LEGAL_HEIGHT_M = 122;
 const LOW_SUN_DEG = 30;
+const TALL_SCREEN = 760;
 
 interface PreflightProps {
   place: Place;
@@ -57,6 +59,9 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
     isLowSun && strings.now.lowSun,
   ].filter((warning) => warning !== false);
   const close = () => setOpenSheet(null);
+  const select = (selected: number) => setSelectedTime(selected === 0 ? null : assessments[selected].time);
+  // Without the day names, the page still fits a short screen.
+  const isTall = useWindowDimensions().height >= TALL_SCREEN;
 
   return (
     <>
@@ -66,9 +71,8 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
       />
       {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning" style={styles.note}>{strings.now.legalShort}</Words>}
       {isLowSun && <Words kind="warning" style={styles.note}>{strings.now.lowSun}</Words>}
-      <HourPicker
-        days={days} selectedIndex={index} onSelect={(selected) => setSelectedTime(selected === 0 ? null : assessments[selected].time)}
-      />
+      <HourPicker days={days} selectedIndex={index} onSelect={select} />
+      <TimeBar isBare hasDayNames={isTall} days={days} hourIndex={index} onSelect={select} />
       <MeasureTiles assessment={assessment} hour={hour} isDailyKp={forecast.kpDaily[index]} golden={golden} onOpen={setOpenSheet} />
       {openSheet === 'summary' && (
         <SummarySheet

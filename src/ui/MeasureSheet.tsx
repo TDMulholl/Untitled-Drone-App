@@ -11,9 +11,10 @@ import { describeMargin, directionName, formatHeightText, formatMeasure } from '
 import type { GoldenHours } from './goldenHour';
 import { HeightInput } from './HeightInput';
 import { Card, Choices, Words } from './kit';
-import { LevelBadge } from './LevelBadge';
+import { hasColor } from './levelColors';
 import { LimitRow } from './LimitRow';
 import { Sheet } from './Sheet';
+import { useColors, useLevelColors } from './theme';
 import { UnitChoice } from './UnitChoice';
 
 export type SheetName = Exclude<LimitKey, 'tempLow' | 'tempHigh'> | 'temperature' | 'cloud' | 'goldenHour';
@@ -41,18 +42,6 @@ const contents: Record<SheetName, Contents> = {
 
 const styleOptions = (Object.keys(strings.styles) as Style[]).map((value) => ({ value, label: strings.styles[value] }));
 
-function LimitResult({ limitKey, assessment }: { limitKey: LimitKey; assessment: Assessment }) {
-  const { units } = useSavedData().saved;
-  const { limits } = useSettings();
-  const { value, level } = assessment.measures[limitKey];
-  return (
-    <>
-      <LevelBadge level={level} />
-      {level !== 'off' && value !== null && <Words>{describeMargin(limitKey, value, limits[limitKey], units)}</Words>}
-    </>
-  );
-}
-
 interface MeasureSheetProps {
   name: SheetName;
   assessment: Assessment;
@@ -64,7 +53,9 @@ interface MeasureSheetProps {
 // One measure, with its limits and every setting that changes it.
 export function MeasureSheet({ name, assessment, hour, golden, onClose }: MeasureSheetProps) {
   const { units } = useSavedData().saved;
-  const { settings, change } = useSettings();
+  const colors = useColors();
+  const levelColors = useLevelColors();
+  const { settings, limits: limitValues, change } = useSettings();
   const { title, limits, units: unitNames, hasHeight, hasStyle } = contents[name];
   const wind = windAt(hour.winds, settings.heightM);
   const [mainLimit] = limits;
@@ -77,17 +68,25 @@ export function MeasureSheet({ name, assessment, hour, golden, onClose }: Measur
   // Low and high temperature share one value, so only one result shows: a passed limit, or else one that is on.
   const levelOf = (key: LimitKey) => assessment.measures[key].level;
   const shownLimit = limits.find((key) => ['red', 'yellow'].includes(levelOf(key))) ?? limits.find((key) => levelOf(key) !== 'off') ?? mainLimit;
+  const level = shownLimit && levelOf(shownLimit);
+  const topColors = hasColor(level) ? levelColors[level] : { back: colors.card, text: colors.text };
+  const inTop = { color: topColors.text };
+  const top = (
+    <>
+      {name !== 'goldenHour' && <Words kind="heading" style={inTop}>{[strings.current(shown), ...where].join(', ')}</Words>}
+      {level && <Words kind="heading" style={inTop}>{strings.levels[level]}</Words>}
+      {shownLimit && level !== 'off' && value !== null && (
+        <Words style={inTop}>{describeMargin(shownLimit, value, limitValues[shownLimit], units)}</Words>
+      )}
+      {name === 'visibility' && fogRisk(hour) === 'likely' && <Words kind="warning" style={inTop}>{strings.now.fogLikely}</Words>}
+      {name === 'goldenHour' && golden.next === null && <Words style={inTop}>{strings.now.noGoldenHour}</Words>}
+      {name === 'goldenHour' && golden.morning !== null && <Words style={inTop}>{strings.now.morning(golden.morning)}</Words>}
+      {name === 'goldenHour' && golden.evening !== null && <Words style={inTop}>{strings.now.evening(golden.evening)}</Words>}
+      <Words kind="muted" style={inTop}>{strings.measureHelp[name]}</Words>
+    </>
+  );
   return (
-    <Sheet title={title} onClose={onClose}>
-      <Card>
-        {name !== 'goldenHour' && <Words kind="heading">{[strings.current(shown), ...where].join(', ')}</Words>}
-        {shownLimit && <LimitResult limitKey={shownLimit} assessment={assessment} />}
-        {name === 'visibility' && fogRisk(hour) === 'likely' && <Words kind="warning">{strings.now.fogLikely}</Words>}
-        {name === 'goldenHour' && golden.next === null && <Words>{strings.now.noGoldenHour}</Words>}
-        {name === 'goldenHour' && golden.morning !== null && <Words>{strings.now.morning(golden.morning)}</Words>}
-        {name === 'goldenHour' && golden.evening !== null && <Words>{strings.now.evening(golden.evening)}</Words>}
-        <Words kind="muted">{strings.measureHelp[name]}</Words>
-      </Card>
+    <Sheet title={title} onClose={onClose} top={top} topColors={topColors}>
       {limits.map((key) => <LimitRow key={key} limitKey={key} isInPopup />)}
       {hasStyle && (
         <Card>

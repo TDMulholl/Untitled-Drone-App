@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import type { DroneSpec } from '../../core/limits';
 import { droneSchema } from '../../data/backup';
-import { customDrone } from '../../data/droneList';
+import { customDrone, modelsOf } from '../../data/droneList';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { useDroneList } from '../../data/useDroneList';
 import { strings } from '../../strings/en';
@@ -58,7 +58,7 @@ export default function ModelScreen() {
     <Page>
       <Stack.Screen options={{ title: text.modelTitle }} />
       <Words kind="title">{make}</Words>
-      {list?.drones.filter((drone) => drone.make === make).map((drone) => (
+      {list && modelsOf(list, make ?? '').map((drone) => (
         <Button key={drone.id} kind="plain" label={drone.model} onPress={() => review(drone)} />
       ))}
     </Page>

@@ -18,7 +18,7 @@ const CHECKED_KEY = 'droneList.checkedAt';
 const WEEK_MS = 7 * 24 * 3600_000;
 
 // A judgement call, explained in docs/drone-list.md.
-export const commonMakes = ['DJI', 'Autel', 'Potensic', 'Parrot', 'Skydio'];
+export const commonMakes = ['DJI', 'Autel', 'Potensic', 'HOVERAir', 'Holy Stone', 'Ruko', 'Parrot', 'Skydio', 'FIMI', 'Hubsan'];
 
 const listSchema: z.ZodType<DroneList> = z.object({
   version: z.number().int(),
@@ -56,6 +56,12 @@ export function makesInOrder(list: DroneList): { common: string[]; others: strin
     common: commonMakes.filter((make) => makes.has(make)),
     others: [...makes].filter((make) => !commonMakes.includes(make)).sort((first, second) => first.localeCompare(second)),
   };
+}
+
+// Alphabetical, with "Mini 3" before "Mini 10".
+export function modelsOf(list: DroneList, make: string): DroneSpec[] {
+  return list.drones.filter((drone) => drone.make === make)
+    .sort((first, second) => first.model.localeCompare(second.model, 'en', { numeric: true }));
 }
 
 const numberKeys = ['maxWindMs', 'minTempC', 'maxTempC'] as const;

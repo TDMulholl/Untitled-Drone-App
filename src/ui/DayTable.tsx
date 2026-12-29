@@ -15,7 +15,7 @@ import { hasColor } from './levelColors';
 import { useColors, useLevelColors } from './theme';
 
 const TIME_WIDTH = 47;
-const MARK_WIDTH = 10;
+const MARK_WIDTH = 12;
 const ROW_HEIGHT = 38;
 const TITLE_HEIGHT = 40;
 
@@ -36,7 +36,14 @@ const columns: { name: ColumnName; width: number; spoken: string; unit: (units: 
   { name: 'kp', width: 26, spoken: strings.measures.kp, unit: () => '' },
   { name: 'answer', width: 38, spoken: text.goodToFly, unit: () => '' },
 ];
-const COLUMNS_WIDTH = columns.reduce((total, { width }) => total + width, 0);
+
+// One width per column for the heading and every row, so the edges always line up. Spare room is shared equally.
+export function columnWidths(tableWidth: number, scale: number, showMarks: boolean): Record<ColumnName, number> {
+  const smallest = columns.map(({ width }) => Math.ceil((width + (showMarks ? MARK_WIDTH : 0)) * scale));
+  const used = Math.ceil(TIME_WIDTH * scale) + smallest.reduce((total, width) => total + width, 0);
+  const extra = Math.max(0, Math.floor((tableWidth - used) / columns.length));
+  return Object.fromEntries(columns.map(({ name }, index) => [name, smallest[index] + extra])) as Record<ColumnName, number>;
+}
 
 type Row = { kind: 'title'; key: string; day: Day } | { kind: 'hour'; key: string; hour: DayHour };
 
@@ -82,6 +89,7 @@ function TimeCell({ label, width, sideways }: { label: string; width: number; si
 interface RowProps {
   height: number;
   timeWidth: number;
+  widths: Record<ColumnName, number>;
   sideways: Animated.Value;
 }
 
@@ -91,7 +99,7 @@ interface HourRowProps extends RowProps {
   showMarks: boolean;
 }
 
-const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidth, sideways }: HourRowProps) {
+const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidth, widths, sideways }: HourRowProps) {
   const colors = useColors();
   const levelColors = useLevelColors();
   const cells = makeCells(hour, units);
@@ -110,13 +118,13 @@ const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidt
       style={[styles.row, { height, borderColor: colors.line, backgroundColor: isNight ? colors.night : colors.card }]}
     >
       <TimeCell label={hour.clock} width={timeWidth} sideways={sideways} />
-      {columns.map(({ name, width }) => {
+      {columns.map(({ name }) => {
         const { value, level } = cells[name];
         // Good values stay plain, so problems stand out.
         const isColored = hasColor(level) && (level !== 'green' || name === 'answer');
         const mark = showMarks && level && name !== 'answer' ? text.marks[level] : '';
         return (
-          <View key={name} style={[styles.cellBox, { flex: width }, isColored && { backgroundColor: levelColors[level].back }]}>
+          <View key={name} testID={`cell-${name}`} style={[styles.cellBox, { width: widths[name] }, isColored && { backgroundColor: levelColors[level].back }]}>
             <Text numberOfLines={1} style={[styles.cell, { color: isColored ? levelColors[level].text : colors.text }]}>{`${value}${mark}`}</Text>
           </View>
         );
@@ -148,14 +156,16 @@ interface DayTableProps {
 export const DayTable = memo(function DayTable({ days, units, onTopHour, ref }: DayTableProps) {
   const colors = useColors();
   const { showMarks } = useSavedData().saved.accessibility;
-  const { fontScale } = useWindowDimensions();
+  const { width: tableWidth, fontScale } = useWindowDimensions();
   const list = useRef<FlatList<Row>>(null);
   const isScrolledByHand = useRef(false);
   const [sideways] = useState(() => new Animated.Value(0));
   const scale = Math.max(1, fontScale);
   const rowHeight = ROW_HEIGHT * scale;
   const titleHeight = TITLE_HEIGHT * scale;
-  const timeWidth = TIME_WIDTH * scale;
+  const timeWidth = Math.ceil(TIME_WIDTH * scale);
+  const widths = useMemo(() => columnWidths(tableWidth, scale, showMarks), [tableWidth, scale, showMarks]);
+  const fullWidth = Object.values(widths).reduce((total, width) => total + width, timeWidth);
 
   const { rows, offsets, titleRows, hourRows } = useMemo(() => {
     const allRows: Row[] = [];
@@ -194,14 +204,14 @@ export const DayTable = memo(function DayTable({ days, units, onTopHour, ref }: 
 
   return (
     <Animated.ScrollView
-      horizontal style={styles.table} contentContainerStyle={{ flexGrow: 1, minWidth: timeWidth + (COLUMNS_WIDTH + (showMarks ? MARK_WIDTH * columns.length : 0)) * scale }}
+      horizontal style={styles.table} contentContainerStyle={{ width: Math.max(tableWidth, fullWidth) }}
       scrollEventThrottle={16} onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: sideways } } }], { useNativeDriver: true })}
     >
       <View style={styles.table}>
         <View testID="table-header" style={[styles.row, { height: rowHeight, borderColor: colors.line, backgroundColor: colors.card }]}>
           <TimeCell label={text.time} width={timeWidth} sideways={sideways} />
-          {columns.map(({ name, width, unit }) => (
-            <View key={name} style={[styles.cellBox, { flex: width }]}>
+          {columns.map(({ name, unit }) => (
+            <View key={name} testID={`cell-${name}`} style={[styles.cellBox, { width: widths[name] }]}>
               <Text numberOfLines={1} style={[styles.cell, styles.columnName, { color: colors.text }]}>{text.columns[name]}</Text>
               {unit(units) !== '' && <Text numberOfLines={1} style={[styles.unit, { color: colors.muted }]}>{unit(units)}</Text>}
             </View>
@@ -216,7 +226,7 @@ export const DayTable = memo(function DayTable({ days, units, onTopHour, ref }: 
           })}
           renderItem={({ item }) => (item.kind === 'title'
             ? <DayTitle day={item.day} height={titleHeight} sideways={sideways} />
-            : <HourRow hour={item.hour} units={units} showMarks={showMarks} height={rowHeight} timeWidth={timeWidth} sideways={sideways} />)}
+            : <HourRow hour={item.hour} units={units} showMarks={showMarks} height={rowHeight} timeWidth={timeWidth} widths={widths} sideways={sideways} />)}
         />
       </View>
     </Animated.ScrollView>

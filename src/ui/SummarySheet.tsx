@@ -76,6 +76,7 @@ export function SummarySheet({ title, moment, assessment, warnings, windows, tim
           </View>
         ))}
       </Card>
+      <Words kind="muted">{strings.navDrone.note}</Words>
     </Sheet>
   );
 }

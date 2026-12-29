@@ -1,8 +1,9 @@
+import { useEffect, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
-import type { Day } from './days';
+import type { Day, DayHour } from './days';
 import { IconButton } from './IconButton';
 import { Words } from './kit';
 import { useColors, useLevelColors } from './theme';
@@ -28,6 +29,13 @@ export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
   const positionInDay = selectedIndex - dayStarts[dayIndex];
   const lastDay = days.length - 1;
 
+  // The time can also be picked on the time bar, so the picked hour is kept in view.
+  const list = useRef<FlatList<DayHour>>(null);
+  const firstShown = Math.max(0, positionInDay - 2);
+  useEffect(() => {
+    list.current?.scrollToOffset({ offset: firstShown * HOUR_WIDTH, animated: false });
+  }, [firstShown]);
+
   // Keeps the same time of day, so days are easy to compare.
   const goToDay = (index: number) => {
     const sameTime = days[index].hours.findIndex(({ clock }) => clock === day.hours[positionInDay].clock);
@@ -50,9 +58,9 @@ export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
         {arrow('page-last', text.days.last, lastDay, dayIndex === lastDay)}
       </View>
       <FlatList
-        key={day.dayKey} horizontal data={day.hours} extraData={`${positionInDay} ${colors.page} ${showMarks}`}
+        ref={list} key={day.dayKey} horizontal data={day.hours} extraData={`${positionInDay} ${colors.page} ${showMarks}`}
         keyExtractor={({ assessment }) => assessment.time} showsHorizontalScrollIndicator={false}
-        initialScrollIndex={Math.max(0, positionInDay - 2)}
+        initialScrollIndex={firstShown}
         getItemLayout={(_data, index) => ({ length: HOUR_WIDTH, offset: HOUR_WIDTH * index, index })}
         renderItem={({ item: { assessment, clock }, index }) => {
           const { back, text: textColor } = levelColors[assessment.level];

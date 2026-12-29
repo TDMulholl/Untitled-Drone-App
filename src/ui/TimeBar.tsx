@@ -15,6 +15,8 @@ interface TimeBarProps {
   days: Day[];
   hourIndex: number;
   onSelect: (hourIndex: number) => void;
+  isBare?: boolean; // only the bar, for a page that shows the time elsewhere
+  hasDayNames?: boolean;
 }
 
 // The colours of one day, up to the first hour of the next day, so the days join without a step.
@@ -25,7 +27,7 @@ function dayColors(days: Day[], dayIndex: number, levelColors: LevelColors): [st
 }
 
 // The whole forecast in one bar. Its colour at any point is the result at that time.
-export function TimeBar({ days, hourIndex, onSelect }: TimeBarProps) {
+export function TimeBar({ days, hourIndex, onSelect, isBare = false, hasDayNames = true }: TimeBarProps) {
   const colors = useColors();
   const levelColors = useLevelColors();
   const [width, setWidth] = useState(0);
@@ -48,8 +50,8 @@ export function TimeBar({ days, hourIndex, onSelect }: TimeBarProps) {
   )), [days, levelColors]);
 
   return (
-    <View style={[styles.box, { backgroundColor: colors.card, borderColor: colors.line }]}>
-      <Words kind="heading">{moment}</Words>
+    <View style={!isBare && [styles.box, { backgroundColor: colors.card, borderColor: colors.line }]}>
+      {!isBare && <Words kind="heading">{moment}</Words>}
       <View
         testID="time-bar" accessible accessibilityRole="adjustable" accessibilityLabel={strings.forecast.bar} accessibilityValue={{ text: moment }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={step}
@@ -61,7 +63,7 @@ export function TimeBar({ days, hourIndex, onSelect }: TimeBarProps) {
         {/* Touches must land on the area itself, because their position is counted from what was touched. */}
         <View pointerEvents="none">
           <View style={styles.bar}>{parts}</View>
-          <View style={styles.labels}>
+          {hasDayNames && <View style={styles.labels}>
             {days.map(({ dayKey, title, hours }) => {
               const [weekday, day] = title.split(' ');
               return (
@@ -72,7 +74,7 @@ export function TimeBar({ days, hourIndex, onSelect }: TimeBarProps) {
                 </View>
               );
             })}
-          </View>
+          </View>}
           <View style={[styles.mark, { left: `${((hourIndex + 0.5) / hourCount) * 100}%`, backgroundColor: colors.text, borderColor: colors.card }]} />
         </View>
       </View>

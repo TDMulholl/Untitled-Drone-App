@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
 import PreflightScreen from '../../src/app/(tabs)/index';
@@ -10,11 +10,13 @@ import { strings } from '../../src/strings/en';
 import { loadData } from '../../src/data/store';
 import { getLevelColors } from '../../src/ui/levelColors';
 import { columnCount } from '../../src/ui/MeasureTiles';
+import { openNavDrone } from '../../src/ui/navDrone';
 import { mini4Pro, steadyWind } from '../core/helpers';
 import { makeForecast, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
+jest.mock('../../src/ui/navDrone', () => ({ openNavDrone: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 
 const refresh = jest.fn();
@@ -153,6 +155,67 @@ test('the drone and its limits are at the top, with a way to switch', async () =
   expect(screen.getByText(/^Max .* km\/h, -10 to 40°C, Average$/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Switch drone' }));
   expect(router.push).toHaveBeenCalledWith('/drone/make');
+});
+
+test('NAV Drone opens from the top, with or without a drone', async () => {
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Open NAV Drone' }));
+  expect(openNavDrone).toHaveBeenCalledTimes(1);
+  // There is only one way to it on this page.
+  expect(screen.getAllByText('Open NAV Drone')).toHaveLength(1);
+});
+
+test('the summary says that airspace is not checked', async () => {
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: /^Good to fly/ }));
+  expect(screen.getByText(strings.navDrone.note)).toBeTruthy();
+});
+
+test('the time bar and the hour buttons follow each other', async () => {
+  // Noon on Saturday to 11:00 on Monday, so one point of the bar is one hour.
+  await show({ hourCount: 48 });
+  const bar = screen.getByTestId('time-bar');
+  await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 48, height: 28, x: 0, y: 0 } } });
+  await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 26.5 } });
+  expect(screen.getByLabelText(/^Sun 3 Jan 14:00/).props.accessibilityState.selected).toBe(true);
+  await fireEvent.press(screen.getByLabelText(/^Sun 3 Jan 15:00/));
+  expect(screen.getByTestId('time-bar').props.accessibilityValue).toEqual({ text: 'Sun 3 Jan, 15:00: Yes' });
+  // The day is already above the bar, so its own title is left out.
+  expect(screen.queryByText('Sun 3 Jan, 15:00: Yes')).toBeNull();
+});
+
+test('dragging the bar inside one day scrolls the hour buttons along', async () => {
+  const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+  await show({ startTime: '2027-01-02T05:00:00.000Z' });
+  const bar = screen.getByTestId('time-bar');
+  await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 24, height: 28, x: 0, y: 0 } } });
+  scroll.mockClear();
+  await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 20.5 } });
+  expect(scroll).toHaveBeenLastCalledWith({ offset: 18 * 54, animated: false });
+});
+
+const topOfPopup = () => StyleSheet.flatten(screen.getByTestId('sheet-top').props.style).backgroundColor;
+
+test('the top of a popup has the colour of its card', async () => {
+  const gusty: Options = { change: () => ({ gust10Ms: 20 }) };
+  await show(gusty);
+  await fireEvent.press(screen.getByLabelText(/^Gusts, /));
+  expect(topOfPopup()).toBe(getLevelColors(false).red.back);
+  expect(screen.getByText(strings.levels.red)).toBeTruthy();
+  await screen.unmount();
+  await show(gusty, { accessibility: { showMarks: false, colourblind: true } });
+  await fireEvent.press(screen.getByLabelText(/^Gusts, /));
+  expect(topOfPopup()).toBe(getLevelColors(true).red.back);
+});
+
+test('a popup without a limit, or with its limit off, has no result colour', async () => {
+  await show({ settings: { limitsOff: ['kp'] } });
+  const levelBacks: unknown[] = Object.values(getLevelColors(false)).map(({ back }) => back);
+  for (const name of [/^Kp, /, /^Cloud, /]) {
+    await fireEvent.press(screen.getByLabelText(name));
+    expect(levelBacks).not.toContain(topOfPopup());
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  }
 });
 
 test('only one day of hours shows, and the arrows change the day', async () => {

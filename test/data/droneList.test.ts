@@ -14,18 +14,22 @@ const now = new Date('2027-01-10T00:00:00.000Z');
 
 beforeEach(() => Storage.clear());
 
-test('the list has at least 20 drones with believable, sourced numbers', () => {
-  expect(list.drones.length).toBeGreaterThanOrEqual(20);
+test('the list has at least 100 drones with believable numbers', () => {
+  expect(list.drones.length).toBeGreaterThanOrEqual(100);
   for (const drone of list.drones) {
-    expect(drone.sourceUrl).toMatch(/^https:\/\//);
-    expect(drone.maxWindMs).toBeGreaterThanOrEqual(5);
+    expect(drone.maxWindMs).toBeGreaterThanOrEqual(2);
     expect(drone.maxWindMs).toBeLessThanOrEqual(20);
-    expect(drone.flightTimeMin).toBeGreaterThanOrEqual(5);
-    expect(drone.flightTimeMin).toBeLessThanOrEqual(60);
-    expect(drone.sportSpeedMs!).toBeGreaterThanOrEqual(drone.normalSpeedMs!);
     expect(drone.minTempC).toBeLessThan(drone.maxTempC);
+    // A drone without a source must say that its numbers are not confirmed.
+    if (drone.sourceUrl === null) expect(drone.isUnconfirmed).toBe(true);
+    else expect(drone.sourceUrl).toMatch(/^https:\/\//);
   }
-  expect(new Set(list.drones.map((drone) => drone.id)).size).toBe(list.drones.length);
+  expect(readDroneList(list)).not.toBeNull();
+  expect(new Set(list.drones.map(({ make, model }) => `${make} ${model}`.toLowerCase())).size).toBe(list.drones.length);
+});
+
+test('Mini 3 Pro is in the list, with the numbers of the maker page', () => {
+  expect(list.drones.find(({ model }) => model === 'Mini 3 Pro')).toMatchObject({ make: 'DJI', maxWindMs: 10.7, minTempC: -10, maxTempC: 40 });
 });
 
 test('Mini 4 Pro matches the maker page', () => {

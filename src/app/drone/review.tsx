@@ -52,6 +52,7 @@ function Review({ drone }: { drone: DroneSpec }) {
       {drone.sourceUrl !== null && (
         <Button kind="plain" label={text.source} onPress={() => void Linking.openURL(drone.sourceUrl!)} />
       )}
+      {drone.isUnconfirmed && <Words kind="warning">{text.unconfirmed}</Words>}
       <Words kind="heading">{strings.settings.style}</Words>
       <Words kind="muted">{strings.settings.styleHelp}</Words>
       <Choices options={styleOptions} selected={style} onSelect={setStyle} />

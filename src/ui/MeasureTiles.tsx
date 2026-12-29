@@ -11,11 +11,10 @@ import { directionName, formatHeightText, formatMeasure } from './describe';
 import type { GoldenHours } from './goldenHour';
 import { MeasureTile } from './MeasureTile';
 import type { SheetName } from './MeasureSheet';
-import { openNavDrone } from './navDrone';
 
 export const PAGE_SPACE = 10;
 const GAP = 6;
-const TILE_COUNT = 11;
+const TILE_COUNT = 10;
 const MAX_TILE_HEIGHT = 130;
 
 const worstOf = (first: MeasureLevel, second: MeasureLevel): MeasureLevel =>
@@ -57,29 +56,36 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
     );
   };
   const { value: tempC } = measures.tempLow;
+  // A tile that would be alone in its row becomes a low line instead.
+  const isGoldenAlone = TILE_COUNT % columns === 1;
+  const rowCount = isGoldenAlone ? (TILE_COUNT - 1) / columns : Math.ceil(TILE_COUNT / columns);
+  const goldenTile = (
+    <MeasureTile
+      name={strings.now.goldenHour} width={isGoldenAlone ? width - 2 * PAGE_SPACE : tileWidth} isLine={isGoldenAlone}
+      value={golden.next ?? strings.now.noGoldenHour} onPress={() => onOpen('goldenHour')}
+    />
+  );
   return (
-    <View style={[styles.tiles, { maxHeight: Math.ceil(TILE_COUNT / columns) * MAX_TILE_HEIGHT * Math.max(1, fontScale) }]}>
-      {tile('wind', wind ? strings.windFrom(directionName(wind.directionDeg)) : undefined)}
-      {tile('gust', strings.estimate)}
-      <MeasureTile
-        name={strings.measures.tempLow} width={tileWidth} level={worstOf(measures.tempLow.level, measures.tempHigh.level)}
-        value={tempC === null ? null : formatMeasure('tempLow', tempC, units)} note={strings.atHeight(height)} onPress={() => onOpen('temperature')}
-      />
-      {tile('rainChance')}
-      {tile('rainAmount')}
-      <MeasureTile
-        name={strings.cloud} width={tileWidth} value={hour.cloudPct === null ? null : `${Math.round(hour.cloudPct)}%`} onPress={() => onOpen('cloud')}
-      />
-      {tile('visibility', fogRisk(hour) === 'likely' ? strings.now.fogShort : undefined)}
-      {tile('kp', isDailyKp ? strings.dailyValue : undefined)}
-      {tile('satellites')}
-      <MeasureTile
-        name={strings.now.goldenHour} width={tileWidth} value={golden.next ?? strings.now.noGoldenHour} onPress={() => onOpen('goldenHour')}
-      />
-      <MeasureTile
-        name={strings.now.airspace} width={tileWidth} value={strings.navDrone.open} note={strings.navDrone.note} hint="" onPress={openNavDrone}
-      />
-    </View>
+    <>
+      <View style={[styles.tiles, { maxHeight: rowCount * MAX_TILE_HEIGHT * Math.max(1, fontScale) }]}>
+        {tile('wind', wind ? strings.windFrom(directionName(wind.directionDeg)) : undefined)}
+        {tile('gust', strings.estimate)}
+        <MeasureTile
+          name={strings.measures.tempLow} width={tileWidth} level={worstOf(measures.tempLow.level, measures.tempHigh.level)}
+          value={tempC === null ? null : formatMeasure('tempLow', tempC, units)} note={strings.atHeight(height)} onPress={() => onOpen('temperature')}
+        />
+        {tile('rainChance')}
+        {tile('rainAmount')}
+        <MeasureTile
+          name={strings.cloud} width={tileWidth} value={hour.cloudPct === null ? null : `${Math.round(hour.cloudPct)}%`} onPress={() => onOpen('cloud')}
+        />
+        {tile('visibility', fogRisk(hour) === 'likely' ? strings.now.fogShort : undefined)}
+        {tile('kp', isDailyKp ? strings.dailyValue : undefined)}
+        {tile('satellites')}
+        {!isGoldenAlone && goldenTile}
+      </View>
+      {isGoldenAlone && goldenTile}
+    </>
   );
 }
 

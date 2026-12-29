@@ -68,7 +68,7 @@ test('the licence list covers every package in the app', async () => {
   expect(screen.getByText(/satellite\.js/)).toBeTruthy();
 });
 
-test('the airspace card opens NAV Drone', () => {
+test('the button opens NAV Drone', () => {
   openNavDrone();
   expect(openApplication).toHaveBeenCalledWith('ca.navcanada.navdrone');
   expect(openURL).not.toHaveBeenCalled();

@@ -78,7 +78,7 @@ export function Button({ label, onPress, kind = 'main', isSmall = false, disable
     <Pressable
       accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [
-        styles.button, { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : 'transparent' },
+        styles.button, { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : colors.control },
         isSmall && styles.smallButton, (pressed || disabled) && styles.faded,
       ]}
     >
@@ -103,9 +103,9 @@ export function Choices<Value extends string>({ options, selected, onSelect }: C
           <Pressable
             key={value} accessibilityRole="radio" accessibilityState={{ checked: isSelected }} accessibilityLabel={label}
             onPress={() => onSelect(value)}
-            style={[styles.choice, { borderColor: isSelected ? colors.accent : colors.border, backgroundColor: isSelected ? colors.accent : colors.card }]}
+            style={[styles.choice, { borderColor: isSelected ? colors.accent : colors.controlBorder, backgroundColor: isSelected ? colors.accent : colors.control }]}
           >
-            <Text style={{ color: isSelected ? colors.onAccent : colors.text }}>{label}</Text>
+            <Text style={[styles.choiceText, { color: isSelected ? colors.onAccent : colors.text }]}>{label}</Text>
           </Pressable>
         );
       })}
@@ -153,7 +153,7 @@ export function SwitchRow({ label, detail, value, onChange }: SwitchRowProps) {
       </View>
       <Switch
         accessibilityLabel={label} accessibilityHint={detail} value={value} onValueChange={onChange}
-        trackColor={{ true: colors.accent, false: colors.muted }} thumbColor={colors.card}
+        trackColor={{ true: colors.switchOn, false: colors.switchOff }} thumbColor="#FFFFFF"
       />
     </View>
   );
@@ -181,6 +181,7 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.6 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },
   choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
+  choiceText: { fontSize: 15, fontWeight: '600' },
   field: { gap: 4 },
   input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: 16 },
 });

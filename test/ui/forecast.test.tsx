@@ -5,6 +5,7 @@ import ForecastScreen from '../../src/app/(tabs)/forecast';
 import type { SavedData } from '../../src/data/backup';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
+import { columnWidths } from '../../src/ui/DayTable';
 import { groupDays } from '../../src/ui/days';
 import { getLevelColors } from '../../src/ui/levelColors';
 import { makeForecast, renderWithData } from './helpers';
@@ -114,6 +115,44 @@ test('columns are in the order of the design', async () => {
   expect(within(header).getAllByText(/./).map((node) => node.props.children)).toEqual([
     'Time', 'Wind', 'km/h', 'Gusts', 'km/h', 'Temp', '°C', 'Rain', '%', 'Rain', 'mm/h', 'Cloud', '%', 'Visib.', 'km', 'Sats', 'Kp', 'Fly?',
   ]);
+});
+
+// The widest digit is about 7.5 points at this text size.
+const CHARACTER_WIDTH = 7.5 * 2;
+const inUnits = {
+  metric: { wind: 'kmh', temperature: 'c', distance: 'km', height: 'm', rain: 'mm' },
+  imperial: { wind: 'mph', temperature: 'f', distance: 'mi', height: 'ft', rain: 'in' },
+} as const;
+
+test.each(['metric', 'imperial'] as const)('each column has one fixed width that fits its largest value, in %s units', async (system) => {
+  const chances = [9, 99, 100];
+  await show(
+    { hourCount: 24, change: (index) => ({ rainChancePct: chances[index % 3], cloudPct: chances[index % 3], tempC: index % 2 ? -30 : 5 }) },
+    { units: inUnits[system] },
+  );
+  expect(screen.getAllByText('100').length).toBeGreaterThan(0);
+  const names = ['wind', 'gust', 'temperature', 'rainChance', 'rainAmount', 'cloud', 'visibility', 'satellites', 'kp', 'answer'];
+  for (const name of names) {
+    const cells = screen.getAllByTestId(`cell-${name}`);
+    expect(cells).toHaveLength(25); // the heading and 24 hours
+    const widths = cells.map((cell) => StyleSheet.flatten(cell.props.style).width as number);
+    expect(new Set(widths).size).toBe(1);
+    const longest = Math.max(...cells.slice(1).map((cell) => String(within(cell).getByText(/./).props.children).length));
+    expect(widths[0]).toBeGreaterThanOrEqual(longest * CHARACTER_WIDTH * 0.9);
+  }
+});
+
+test('columns share the spare room of a wide screen, in whole points', () => {
+  const narrow = columnWidths(360, 1, false);
+  const wide = columnWidths(1000, 1, false);
+  const total = (widths: Record<string, number>) => Object.values(widths).reduce((sum, width) => sum + width, 0);
+  expect(wide.wind).toBeGreaterThan(narrow.wind);
+  // The time column takes 47.
+  expect(total(wide)).toBeLessThanOrEqual(1000 - 47);
+  expect(total(wide)).toBeGreaterThan(1000 - 47 - 10);
+  expect(Object.values(wide).every(Number.isInteger)).toBe(true);
+  // Marks need more room.
+  expect(columnWidths(360, 1, true).wind).toBeGreaterThan(narrow.wind);
 });
 
 test('values have no unit on screen, and keep it for screen readers', async () => {

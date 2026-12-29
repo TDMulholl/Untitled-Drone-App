@@ -28,6 +28,7 @@ export interface DroneSpec {
   normalSpeedEstimated?: boolean; // true when the maker publishes only a top speed
   sportSpeedMs?: number;
   flightTimeMin?: number;
+  isUnconfirmed?: boolean; // true when the maker does not publish all of these numbers
   sourceUrl: string | null;
 }
 

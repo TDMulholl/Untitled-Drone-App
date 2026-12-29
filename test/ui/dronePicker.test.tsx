@@ -23,7 +23,10 @@ beforeEach(() => jest.clearAllMocks());
 test('common makes come first, then the custom choices', async () => {
   await renderWithData(<MakeScreen />);
   const labels = (await screen.findAllByRole('button')).map((button) => button.props.accessibilityLabel);
-  expect(labels).toEqual(['DJI', 'Autel', 'Potensic', 'Parrot', 'Skydio', 'Another brand', 'Homemade drone']);
+  expect(labels.slice(0, 11)).toEqual([
+    'DJI', 'Autel', 'Potensic', 'HOVERAir', 'Holy Stone', 'Ruko', 'Parrot', 'Skydio', 'FIMI', 'Hubsan', 'Antigravity',
+  ]);
+  expect(labels.slice(-2)).toEqual(['Another brand', 'Homemade drone']);
 });
 
 test('search narrows the list, by make or model', async () => {
@@ -44,6 +47,26 @@ test('models of one make', async () => {
   await renderWithData(<ModelScreen />);
   expect(await screen.findByLabelText('ANAFI Ai')).toBeTruthy();
   expect(screen.queryByLabelText('Mini 4 Pro')).toBeNull();
+});
+
+test('models are in alphabetical order, so a long list is easy to scan', async () => {
+  params.mockReturnValue({ make: 'DJI' });
+  await renderWithData(<ModelScreen />);
+  await screen.findByLabelText('Mini 3 Pro');
+  const labels = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel);
+  expect(labels.slice(0, 3)).toEqual(['Air 2S', 'Air 3', 'Air 3S']);
+  expect(labels.indexOf('Mini 3 Pro')).toBe(labels.indexOf('Mini 3') + 1);
+});
+
+test('a drone with unconfirmed numbers says so before it is used', async () => {
+  params.mockReturnValue({ drone: JSON.stringify({ ...mini4Pro, isUnconfirmed: true }) });
+  await renderWithData(<ReviewScreen />);
+  expect(await screen.findByText(text.unconfirmed)).toBeTruthy();
+  await screen.unmount();
+  params.mockReturnValue({ drone: JSON.stringify(mini4Pro) });
+  await renderWithData(<ReviewScreen />);
+  await screen.findByText(text.apply);
+  expect(screen.queryByText(text.unconfirmed)).toBeNull();
 });
 
 test('a homemade drone starts with careful numbers and can be named', async () => {
