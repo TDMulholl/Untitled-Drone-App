@@ -17,9 +17,15 @@ export function Page({ children }: { children: ReactNode }) {
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+interface CardProps {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+export function Card({ children, style, testID }: CardProps) {
   const colors = useColors();
-  return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>{children}</View>;
+  return <View testID={testID} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>{children}</View>;
 }
 
 type TextKind = 'title' | 'heading' | 'body' | 'muted' | 'warning';
@@ -47,14 +53,15 @@ interface ButtonProps {
   onPress: () => void;
   kind?: 'main' | 'plain';
   disabled?: boolean;
+  spokenLabel?: string; // for screen readers, when the label alone is unclear
 }
 
-export function Button({ label, onPress, kind = 'main', disabled = false }: ButtonProps) {
+export function Button({ label, onPress, kind = 'main', disabled = false, spokenLabel = label }: ButtonProps) {
   const colors = useColors();
   const isMain = kind === 'main';
   return (
     <Pressable
-      accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [
         styles.button, { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : 'transparent' },
         (pressed || disabled) && styles.faded,
@@ -97,13 +104,14 @@ interface FieldProps {
   onChangeText: (text: string) => void;
   onSubmit?: () => void;
   isNumber?: boolean;
+  unit?: string;
 }
 
-export function Field({ label, value, onChangeText, onSubmit, isNumber = false }: FieldProps) {
+export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit }: FieldProps) {
   const colors = useColors();
   return (
     <View style={styles.field}>
-      <Words kind="muted">{label}</Words>
+      <Words kind="muted">{unit ? `${label} (${unit})` : label}</Words>
       <TextInput
         accessibilityLabel={label} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
         keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={onSubmit ? 'search' : 'done'}

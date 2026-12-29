@@ -12,7 +12,7 @@ export interface UnitSettings {
   rain: RainUnit;
 }
 
-const METRES_PER_FOOT = 0.3048;
+export const METRES_PER_FOOT = 0.3048;
 const METRES_PER_MILE = 1609.344;
 const MM_PER_INCH = 25.4;
 
@@ -28,8 +28,10 @@ function showNumber(value: number, decimals = 0): string {
   return fraction ? `${grouped}.${fraction}` : grouped;
 }
 
+export const toWindUnit = (speedMs: number, unit: WindUnit) => speedMs * windFactors[unit];
+
 export function formatWind(speedMs: number, unit: WindUnit): string {
-  return `${showNumber(speedMs * windFactors[unit], unit === 'ms' ? 1 : 0)} ${windLabels[unit]}`;
+  return `${showNumber(toWindUnit(speedMs, unit), unit === 'ms' ? 1 : 0)} ${windLabels[unit]}`;
 }
 
 export function formatTemperature(tempC: number, unit: TemperatureUnit): string {
