@@ -1,5 +1,118 @@
+import type { LimitKey, Origin, Purpose, Style } from '../core/limits';
+
 // All visible text lives here, so other languages can be added later.
 export const strings = {
   appName: 'Untitled Drone App',
   windowTo: 'to',
+  loading: 'Loading the forecast',
+  retry: 'Try again',
+  cancel: 'Cancel',
+
+  tabs: { now: 'Now', forecast: 'Forecast', places: 'Places', settings: 'Settings' },
+
+  levels: { green: 'Good', yellow: 'Caution', red: 'Over limit', none: 'No data' },
+  results: { green: 'Good to fly', yellow: 'Fly with care', red: 'Not now', redLater: 'Not good to fly' },
+
+  measures: {
+    wind: 'Wind', gust: 'Gusts', rainChance: 'Rain chance', rainAmount: 'Rain', visibility: 'Visibility',
+    tempLow: 'Temperature', tempHigh: 'Temperature', kp: 'Kp', satellites: 'Satellites',
+  } satisfies Record<LimitKey, string>,
+  cloud: 'Cloud',
+  estimate: 'estimate',
+  dailyValue: 'daily value',
+  atHeight: (height: string) => `at ${height}`,
+  openSky: 'With an open sky. Trees and buildings reduce it.',
+
+  reasonLimit: (name: string, value: string, limit: string) => `${name} ${value}, limit ${limit}`,
+  reasonAtLimit: (name: string, limit: string) => `${name} right at the limit of ${limit}`,
+  reasonMinimum: (name: string, value: string, limit: string) => `${name} ${value}, needs ${limit}`,
+  reasonNoData: (name: string) => `${name}: no data`,
+
+  now: {
+    noPlace: 'Add a place to see when it is good to fly there.',
+    addPlace: 'Add a place',
+    noForecast: 'No forecast yet. Connect to the internet and try again.',
+    expired: 'Forecast too old. Connect to update.',
+    nextGood: (window: string) => `Next good: ${window}`,
+    nextCareful: (window: string) => `No good window this week. Next with care: ${window}`,
+    goodUntil: (time: string) => `Good until ${time}`,
+    noWindow: 'No good window in this forecast.',
+    moreWindows: 'After that',
+    pickHour: 'Pick an hour',
+    currentHour: 'Now',
+    why: 'Why',
+    allGood: 'Every measure is inside your limits.',
+    legalNote: '122 m (400 ft) is the usual legal limit in Canada. Flying higher normally needs special permission.',
+    goldenHour: 'Golden hour',
+    goldenBoth: (morning: string, evening: string) => `${morning} and ${evening}`,
+    noGoldenHour: 'None today',
+    lowSun: 'Low sun. Long shadows can spoil mapping photos.',
+    fog: 'Fog',
+    fogPossible: 'Fog is possible. The air is close to its dew point and there is little wind.',
+    fogLikely: 'Fog is likely. The forecast shows very low visibility.',
+    lens: 'Lens moisture',
+    keptAt: 'The drone has been',
+    keptAtChoices: { outside: 'Outside', indoors: 'Indoors', car: 'In a cooled car' },
+    lensOutside: 'The lens may fog up. Let the drone warm up outside before flying.',
+    lensIndoors: "Don't take a cold drone straight indoors. Water can form on it. Let it warm up in its case first.",
+    lensFine: 'No moisture expected.',
+  },
+
+  age: {
+    justNow: 'Updated just now',
+    minutes: (count: number) => `Updated ${count} min ago`,
+    hours: (count: number) => `Updated ${count} h ago`,
+    days: (count: number) => `Updated ${count} ${count === 1 ? 'day' : 'days'} ago`,
+    old: 'This forecast is more than 6 hours old. Connect to update.',
+    refresh: 'Refresh',
+    refreshing: 'Updating',
+    failed: (sources: string) => `Could not update: ${sources}`,
+    sources: { weather: 'weather', kp: 'Kp', orbits: 'satellites' },
+  },
+
+  forecast: {
+    lowConfidence: 'Low confidence',
+    legend: '! Caution   !! Over limit   Shaded hours are night',
+    night: 'night',
+    showDay: (day: string) => `Show ${day}`,
+    hour: 'Hour',
+    goodToFly: 'Good to fly?',
+    answers: { green: 'Yes', yellow: 'With care', red: 'No' },
+    marks: { green: '', yellow: ' !', red: ' !!', none: '' },
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  },
+
+  returnTrip: {
+    title: 'Return trip',
+    noDrone: 'Pick your drone to check the return trip',
+    noData: 'No data for the return trip',
+    line: (distance: string, direction: string, out: string, back: string) =>
+      `${distance} ${direction}: ${out} out, ${back} back`,
+    slow: 'Slow return',
+    ok: 'OK',
+    no: "Don't fly this way",
+    allWind: "Don't fly: too windy to get back",
+    allBattery: "Don't fly: not enough battery",
+    someWind: (direction: string) => `Don't fly ${direction}: too windy to get back`,
+    someBattery: (distance: string, direction: string) => `Don't fly ${distance} ${direction}: not enough battery`,
+    height: 'Not enough battery to reach this height',
+    showAll: 'Show all directions',
+    hideAll: 'Hide directions',
+    farthest: (distance: string) => `up to ${distance}`,
+    safety: [
+      'This is an estimate.',
+      'Keep the drone in sight at all times.',
+      'It is safer to fly out against the wind, so the wind helps on the way back.',
+    ],
+    directions: ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'],
+    shortDirections: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
+    windFrom: (direction: string) => `Wind from ${direction}`,
+    minutesSeconds: (minutes: number, seconds: number) => (minutes ? `${minutes} min ${seconds} s` : `${seconds} s`),
+  },
+
+  styles: { cautious: 'Cautious', average: 'Average', confident: 'Confident' } satisfies Record<Style, string>,
+  purposes: {
+    general: 'General flying', photo: 'Photo and video', mapping: 'Mapping', inspection: 'Inspection', fpv: 'FPV',
+  } satisfies Record<Purpose, string>,
+  origins: { general: 'General', drone: 'your drone', purpose: 'purpose', edited: 'set by you' } satisfies Record<Origin, string>,
 };

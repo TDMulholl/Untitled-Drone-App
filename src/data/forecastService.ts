@@ -2,7 +2,7 @@ import Storage from 'expo-sqlite/kv-store';
 
 import { assessHour, type Assessment } from '../core/assess';
 import { countSatellites, type OrbitSet } from '../core/satellites';
-import { isDaylight } from '../core/sun';
+import { isDaylightHour } from '../core/sun';
 import type { Forecast } from '../core/types';
 import { findWindows, type FlyingWindow } from '../core/windows';
 import type { SavedData } from './backup';
@@ -151,7 +151,7 @@ export async function getPlaceForecast(
   const assessments = hours.map((hour, index) => assessHour(hour, {
     kp: kpValues[index]?.value ?? null,
     satellites: counts.get(hour.time) ?? null,
-    isDaylight: isDaylight(place.latitude, place.longitude, hour.time),
+    isDaylight: isDaylightHour(place.latitude, place.longitude, hour.time),
   }, saved.settings));
 
   const ageMinutes = Math.max(0, Math.floor((now - (stored?.fetchedAt ?? now)) / MINUTE_MS));

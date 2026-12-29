@@ -1,4 +1,4 @@
-import { isDaylight, sunHeightDeg, sunTimes } from '../../src/core/sun';
+import { isDaylight, isDaylightHour, sunHeightDeg, sunTimes } from '../../src/core/sun';
 
 const minutesApart = (first: string | null, second: string) => Math.abs(Date.parse(first!) - Date.parse(second)) / 60_000;
 
@@ -28,4 +28,11 @@ test('daylight starts with morning twilight', () => {
 
 test('winter noon sun in Ottawa is about 21 degrees high', () => {
   expect(sunHeightDeg(45.421, -75.691, '2026-12-21T17:00:00.000Z')).toBeCloseTo(21.2, 0);
+});
+
+test('an hour counts as daylight only when all of it is', () => {
+  // Evening twilight in Ottawa ends at about 17:04 on this day.
+  expect(isDaylightHour(45.421, -75.691, '2027-01-02T21:00:00.000Z')).toBe(true);
+  expect(isDaylight(45.421, -75.691, '2027-01-02T22:00:00.000Z')).toBe(true);
+  expect(isDaylightHour(45.421, -75.691, '2027-01-02T22:00:00.000Z')).toBe(false);
 });

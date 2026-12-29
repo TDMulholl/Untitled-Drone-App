@@ -1,0 +1,111 @@
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+
+import type { Level } from '../core/types';
+import { strings } from '../strings/en';
+import { levelColors, useColors } from './theme';
+
+export const SPACE = 12;
+const SMALLEST_TOUCH = 48;
+
+export function Page({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const colors = useColors();
+  return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>{children}</View>;
+}
+
+type TextKind = 'title' | 'heading' | 'body' | 'muted' | 'warning';
+
+export function Words({ children, kind = 'body', style }: { children: ReactNode; kind?: TextKind; style?: StyleProp<TextStyle> }) {
+  const colors = useColors();
+  const color = kind === 'muted' ? colors.muted : kind === 'warning' ? colors.warning : colors.text;
+  const isHeading = kind === 'title' || kind === 'heading';
+  return (
+    <Text accessibilityRole={isHeading ? 'header' : undefined} style={[styles[kind], { color }, style]}>
+      {children}
+    </Text>
+  );
+}
+
+interface ButtonProps {
+  label: string;
+  onPress: () => void;
+  kind?: 'main' | 'plain';
+  disabled?: boolean;
+}
+
+export function Button({ label, onPress, kind = 'main', disabled = false }: ButtonProps) {
+  const colors = useColors();
+  const isMain = kind === 'main';
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [
+        styles.button, { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : 'transparent' },
+        (pressed || disabled) && styles.faded,
+      ]}
+    >
+      <Text style={[styles.buttonText, { color: isMain ? colors.onAccent : colors.accent }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+interface ChoicesProps<Value extends string> {
+  options: readonly { value: Value; label: string }[];
+  selected: Value;
+  onSelect: (value: Value) => void;
+}
+
+export function Choices<Value extends string>({ options, selected, onSelect }: ChoicesProps<Value>) {
+  const colors = useColors();
+  return (
+    <View style={styles.choices}>
+      {options.map(({ value, label }) => {
+        const isSelected = value === selected;
+        return (
+          <Pressable
+            key={value} accessibilityRole="radio" accessibilityState={{ checked: isSelected }} accessibilityLabel={label}
+            onPress={() => onSelect(value)}
+            style={[styles.choice, { borderColor: isSelected ? colors.accent : colors.border, backgroundColor: isSelected ? colors.accent : colors.card }]}
+          >
+            <Text style={{ color: isSelected ? colors.onAccent : colors.text }}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function LevelBadge({ level, label = strings.levels[level] }: { level: Level; label?: string }) {
+  const { back, text } = levelColors[level];
+  return <Text style={[styles.badge, { backgroundColor: back, color: text }]}>{label}</Text>;
+}
+
+const styles = StyleSheet.create({
+  page: { padding: SPACE, gap: SPACE, paddingBottom: SPACE * 3 },
+  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: SPACE + 2, gap: SPACE / 2 },
+  title: { fontSize: 22, fontWeight: '700' },
+  heading: { fontSize: 17, fontWeight: '600' },
+  body: { fontSize: 16, lineHeight: 22 },
+  muted: { fontSize: 14, lineHeight: 20 },
+  warning: { fontSize: 15, lineHeight: 21, fontWeight: '500' },
+  button: {
+    minHeight: SMALLEST_TOUCH, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE + 4, paddingVertical: SPACE / 2,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  faded: { opacity: 0.6 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },
+  choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
+  badge: {
+    alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, fontSize: 13, fontWeight: '600',
+  },
+});
