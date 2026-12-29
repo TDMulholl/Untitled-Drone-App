@@ -88,9 +88,9 @@ export function MeasureSheet({ name, assessment, hour, golden, onClose }: Measur
   );
   return (
     <Sheet title={title} onClose={onClose} top={top} topColors={topColors}>
-      {hasHeight && <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />}
-      {name === 'wind' && <WindHeights hour={hour} />}
       {limits.map((key) => <LimitRow key={key} limitKey={key} isInPopup />)}
+      {name === 'wind' && <WindHeights hour={hour} />}
+      {hasHeight && <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />}
       {hasStyle && (
         <Card>
           <Words kind="heading">{strings.settings.style}</Words>

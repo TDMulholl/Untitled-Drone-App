@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -11,7 +12,7 @@ import { DaySelector } from '../../ui/DaySelector';
 import { findHour, groupDays, sameTimeOn } from '../../ui/days';
 import { IconButton } from '../../ui/IconButton';
 import { Button, Page, SPACE, Words } from '../../ui/kit';
-import { shortPlace } from '../../ui/places';
+import { PlaceChanger } from '../../ui/PlaceChanger';
 import { useColors } from '../../ui/theme';
 import { TimeBar } from '../../ui/TimeBar';
 
@@ -47,11 +48,18 @@ export default function ForecastScreen() {
   const { data, loading, refresh } = usePlaceForecast(place);
 
   if (!ready || (place && !data && loading)) return <Page><ActivityIndicator accessibilityLabel={strings.loading} /></Page>;
-  if (!place) return <Page><Words>{strings.now.noPlace}</Words></Page>;
+  if (!place) {
+    return (
+      <Page>
+        <Words>{strings.now.noPlace}</Words>
+        <Button label={strings.now.addPlace} onPress={() => router.push('/add-place')} />
+      </Page>
+    );
+  }
   if (!data || data.freshness === 'expired' || data.assessments.length === 0) {
     return (
       <Page>
-        <Words kind="title">{shortPlace(place.name)}</Words>
+        <PlaceChanger name={place.name} color={colors.text} />
         <Words kind="warning">{data ? strings.now.expired : strings.now.noForecast}</Words>
         <Button label={strings.retry} onPress={refresh} disabled={loading} />
       </Page>
@@ -61,13 +69,13 @@ export default function ForecastScreen() {
     <View style={[styles.page, { backgroundColor: colors.page }]}>
       <View style={styles.heading}>
         <View style={styles.words}>
-          <Words kind="heading">{shortPlace(place.name)}</Words>
+          <PlaceChanger name={place.name} color={colors.accent} />
           <Words kind="muted">{`${loading ? strings.age.refreshing : describeAge(data.ageMinutes)}. ${strings.forecast.legend}`}</Words>
           {data.freshness === 'old' && <Words kind="warning">{strings.age.old}</Words>}
         </View>
         <IconButton icon="refresh" label={strings.age.refresh} color={colors.accent} disabled={loading} onPress={refresh} />
       </View>
-      <Days forecast={data} />
+      <Days key={place.id} forecast={data} />
     </View>
   );
 }
@@ -75,6 +83,6 @@ export default function ForecastScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, gap: SPACE / 2 },
   heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACE, paddingTop: SPACE / 2 },
-  words: { flex: 1 },
+  words: { flex: 1, gap: 2 },
   time: { paddingHorizontal: SPACE },
 });

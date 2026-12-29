@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import PreflightScreen from '../../src/app/(tabs)/index';
 import { limitKeys } from '../../src/core/limits';
 import { defaultData, type SavedData } from '../../src/data/backup';
+import { searchPlaces } from '../../src/data/placeSearch';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
 import { loadData } from '../../src/data/store';
@@ -16,6 +17,7 @@ import { makeForecast, ottawa, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
+jest.mock('../../src/data/placeSearch', () => ({ ...jest.requireActual('../../src/data/placeSearch'), searchPlaces: jest.fn() }));
 jest.mock('../../src/ui/navDrone', () => ({ openNavDrone: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 
@@ -69,9 +71,12 @@ test('without a drone the app offers to pick one', async () => {
   expect(router.push).toHaveBeenCalledWith('/drone/make');
 });
 
-test('the wind tile says where the wind comes from', async () => {
+test('the wind card says its height, and the popup also where the wind comes from', async () => {
   await show({ change: () => ({ winds: steadyWind(5, 270) }) });
-  expect(screen.getByText('at 122 m from the west')).toBeTruthy();
+  expect(screen.getByLabelText('Wind, 18 km/h, Good, at 122 m')).toBeTruthy();
+  expect(screen.queryByText(/west/)).toBeNull();
+  await fireEvent.press(screen.getByLabelText(/^Wind, /));
+  expect(screen.getAllByText(/from the west/).length).toBeGreaterThan(0);
 });
 
 test('the legal note shows only above 122 m', async () => {
@@ -258,7 +263,7 @@ test('the place is a button that lists the saved places', async () => {
   await waitFor(async () => expect((await loadData()).selectedPlaceId).toBe('t'));
   expect(screen.queryByRole('radio')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Change place: Toronto, Ontario' }));
-  await fireEvent.press(screen.getByRole('button', { name: strings.now.addPlace }));
+  await fireEvent.press(screen.getByRole('button', { name: strings.now.mapOrLocation }));
   expect(router.push).toHaveBeenLastCalledWith('/add-place');
 });
 
@@ -358,8 +363,54 @@ test('with every limit off, the app says that nothing is checked', async () => {
 test('cards per row follow the width and the text size', () => {
   expect(columnCount(360, 1)).toBe(3);
   expect(columnCount(360, 1.3)).toBe(2);
-  expect(columnCount(700, 1)).toBe(5);
-  expect(columnCount(1000, 1)).toBe(5);
+  expect(columnCount(1000, 1)).toBe(3);
+});
+
+test('all threshold cards have the same size, with centred text', async () => {
+  await show();
+  const names = ['Wind', 'Gusts', 'Temperature', 'Rain chance', 'Rain', 'Cloud', 'Visibility', 'Kp', 'Satellites'];
+  const sizes = names.map((name) => {
+    const { width, minHeight, flexGrow, alignItems } = StyleSheet.flatten(screen.getByLabelText(new RegExp(`^${name}, `)).props.style);
+    return JSON.stringify({ width, minHeight, flexGrow, alignItems });
+  });
+  expect(new Set(sizes).size).toBe(1);
+  expect(sizes[0]).toContain('"alignItems":"center"');
+});
+
+test('Next good is a button that moves the hours and the time bar', async () => {
+  await show({ change: (index) => (index < 2 ? { gust10Ms: 44 / 3.6 } : {}) });
+  await fireEvent.press(screen.getByRole('button', { name: 'Next good: Sat 14:00 to 17:00' }));
+  expect(barTime()).toBe('Sat 2 Jan, 14:00: Yes');
+  expect(screen.getByText('Good until Sat 17:00')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Next good/ })).toBeNull();
+  // It does not open the summary.
+  expect(screen.queryAllByTestId(/^summary-/)).toHaveLength(0);
+});
+
+test('a popup shows its limits first, then the wind by height, and the flying height after that', async () => {
+  await show();
+  const isInOrder = (ids: string[]) => {
+    const order = JSON.stringify(screen.toJSON());
+    const positions = ids.map((id) => order.indexOf(`"testID":"${id}"`));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((first, second) => first - second));
+  };
+  await fireEvent.press(screen.getByLabelText(/^Wind, /));
+  isInOrder(['sheet-top', 'limit-wind', 'wind-heights', 'height-slider']);
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  await fireEvent.press(screen.getByLabelText(/^Temperature, /));
+  isInOrder(['sheet-top', 'limit-tempLow', 'limit-tempHigh', 'height-slider']);
+});
+
+test('the place popup finds a new place without leaving the page', async () => {
+  (searchPlaces as jest.Mock).mockResolvedValue([{ id: 'h', name: 'Halifax, Nova Scotia, Canada', latitude: 44.6, longitude: -63.6 }]);
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Change place: Ottawa, Ontario' }));
+  await fireEvent.changeText(screen.getByLabelText(strings.addPlace.search), 'Hal');
+  await fireEvent.press(await screen.findByText('Halifax, Nova Scotia, Canada'));
+  await waitFor(async () => expect((await loadData()).selectedPlaceId).toBe('h'));
+  expect(screen.queryByLabelText(strings.addPlace.search)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Change place: Halifax, Nova Scotia' })).toBeTruthy();
 });
 
 test('Now brings back the current hour, after a pick or a swipe', async () => {

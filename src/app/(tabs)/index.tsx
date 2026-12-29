@@ -19,8 +19,7 @@ import { HourPicker } from '../../ui/HourPicker';
 import { Button, Words } from '../../ui/kit';
 import { MeasureSheet, type SheetName } from '../../ui/MeasureSheet';
 import { MeasureTiles, PAGE_SPACE, useIsTall } from '../../ui/MeasureTiles';
-import { PlaceButton } from '../../ui/PlaceButton';
-import { PlaceSheet } from '../../ui/PlaceSheet';
+import { PlaceChanger } from '../../ui/PlaceChanger';
 import { shortPlace } from '../../ui/places';
 import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
 import { SummarySheet } from '../../ui/SummarySheet';
@@ -41,7 +40,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const { settings } = useSavedData().saved;
   // The time is kept rather than its position, because the list moves on every hour.
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'place' | 'height' | null>(null);
+  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'height' | null>(null);
   const days = useMemo(() => groupDays(forecast), [forecast]);
   const { assessments, weather, windows, availableWindows } = forecast;
   const { timezone } = weather;
@@ -69,7 +68,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
     <>
       <SummaryCard
         placeName={place.name} forecast={forecast} assessment={assessment} isNow={isNow} loading={loading} onRefresh={onRefresh}
-        onOpen={() => setOpenSheet('summary')} onChangePlace={() => setOpenSheet('place')}
+        onOpen={() => setOpenSheet('summary')} onGoTo={setSelectedTime}
       />
       {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning" style={styles.note}>{strings.now.legalShort}</Words>}
       {isLowSun && <Words kind="warning" style={styles.note}>{strings.now.lowSun}</Words>}
@@ -77,14 +76,13 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
       <TimeBar hasDayNames={isTall} days={days} hourIndex={index} onSelect={select} />
       <MeasureTiles assessment={assessment} hour={hour} isDailyKp={forecast.kpDaily[index]} golden={golden} onOpen={setOpenSheet} />
       {openSheet === 'height' && <HeightSheet onClose={close} />}
-      {openSheet === 'place' && <PlaceSheet onClose={close} />}
       {openSheet === 'summary' && (
         <SummarySheet
           title={resultTitle(assessment, isNow)} moment={`${shortPlace(place.name)}, ${describeMoment(days, index, false)}`} assessment={assessment}
           warnings={warnings} windows={windows} availableWindows={availableWindows} timezone={timezone} onOpen={setOpenSheet} onClose={close}
         />
       )}
-      {openSheet !== null && openSheet !== 'summary' && openSheet !== 'place' && openSheet !== 'height' && (
+      {openSheet !== null && openSheet !== 'summary' && openSheet !== 'height' && (
         <MeasureSheet name={openSheet} assessment={assessment} hour={hour} golden={golden} onClose={close} />
       )}
     </>
@@ -97,7 +95,6 @@ export default function PreflightScreen() {
   const place = saved.places.find(({ id }) => id === saved.selectedPlaceId) ?? null;
   const { data, loading, refresh } = usePlaceForecast(place);
   const isTall = useIsTall();
-  const [isChangingPlace, setIsChangingPlace] = useState(false);
   const isUsable = data !== null && data.freshness !== 'expired' && data.assessments.length > 0;
 
   return (
@@ -113,8 +110,7 @@ export default function PreflightScreen() {
         )}
         {place && !isUsable && (
           <>
-            <PlaceButton name={place.name} color={colors.text} onPress={() => setIsChangingPlace(true)} />
-            {isChangingPlace && <PlaceSheet onClose={() => setIsChangingPlace(false)} />}
+            <PlaceChanger name={place.name} color={colors.text} />
             {data && <Words kind="muted">{describeAge(data.ageMinutes)}</Words>}
             {loading && <ActivityIndicator accessibilityLabel={strings.loading} />}
             {!loading && !data && <Words>{strings.now.noForecast}</Words>}
