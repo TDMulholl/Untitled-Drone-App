@@ -1,11 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Assessment } from '../core/assess';
-import { localTime } from '../core/localTime';
 import type { UnitSettings } from '../core/units';
-import { formatWindow, type FlyingWindow } from '../core/windows';
+import type { FlyingWindow } from '../core/windows';
 import { strings } from '../strings/en';
-import { describeReason } from './describe';
+import { describeNext, describeReason } from './describe';
 import { SPACE } from './kit';
 import { levelColors } from './theme';
 
@@ -16,19 +15,6 @@ interface StatusBannerProps {
   timezone: string;
   distanceM: number;
   units: UnitSettings;
-}
-
-// Says what comes next, from the chosen hour onwards.
-function describeNext(assessment: Assessment, windows: FlyingWindow[], timezone: string): string {
-  const coming = windows.filter((window) => window.end > assessment.time);
-  const next = coming[0];
-  if (!next) return strings.now.noWindow;
-  if (next.level === 'yellow') return strings.now.nextCareful(formatWindow(next, timezone));
-  if (next.start <= assessment.time) {
-    const end = localTime(next.end, timezone);
-    return strings.now.goodUntil(`${end.weekday} ${end.clock}`);
-  }
-  return strings.now.nextGood(formatWindow(next, timezone));
 }
 
 export function StatusBanner(props: StatusBannerProps) {
@@ -43,7 +29,7 @@ export function StatusBanner(props: StatusBannerProps) {
       <Text style={line}>
         {firstReason ? describeReason(firstReason, assessment.returnTrip, distanceM, units) : strings.now.allGood}
       </Text>
-      <Text style={line}>{describeNext(assessment, windows, timezone)}</Text>
+      <Text style={line}>{describeNext(assessment.time, windows, timezone)}</Text>
     </View>
   );
 }

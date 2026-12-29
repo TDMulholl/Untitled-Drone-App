@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SavedDataProvider } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import { useTheme } from '../ui/theme';
+import { WidgetUpdater } from '../widget/WidgetUpdater';
 
 function Screens() {
   const { colors, isDark } = useTheme();
@@ -24,6 +25,7 @@ function Screens() {
 export default function RootLayout() {
   return (
     <SavedDataProvider>
+      <WidgetUpdater />
       <Screens />
     </SavedDataProvider>
   );

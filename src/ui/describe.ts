@@ -1,9 +1,11 @@
 import { isLowerWorse, type LimitKey } from '../core/limits';
 import type { Reason } from '../core/assess';
+import { localTime } from '../core/localTime';
 import type { ReturnTrip } from '../core/returnTrip';
 import {
   formatDistance, formatHeight, formatRain, formatTemperature, formatWind, type UnitSettings,
 } from '../core/units';
+import { formatWindow, type FlyingWindow } from '../core/windows';
 import { strings } from '../strings/en';
 
 const plainNumber = (value: number) => String(Math.round(value * 10) / 10);
@@ -70,3 +72,16 @@ export function describeReason(reason: Reason, trip: ReturnTrip | null, distance
 }
 
 export const formatHeightText = (heightM: number, units: UnitSettings) => formatHeight(heightM, units.height);
+
+// Says what comes next, from the chosen hour onwards.
+export function describeNext(time: string, windows: FlyingWindow[], timezone: string): string {
+  const coming = windows.filter((window) => window.end > time);
+  const next = coming[0];
+  if (!next) return strings.now.noWindow;
+  if (next.level === 'yellow') return strings.now.nextCareful(formatWindow(next, timezone));
+  if (next.start <= time) {
+    const end = localTime(next.end, timezone);
+    return strings.now.goodUntil(`${end.weekday} ${end.clock}`);
+  }
+  return strings.now.nextGood(formatWindow(next, timezone));
+}

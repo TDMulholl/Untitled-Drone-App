@@ -58,6 +58,16 @@ export const strings = {
     lensFine: 'No moisture expected.',
   },
 
+  widget: {
+    openToUpdate: 'Open to update',
+    choosePlace: 'Choose a place in Settings',
+    updated: (time: string) => `Updated ${time}`,
+    title: 'Home screen widget',
+    help: 'Hold an empty spot on the home screen and choose Widgets to add it. It shows one place:',
+    noPlaces: 'Add a place first.',
+    none: 'None',
+  },
+
   age: {
     justNow: 'Updated just now',
     minutes: (count: number) => `Updated ${count} min ago`,

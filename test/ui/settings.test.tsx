@@ -159,3 +159,9 @@ test('export shares a readable file', async () => {
   const [uri] = (shareAsync as jest.Mock).mock.calls[0];
   expect(readImport(mockFiles[uri])).toMatchObject({ ok: true, data: { settings: { drone: mini4Pro } } });
 });
+
+test('one saved place can be shown on the widget', async () => {
+  await renderWithData(<SettingsScreen />);
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Ottawa, Ontario, Canada' }));
+  await waitFor(async () => expect((await loadData()).widgetPlaceId).toBe('45.421,-75.691'));
+});

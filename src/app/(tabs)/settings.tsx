@@ -79,6 +79,24 @@ function UnitChoice<Name extends keyof UnitSettings>({ name }: { name: Name }) {
   );
 }
 
+function WidgetCard() {
+  const { saved, update } = useSavedData();
+  // An empty value stands for no place.
+  const options = [...saved.places.map(({ id, name }) => ({ value: id, label: name })), { value: '', label: strings.widget.none }];
+  return (
+    <Card>
+      <Words kind="heading">{strings.widget.title}</Words>
+      <Words kind="muted">{strings.widget.help}</Words>
+      {saved.places.length === 0 ? <Words>{strings.widget.noPlaces}</Words> : (
+        <Choices
+          options={options} selected={saved.widgetPlaceId ?? ''}
+          onSelect={(placeId) => update((current) => ({ ...current, widgetPlaceId: placeId || null }))}
+        />
+      )}
+    </Card>
+  );
+}
+
 export default function SettingsScreen() {
   const { saved, update } = useSavedData();
   const { settings, units } = saved;
@@ -118,6 +136,7 @@ export default function SettingsScreen() {
           selected={settings.daylightOnly ? 'day' : 'any'} onSelect={(value) => change({ daylightOnly: value === 'day' })}
         />
       </Card>
+      <WidgetCard />
       <Words kind="title">{text.limits}</Words>
       <Words kind="muted">{text.limitsHelp}</Words>
       {limitKeys.map((key) => (

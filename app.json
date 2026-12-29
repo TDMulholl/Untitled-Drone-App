@@ -34,7 +34,30 @@
           "isAndroidBackgroundLocationEnabled": false
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "./plugins/withWidgetRedraw",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "StatusWidget",
+              "displayName": "Drone weather",
+              "description": "Good to fly now, and the next good window",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widget/StatusWidget.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ]
   }
 }

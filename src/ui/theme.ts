@@ -1,7 +1,8 @@
 import { useColorScheme } from 'react-native';
 
-import type { Level } from '../core/types';
 import { useSavedData } from '../data/SavedDataProvider';
+
+export { levelColors } from './levelColors';
 
 export interface Colors {
   page: string;
@@ -21,14 +22,6 @@ const light: Colors = {
 const dark: Colors = {
   page: '#0F1419', card: '#1B232B', text: '#EEF2F5', muted: '#A9B4BF', border: '#33404C',
   accent: '#7CB8F2', onAccent: '#0F1419', warning: '#FFC46B',
-};
-
-// Background and text for each status. The same in both themes, so a colour always means the same thing.
-export const levelColors: Record<Level, { back: string; text: string }> = {
-  green: { back: '#1B7F3B', text: '#FFFFFF' },
-  yellow: { back: '#FFD54A', text: '#1F1A00' },
-  red: { back: '#B3261E', text: '#FFFFFF' },
-  none: { back: '#5B6570', text: '#FFFFFF' },
 };
 
 export function useTheme(): { colors: Colors; isDark: boolean } {
