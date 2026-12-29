@@ -16,6 +16,7 @@ import { LimitRow } from './LimitRow';
 import { Sheet } from './Sheet';
 import { useColors, useLevelColors } from './theme';
 import { UnitChoice } from './UnitChoice';
+import { WindHeights } from './WindHeights';
 
 export type SheetName = Exclude<LimitKey, 'tempLow' | 'tempHigh'> | 'temperature' | 'cloud' | 'goldenHour';
 
@@ -87,6 +88,8 @@ export function MeasureSheet({ name, assessment, hour, golden, onClose }: Measur
   );
   return (
     <Sheet title={title} onClose={onClose} top={top} topColors={topColors}>
+      {hasHeight && <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />}
+      {name === 'wind' && <WindHeights hour={hour} />}
       {limits.map((key) => <LimitRow key={key} limitKey={key} isInPopup />)}
       {hasStyle && (
         <Card>
@@ -95,7 +98,6 @@ export function MeasureSheet({ name, assessment, hour, golden, onClose }: Measur
           <Choices options={styleOptions} selected={settings.style} onSelect={(style) => change({ style })} />
         </Card>
       )}
-      {hasHeight && <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />}
       {unitNames.length > 0 && <Card>{unitNames.map((unit) => <UnitChoice key={unit} name={unit} />)}</Card>}
     </Sheet>
   );

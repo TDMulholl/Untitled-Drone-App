@@ -5,9 +5,8 @@ import {
 
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
-import type { Day, DayHour } from './days';
-import { IconButton } from './IconButton';
-import { Words } from './kit';
+import { sameTimeOn, type Day, type DayHour } from './days';
+import { DaySelector } from './DaySelector';
 import { useColors, useLevelColors } from './theme';
 
 interface HourPickerProps {
@@ -38,8 +37,6 @@ export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
 
   const hours = useMemo(() => days.flatMap((day, dayIndex) => day.hours.map((hour): HourItem => ({ ...hour, dayIndex, title: day.title }))), [days]);
   const { dayIndex } = hours[Math.min(view.hourIndex, hours.length - 1)];
-  const day = days[dayIndex];
-  const lastDay = days.length - 1;
 
   const scrollTo = (hourIndex: number) => {
     isScrolledByHand.current = false;
@@ -58,33 +55,19 @@ export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
     if (hours[hourIndex].dayIndex !== dayIndex) setView({ selectedIndex, hourIndex });
   };
 
-  // Keeps the same time of day, so days are easy to compare.
-  const goToDay = (target: number) => {
-    const { clock } = hours[selectedIndex];
-    const start = hours.findIndex((hour) => hour.dayIndex === target);
-    const sameTime = days[target].hours.findIndex((hour) => hour.clock === clock);
-    const hourIndex = start + Math.max(0, sameTime);
+  const goTo = (hourIndex: number) => {
     onSelect(hourIndex);
-    // The chosen hour can be on that day already, after a swipe away from it.
+    // The hour can be the chosen one already, after a swipe away from it.
     setView({ selectedIndex: hourIndex, hourIndex });
     scrollTo(hourIndex);
   };
-  const arrow = (icon: 'page-first' | 'chevron-left' | 'chevron-right' | 'page-last', label: string, target: number, isOff: boolean) => (
-    <IconButton icon={icon} label={label} color={colors.accent} disabled={isOff} onPress={() => goToDay(target)} />
-  );
 
   return (
     <View>
-      <View style={styles.days}>
-        {arrow('page-first', text.days.first, 0, dayIndex === 0)}
-        {arrow('chevron-left', text.days.previous, dayIndex - 1, dayIndex === 0)}
-        <View style={styles.title} accessibilityLiveRegion="polite">
-          <Words kind="heading" style={styles.dayName}>{dayIndex === 0 ? text.today(day.title) : day.title}</Words>
-          {day.isLowConfidence && <Words kind="muted" style={styles.note}>{strings.forecast.lowConfidence}</Words>}
-        </View>
-        {arrow('chevron-right', text.days.next, dayIndex + 1, dayIndex === lastDay)}
-        {arrow('page-last', text.days.last, lastDay, dayIndex === lastDay)}
-      </View>
+      <DaySelector
+        days={days} dayIndex={dayIndex} note={days[dayIndex].isLowConfidence ? strings.forecast.lowConfidence : undefined}
+        isAtNow={selectedIndex === 0 && dayIndex === 0} onDay={(target) => goTo(sameTimeOn(days, selectedIndex, target))} onNow={() => goTo(0)}
+      />
       <FlatList
         ref={list} testID="hour-buttons" horizontal data={hours} extraData={`${selectedIndex} ${colors.page} ${showMarks}`}
         keyExtractor={({ assessment }) => assessment.time} showsHorizontalScrollIndicator={false}
@@ -115,10 +98,6 @@ export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
 }
 
 const styles = StyleSheet.create({
-  days: { flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1, alignItems: 'center' },
-  dayName: { fontSize: 16, textAlign: 'center' },
-  note: { fontSize: 12, lineHeight: 14 },
   hour: { width: HOUR_WIDTH - 6, marginRight: 6, minHeight: 44, borderRadius: 10, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   clock: { fontSize: 14, fontWeight: '700' },
   mark: { fontSize: 12, lineHeight: 14, fontWeight: '800' },

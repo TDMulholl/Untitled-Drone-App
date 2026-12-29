@@ -33,16 +33,27 @@ export function groupDays({ assessments, weather }: Pick<PlaceForecast, 'assessm
   return days;
 }
 
-// Names one hour, counted from the start of the forecast.
-export function describeMoment(days: Day[], hourIndex: number, hasAnswer = true): string {
+// Finds the day of one hour, counted from the start of the forecast.
+export function findHour(days: Day[], hourIndex: number): { dayIndex: number; hour: DayHour } {
   let left = hourIndex;
-  for (const { title, hours } of days) {
-    if (left < hours.length) {
-      const { clock, assessment } = hours[left];
-      const moment = strings.forecast.moment(title, clock);
-      return hasAnswer ? strings.forecast.momentWithAnswer(moment, strings.forecast.answers[assessment.level]) : moment;
-    }
+  for (const [dayIndex, { hours }] of days.entries()) {
+    if (left < hours.length) return { dayIndex, hour: hours[left] };
     left -= hours.length;
   }
-  return '';
+  const lastHours = days[days.length - 1].hours;
+  return { dayIndex: days.length - 1, hour: lastHours[lastHours.length - 1] };
+}
+
+// The same time of day on another day, so days are easy to compare. Without that time, the first hour of the day.
+export function sameTimeOn(days: Day[], hourIndex: number, targetDay: number): number {
+  const { clock } = findHour(days, hourIndex).hour;
+  const start = days.slice(0, targetDay).reduce((count, { hours }) => count + hours.length, 0);
+  return start + Math.max(0, days[targetDay].hours.findIndex((hour) => hour.clock === clock));
+}
+
+// Names one hour, counted from the start of the forecast.
+export function describeMoment(days: Day[], hourIndex: number, hasAnswer = true): string {
+  const { dayIndex, hour: { clock, assessment } } = findHour(days, hourIndex);
+  const moment = strings.forecast.moment(days[dayIndex].title, clock);
+  return hasAnswer ? strings.forecast.momentWithAnswer(moment, strings.forecast.answers[assessment.level]) : moment;
 }

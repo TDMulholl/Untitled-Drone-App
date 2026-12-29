@@ -2,6 +2,7 @@ import type { HourWeather, WindAtHeight } from './types';
 
 const LOWEST_FORECAST_HEIGHT_M = 10;
 const LIGHT_WIND_MS = 3 / 3.6;
+const COMPARED_HEIGHTS_M = [10, 30, 60, 100, 200, 500, 1000];
 const COOLING_PER_METRE = 6.5 / 1000;
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -29,6 +30,11 @@ export function windAt(winds: WindAtHeight[], heightM: number): WindAtHeight | n
   const upperIndex = winds.findIndex((wind) => wind.heightM >= heightM);
   if (upperIndex < 1) return null;
   return mixWinds(winds[upperIndex - 1], winds[upperIndex], heightM);
+}
+
+// Heights to compare with the flying height, which comes last. One that is almost the same is left out.
+export function heightsUpTo(heightM: number): number[] {
+  return [...COMPARED_HEIGHTS_M.filter((lower) => lower <= heightM * 0.8), heightM];
 }
 
 // An estimate: forecasts give gusts at 10 m only.

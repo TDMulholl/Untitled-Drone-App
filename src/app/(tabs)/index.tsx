@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fogRisk } from '../../core/fog';
@@ -14,10 +14,11 @@ import { describeAge } from '../../ui/age';
 import { describeMoment, groupDays } from '../../ui/days';
 import { DroneRow } from '../../ui/DroneRow';
 import { goldenHours } from '../../ui/goldenHour';
+import { HeightSheet } from '../../ui/HeightSheet';
 import { HourPicker } from '../../ui/HourPicker';
 import { Button, Words } from '../../ui/kit';
 import { MeasureSheet, type SheetName } from '../../ui/MeasureSheet';
-import { MeasureTiles, PAGE_SPACE } from '../../ui/MeasureTiles';
+import { MeasureTiles, PAGE_SPACE, useIsTall } from '../../ui/MeasureTiles';
 import { PlaceButton } from '../../ui/PlaceButton';
 import { PlaceSheet } from '../../ui/PlaceSheet';
 import { shortPlace } from '../../ui/places';
@@ -28,7 +29,6 @@ import { TimeBar } from '../../ui/TimeBar';
 
 const LEGAL_HEIGHT_M = 122;
 const LOW_SUN_DEG = 30;
-const TALL_SCREEN = 760;
 
 interface PreflightProps {
   place: Place;
@@ -41,7 +41,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const { settings } = useSavedData().saved;
   // The time is kept rather than its position, because the list moves on every hour.
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'place' | null>(null);
+  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'place' | 'height' | null>(null);
   const days = useMemo(() => groupDays(forecast), [forecast]);
   const { assessments, weather, windows, availableWindows } = forecast;
   const { timezone } = weather;
@@ -63,7 +63,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const close = () => setOpenSheet(null);
   const select = (selected: number) => setSelectedTime(selected === 0 ? null : assessments[selected].time);
   // Without the day names, the page still fits a short screen.
-  const isTall = useWindowDimensions().height >= TALL_SCREEN;
+  const isTall = useIsTall();
 
   return (
     <>
@@ -74,8 +74,9 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
       {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning" style={styles.note}>{strings.now.legalShort}</Words>}
       {isLowSun && <Words kind="warning" style={styles.note}>{strings.now.lowSun}</Words>}
       <HourPicker days={days} selectedIndex={index} onSelect={select} />
-      <TimeBar isBare hasDayNames={isTall} days={days} hourIndex={index} onSelect={select} />
+      <TimeBar hasDayNames={isTall} days={days} hourIndex={index} onSelect={select} />
       <MeasureTiles assessment={assessment} hour={hour} isDailyKp={forecast.kpDaily[index]} golden={golden} onOpen={setOpenSheet} />
+      {openSheet === 'height' && <HeightSheet onClose={close} />}
       {openSheet === 'place' && <PlaceSheet onClose={close} />}
       {openSheet === 'summary' && (
         <SummarySheet
@@ -83,7 +84,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
           warnings={warnings} windows={windows} availableWindows={availableWindows} timezone={timezone} onOpen={setOpenSheet} onClose={close}
         />
       )}
-      {openSheet !== null && openSheet !== 'summary' && openSheet !== 'place' && (
+      {openSheet !== null && openSheet !== 'summary' && openSheet !== 'place' && openSheet !== 'height' && (
         <MeasureSheet name={openSheet} assessment={assessment} hour={hour} golden={golden} onClose={close} />
       )}
     </>
@@ -95,12 +96,13 @@ export default function PreflightScreen() {
   const { saved, ready } = useSavedData();
   const place = saved.places.find(({ id }) => id === saved.selectedPlaceId) ?? null;
   const { data, loading, refresh } = usePlaceForecast(place);
+  const isTall = useIsTall();
   const [isChangingPlace, setIsChangingPlace] = useState(false);
   const isUsable = data !== null && data.freshness !== 'expired' && data.assessments.length > 0;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.page }]}>
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView contentContainerStyle={[styles.page, !isTall && styles.shortPage]}>
         {!ready && <ActivityIndicator accessibilityLabel={strings.loading} />}
         {ready && <DroneRow />}
         {ready && !place && (
@@ -129,5 +131,6 @@ export default function PreflightScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1, padding: PAGE_SPACE, gap: PAGE_SPACE - 2 },
+  shortPage: { gap: PAGE_SPACE / 2, paddingVertical: PAGE_SPACE / 2 },
   note: { fontSize: 13, lineHeight: 17 },
 });
