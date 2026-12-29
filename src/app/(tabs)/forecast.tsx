@@ -5,10 +5,11 @@ import type { PlaceForecast } from '../../data/forecastService';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { usePlaceForecast } from '../../data/usePlaceForecast';
 import { strings } from '../../strings/en';
-import { describeAge } from '../../ui/DataAge';
+import { describeAge } from '../../ui/age';
 import { DayTable, type DayTableHandle } from '../../ui/DayTable';
 import { groupDays } from '../../ui/days';
 import { Button, Page, SPACE, Words } from '../../ui/kit';
+import { shortPlace } from '../../ui/places';
 import { useColors } from '../../ui/theme';
 import { TimeBar } from '../../ui/TimeBar';
 
@@ -23,7 +24,6 @@ function Days({ forecast }: { forecast: PlaceForecast }) {
   }, []);
   return (
     <>
-      <Words kind="muted" style={styles.legend}>{strings.forecast.legend}</Words>
       <DayTable ref={table} days={days} units={saved.units} onTopHour={setHourIndex} />
       <TimeBar days={days} hourIndex={Math.min(hourIndex, forecast.assessments.length - 1)} onSelect={select} />
     </>
@@ -41,7 +41,7 @@ export default function ForecastScreen() {
   if (!data || data.freshness === 'expired' || data.assessments.length === 0) {
     return (
       <Page>
-        <Words kind="title">{place.name}</Words>
+        <Words kind="title">{shortPlace(place.name)}</Words>
         <Words kind="warning">{data ? strings.now.expired : strings.now.noForecast}</Words>
         <Button label={strings.retry} onPress={refresh} disabled={loading} />
       </Page>
@@ -50,8 +50,8 @@ export default function ForecastScreen() {
   return (
     <View style={[styles.page, { backgroundColor: colors.page }]}>
       <View style={styles.heading}>
-        <Words kind="title">{place.name}</Words>
-        <Words kind="muted">{describeAge(data.ageMinutes)}</Words>
+        <Words kind="heading">{shortPlace(place.name)}</Words>
+        <Words kind="muted">{`${describeAge(data.ageMinutes)}. ${strings.forecast.legend}`}</Words>
         {data.freshness === 'old' && <Words kind="warning">{strings.age.old}</Words>}
       </View>
       <Days forecast={data} />
@@ -61,6 +61,5 @@ export default function ForecastScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, gap: SPACE / 2 },
-  heading: { paddingHorizontal: SPACE, paddingTop: SPACE },
-  legend: { paddingHorizontal: SPACE },
+  heading: { paddingHorizontal: SPACE, paddingTop: SPACE / 2 },
 });

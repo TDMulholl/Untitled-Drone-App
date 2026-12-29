@@ -2,7 +2,7 @@ import { useColorScheme } from 'react-native';
 
 import { useSavedData } from '../data/SavedDataProvider';
 
-export { levelColors } from './levelColors';
+import { getLevelColors } from './levelColors';
 
 export interface Colors {
   page: string;
@@ -29,11 +29,18 @@ const dark: Colors = {
   accent: '#7CB8F2', onAccent: '#0F1419', warning: '#FFC46B',
 };
 
+const lightGreys = { accent: '#3D4A57', timeColumn: '#D3D9DF' };
+const darkGreys = { accent: '#C3CED8', timeColumn: '#3A4753' };
+
 export function useTheme(): { colors: Colors; isDark: boolean } {
   const phoneTheme = useColorScheme();
   const { saved } = useSavedData();
   const isDark = saved.theme === 'system' ? phoneTheme === 'dark' : saved.theme === 'dark';
-  return { colors: isDark ? dark : light, isDark };
+  const colors = isDark ? dark : light;
+  // Blue means good in Colourblind mode, so buttons and headings turn grey there.
+  const greys = isDark ? darkGreys : lightGreys;
+  return { colors: saved.accessibility.colourblind ? { ...colors, ...greys } : colors, isDark };
 }
 
 export const useColors = () => useTheme().colors;
+export const useLevelColors = () => getLevelColors(useSavedData().saved.accessibility.colourblind);

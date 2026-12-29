@@ -3,26 +3,40 @@ import {
   Animated, FlatList, StyleSheet, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 
+import type { MeasureLevel } from '../core/assess';
 import type { LimitKey } from '../core/limits';
-import type { Level } from '../core/types';
 import type { UnitSettings } from '../core/units';
+import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import type { Day, DayHour } from './days';
-import { formatMeasure } from './describe';
+import { formatBare, formatMeasure, unitName } from './describe';
 import { Words } from './kit';
-import { levelColors, useColors } from './theme';
+import { hasColor } from './levelColors';
+import { useColors, useLevelColors } from './theme';
 
-const TIME_WIDTH = 68;
-const COLUMN_WIDTH = 84;
-const ROW_HEIGHT = 40;
-const TITLE_HEIGHT = 44;
+const TIME_WIDTH = 47;
+const MARK_WIDTH = 10;
+const ROW_HEIGHT = 38;
+const TITLE_HEIGHT = 40;
 
 const text = strings.forecast;
-const headings = [
-  strings.measures.wind, strings.measures.gust, text.temperature, strings.measures.rainChance,
-  strings.measures.rainAmount, strings.cloud, strings.measures.visibility, strings.measures.satellites, strings.measures.kp,
-  text.goodToFly,
+
+type ColumnName = keyof typeof text.columns;
+
+// The heading holds the unit, so the values can be short. All columns fit a 400 point wide phone.
+const columns: { name: ColumnName; width: number; spoken: string; unit: (units: UnitSettings) => string }[] = [
+  { name: 'wind', width: 36, spoken: strings.measures.wind, unit: (units) => unitName('wind', units) },
+  { name: 'gust', width: 38, spoken: strings.measures.gust, unit: (units) => unitName('gust', units) },
+  { name: 'temperature', width: 36, spoken: strings.measures.tempLow, unit: (units) => unitName('tempLow', units) },
+  { name: 'rainChance', width: 34, spoken: strings.measures.rainChance, unit: () => '%' },
+  { name: 'rainAmount', width: 37, spoken: strings.measures.rainAmount, unit: (units) => unitName('rainAmount', units) },
+  { name: 'cloud', width: 38, spoken: strings.cloud, unit: () => '%' },
+  { name: 'visibility', width: 37, spoken: strings.measures.visibility, unit: (units) => unitName('visibility', units) },
+  { name: 'satellites', width: 33, spoken: strings.measures.satellites, unit: () => '' },
+  { name: 'kp', width: 26, spoken: strings.measures.kp, unit: () => '' },
+  { name: 'answer', width: 38, spoken: text.goodToFly, unit: () => '' },
 ];
+const COLUMNS_WIDTH = columns.reduce((total, { width }) => total + width, 0);
 
 type Row = { kind: 'title'; key: string; day: Day } | { kind: 'hour'; key: string; hour: DayHour };
 
@@ -31,24 +45,26 @@ export interface DayTableHandle {
 }
 
 interface Cell {
-  key: string;
   value: string;
-  level: Level | null; // null for values that are only shown
+  spoken: string; // with the unit
+  level?: MeasureLevel; // left out for values that are only shown
 }
 
-function makeCells({ assessment, weather }: DayHour, units: UnitSettings): Cell[] {
+function makeCells({ assessment, weather }: DayHour, units: UnitSettings): Record<ColumnName, Cell> {
   const cell = (key: LimitKey): Cell => {
     const { value, level } = assessment.measures[key];
-    return { key, value: value === null ? strings.levels.none : formatMeasure(key, value, units) + text.marks[level], level };
+    if (value === null) return { value: '?', spoken: strings.levels.none, level };
+    return { value: formatBare(key, value, units), spoken: formatMeasure(key, value, units), level };
   };
-  const temperature = [cell('tempLow'), cell('tempHigh')].find(({ level }) => level !== 'green') ?? cell('tempLow');
-  const cloud = weather.cloudPct === null ? strings.levels.none : `${Math.round(weather.cloudPct)}%`;
-  return [
-    cell('wind'), cell('gust'), temperature, cell('rainChance'), cell('rainAmount'),
-    { key: 'cloud', value: cloud, level: weather.cloudPct === null ? 'none' : null },
-    cell('visibility'), cell('satellites'), cell('kp'),
-    { key: 'answer', value: text.answers[assessment.level], level: assessment.level },
-  ];
+  const hasProblem = ({ level }: Cell) => level !== 'green' && level !== 'off';
+  const cloud = weather.cloudPct === null ? null : String(Math.round(weather.cloudPct));
+  return {
+    wind: cell('wind'), gust: cell('gust'), temperature: [cell('tempLow'), cell('tempHigh')].find(hasProblem) ?? cell('tempLow'),
+    rainChance: cell('rainChance'), rainAmount: cell('rainAmount'),
+    cloud: cloud === null ? { value: '?', spoken: strings.levels.none, level: 'none' } : { value: cloud, spoken: `${cloud}%` },
+    visibility: cell('visibility'), satellites: cell('satellites'), kp: cell('kp'),
+    answer: { value: text.shortAnswers[assessment.level], spoken: text.answers[assessment.level], level: assessment.level },
+  };
 }
 
 // Moves a cell along with sideways scrolling, so it stays at the left edge.
@@ -69,13 +85,24 @@ interface RowProps {
   sideways: Animated.Value;
 }
 
-const HourRow = memo(function HourRow({ hour, units, height, timeWidth, sideways }: RowProps & { hour: DayHour; units: UnitSettings }) {
+interface HourRowProps extends RowProps {
+  hour: DayHour;
+  units: UnitSettings;
+  showMarks: boolean;
+}
+
+const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidth, sideways }: HourRowProps) {
   const colors = useColors();
+  const levelColors = useLevelColors();
   const cells = makeCells(hour, units);
   const isNight = !hour.assessment.isDaylight;
   const label = [
     isNight ? `${hour.clock}, ${text.night}` : hour.clock,
-    ...cells.map(({ value }, index) => `${headings[index]} ${value}`),
+    ...columns.map(({ name, spoken }) => {
+      const { level } = cells[name];
+      const problem = name !== 'answer' && (level === 'yellow' || level === 'red') ? `, ${strings.levels[level]}` : '';
+      return `${spoken} ${cells[name].spoken}${problem}`;
+    }),
   ].join(', ');
   return (
     <View
@@ -83,12 +110,14 @@ const HourRow = memo(function HourRow({ hour, units, height, timeWidth, sideways
       style={[styles.row, { height, borderColor: colors.line, backgroundColor: isNight ? colors.night : colors.card }]}
     >
       <TimeCell label={hour.clock} width={timeWidth} sideways={sideways} />
-      {cells.map(({ key, value, level }) => {
+      {columns.map(({ name, width }) => {
+        const { value, level } = cells[name];
         // Good values stay plain, so problems stand out.
-        const isMarked = level !== null && (level !== 'green' || key === 'answer');
+        const isColored = hasColor(level) && (level !== 'green' || name === 'answer');
+        const mark = showMarks && level && name !== 'answer' ? text.marks[level] : '';
         return (
-          <View key={key} style={[styles.cellBox, isMarked && { backgroundColor: levelColors[level].back }]}>
-            <Text numberOfLines={1} style={[styles.cell, { color: isMarked ? levelColors[level].text : colors.text }]}>{value}</Text>
+          <View key={name} style={[styles.cellBox, { flex: width }, isColored && { backgroundColor: levelColors[level].back }]}>
+            <Text numberOfLines={1} style={[styles.cell, { color: isColored ? levelColors[level].text : colors.text }]}>{`${value}${mark}`}</Text>
           </View>
         );
       })}
@@ -118,6 +147,7 @@ interface DayTableProps {
 // One long list for all days, so only the visible rows are drawn.
 export const DayTable = memo(function DayTable({ days, units, onTopHour, ref }: DayTableProps) {
   const colors = useColors();
+  const { showMarks } = useSavedData().saved.accessibility;
   const { fontScale } = useWindowDimensions();
   const list = useRef<FlatList<Row>>(null);
   const isScrolledByHand = useRef(false);
@@ -164,13 +194,18 @@ export const DayTable = memo(function DayTable({ days, units, onTopHour, ref }: 
 
   return (
     <Animated.ScrollView
-      horizontal style={styles.table} contentContainerStyle={{ width: timeWidth + COLUMN_WIDTH * scale * headings.length }}
+      horizontal style={styles.table} contentContainerStyle={{ flexGrow: 1, minWidth: timeWidth + (COLUMNS_WIDTH + (showMarks ? MARK_WIDTH * columns.length : 0)) * scale }}
       scrollEventThrottle={16} onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: sideways } } }], { useNativeDriver: true })}
     >
       <View style={styles.table}>
         <View testID="table-header" style={[styles.row, { height: rowHeight, borderColor: colors.line, backgroundColor: colors.card }]}>
           <TimeCell label={text.time} width={timeWidth} sideways={sideways} />
-          {headings.map((heading) => <Text key={heading} style={[styles.cell, styles.columnName, { color: colors.muted }]}>{heading}</Text>)}
+          {columns.map(({ name, width, unit }) => (
+            <View key={name} style={[styles.cellBox, { flex: width }]}>
+              <Text numberOfLines={1} style={[styles.cell, styles.columnName, { color: colors.text }]}>{text.columns[name]}</Text>
+              {unit(units) !== '' && <Text numberOfLines={1} style={[styles.unit, { color: colors.muted }]}>{unit(units)}</Text>}
+            </View>
+          ))}
         </View>
         <FlatList
           ref={list} testID="hour-list" data={rows} keyExtractor={(row) => row.key} initialNumToRender={26} windowSize={7}
@@ -181,7 +216,7 @@ export const DayTable = memo(function DayTable({ days, units, onTopHour, ref }: 
           })}
           renderItem={({ item }) => (item.kind === 'title'
             ? <DayTitle day={item.day} height={titleHeight} sideways={sideways} />
-            : <HourRow hour={item.hour} units={units} height={rowHeight} timeWidth={timeWidth} sideways={sideways} />)}
+            : <HourRow hour={item.hour} units={units} showMarks={showMarks} height={rowHeight} timeWidth={timeWidth} sideways={sideways} />)}
         />
       </View>
     </Animated.ScrollView>
@@ -192,9 +227,10 @@ const styles = StyleSheet.create({
   table: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
   time: { height: '100%', justifyContent: 'center', borderRightWidth: 2, zIndex: 1 },
-  timeText: { textAlign: 'center', fontSize: 16, fontWeight: '700' },
-  cellBox: { flex: 1, height: '100%', justifyContent: 'center' },
-  cell: { textAlign: 'center', fontSize: 14 },
-  columnName: { flex: 1, fontWeight: '600' },
+  timeText: { textAlign: 'center', fontSize: 13, fontWeight: '700' },
+  cellBox: { height: '100%', justifyContent: 'center' },
+  cell: { textAlign: 'center', fontSize: 13 },
+  columnName: { fontSize: 12, fontWeight: '600' },
+  unit: { textAlign: 'center', fontSize: 10 },
   title: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
 });

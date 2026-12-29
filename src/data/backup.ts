@@ -1,12 +1,16 @@
 import { z } from 'zod';
 
 import { defaultSettings, type Settings } from '../core/assess';
-import { limitKeys } from '../core/limits';
-import type { KeptAt } from '../core/moisture';
+import { limitKeys, type LimitKey } from '../core/limits';
 import type { UnitSettings } from '../core/units';
 import type { Place } from './placeSearch';
 
 export type Theme = 'system' | 'light' | 'dark';
+
+export interface Accessibility {
+  showMarks: boolean; // adds ! and !! to the colours
+  colourblind: boolean;
+}
 
 export interface SavedData {
   version: 1;
@@ -16,7 +20,7 @@ export interface SavedData {
   settings: Settings;
   units: UnitSettings;
   theme: Theme;
-  keptAt: KeptAt;
+  accessibility: Accessibility;
   disclaimerAcceptedAt: string | null;
 }
 
@@ -35,7 +39,7 @@ export const defaultData: SavedData = {
   settings: defaultSettings,
   units: { wind: 'kmh', temperature: 'c', distance: 'km', height: 'm', rain: 'mm' },
   theme: 'system',
-  keptAt: 'outside',
+  accessibility: { showMarks: false, colourblind: false },
   disclaimerAcceptedAt: null,
 };
 
@@ -70,6 +74,8 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     style: z.enum(['cautious', 'average', 'confident']),
     purpose: z.enum(['general', 'photo', 'mapping', 'inspection', 'fpv']),
     edits: z.partialRecord(z.enum(limitKeys as [string, ...string[]]), limitSchema),
+    // Older files don't have the fields with a default.
+    limitsOff: z.array(z.enum(limitKeys as [LimitKey, ...LimitKey[]])).default([]),
     heightM: z.number().min(MIN_HEIGHT_M).max(MAX_HEIGHT_M),
     daylightOnly: z.boolean(),
   }),
@@ -81,7 +87,7 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     rain: z.enum(['mm', 'in']),
   }),
   theme: z.enum(['system', 'light', 'dark']),
-  keptAt: z.enum(['outside', 'indoors', 'car']),
+  accessibility: z.object({ showMarks: z.boolean(), colourblind: z.boolean() }).default(defaultData.accessibility),
   disclaimerAcceptedAt: z.string().nullable(),
 });
 

@@ -1,23 +1,28 @@
 import { useState } from 'react';
 
-import type { Limit, LimitKey, LimitValues, Purpose } from '../core/limits';
+import type { LimitKey, LimitValues } from '../core/limits';
 import type { UnitSettings } from '../core/units';
+import { useSavedData } from '../data/SavedDataProvider';
+import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
-import { Button, Card, Field, Words } from './kit';
+import { Button, Card, Field, SwitchRow, Words } from './kit';
 import { describeLimit, isInOrder, limitField } from './limitFields';
 
 const text = strings.settings;
 
 interface LimitRowProps {
   limitKey: LimitKey;
-  limit: Limit;
-  purpose: Purpose;
-  units: UnitSettings;
-  onEdit: (values: LimitValues) => void;
-  onReset: () => void;
+  isInPopup?: boolean; // shows the fields at once
 }
 
-function LimitEditor({ limitKey, limit, units, onSave }: Pick<LimitRowProps, 'limitKey' | 'limit' | 'units'> & { onSave: (values: LimitValues) => void }) {
+interface LimitEditorProps {
+  limitKey: LimitKey;
+  limit: LimitValues;
+  units: UnitSettings;
+  onSave: (values: LimitValues) => void;
+}
+
+function LimitEditor({ limitKey, limit, units, onSave }: LimitEditorProps) {
   const field = limitField(limitKey, units);
   const [yellowText, setYellowText] = useState(field.show(limit.yellow));
   const [redText, setRedText] = useState(limit.red === null ? '' : field.show(limit.red));
@@ -41,28 +46,39 @@ function LimitEditor({ limitKey, limit, units, onSave }: Pick<LimitRowProps, 'li
   );
 }
 
-export function LimitRow({ limitKey, limit, purpose, units, onEdit, onReset }: LimitRowProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function LimitRow({ limitKey, isInPopup = false }: LimitRowProps) {
+  const { units } = useSavedData().saved;
+  const { settings, limits, setEdit, setLimitOn } = useSettings();
+  const [isOpen, setIsOpen] = useState(isInPopup);
+  const limit = limits[limitKey];
+  const isOn = !settings.limitsOff.includes(limitKey);
   const name = text.names[limitKey];
   const origins = {
-    general: text.fromGeneral, drone: text.fromDrone, purpose: text.fromPurpose(strings.purposes[purpose]), edited: text.fromEdit,
+    general: text.fromGeneral, drone: text.fromDrone, purpose: text.fromPurpose(strings.purposes[settings.purpose]), edited: text.fromEdit,
   };
   return (
     <Card testID={`limit-${limitKey}`}>
       <Words kind="heading">{name}</Words>
-      <Words>{describeLimit(limitKey, limit, units)}</Words>
-      <Words kind="muted">{origins[limit.origin]}</Words>
-      {isOpen && (
-        <LimitEditor
-          limitKey={limitKey} limit={limit} units={units}
-          onSave={(values) => {
-            onEdit(values);
-            setIsOpen(false);
-          }}
-        />
+      <SwitchRow label={text.useLimit(name)} value={isOn} onChange={(value) => setLimitOn(limitKey, value)} />
+      {!isOn && <Words kind="muted">{text.limitOff}</Words>}
+      {isOn && (
+        <>
+          <Words>{describeLimit(limitKey, limit, units)}</Words>
+          <Words kind="muted">{origins[limit.origin]}</Words>
+          {isOpen && (
+            <LimitEditor
+              // A new limit or unit starts the fields again, so a typed number never changes its meaning.
+              key={`${limit.yellow} ${limit.red} ${Object.values(units).join(' ')}`} limitKey={limitKey} limit={limit} units={units}
+              onSave={(values) => {
+                setEdit(limitKey, values);
+                setIsOpen(isInPopup);
+              }}
+            />
+          )}
+          {!isInPopup && <Button kind="plain" label={isOpen ? strings.cancel : text.edit(name)} onPress={() => setIsOpen(!isOpen)} />}
+          {limit.origin === 'edited' && <Button kind="plain" label={text.reset(name)} onPress={() => setEdit(limitKey, null)} />}
+        </>
       )}
-      <Button kind="plain" label={isOpen ? strings.cancel : text.edit(name)} onPress={() => setIsOpen(!isOpen)} />
-      {limit.origin === 'edited' && <Button kind="plain" label={text.reset(name)} onPress={onReset} />}
     </Card>
   );
 }

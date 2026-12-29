@@ -5,7 +5,8 @@ import { StyleSheet, Text, View, type AccessibilityActionEvent, type GestureResp
 import { strings } from '../strings/en';
 import { describeMoment, type Day } from './days';
 import { SPACE, Words } from './kit';
-import { levelColors, useColors } from './theme';
+import type { LevelColors } from './levelColors';
+import { useColors, useLevelColors } from './theme';
 
 const MIN_HOURS_FOR_LABEL = 12;
 const DAY_HOURS = 24;
@@ -17,7 +18,7 @@ interface TimeBarProps {
 }
 
 // The colours of one day, up to the first hour of the next day, so the days join without a step.
-function dayColors(days: Day[], dayIndex: number): [string, string, ...string[]] {
+function dayColors(days: Day[], dayIndex: number, levelColors: LevelColors): [string, string, ...string[]] {
   const { hours } = days[dayIndex];
   const following = days[dayIndex + 1]?.hours[0] ?? hours[hours.length - 1];
   return [...hours, following].map(({ assessment }) => levelColors[assessment.level].back) as [string, string, ...string[]];
@@ -26,6 +27,7 @@ function dayColors(days: Day[], dayIndex: number): [string, string, ...string[]]
 // The whole forecast in one bar. Its colour at any point is the result at that time.
 export function TimeBar({ days, hourIndex, onSelect }: TimeBarProps) {
   const colors = useColors();
+  const levelColors = useLevelColors();
   const [width, setWidth] = useState(0);
   const hourCount = days.reduce((count, { hours }) => count + hours.length, 0);
   const moment = describeMoment(days, hourIndex);
@@ -40,10 +42,10 @@ export function TimeBar({ days, hourIndex, onSelect }: TimeBarProps) {
   // The colours stay the same while the mark moves.
   const parts = useMemo(() => days.map(({ dayKey, hours }, dayIndex) => (
     <LinearGradient
-      key={dayKey} testID="bar-day" colors={dayColors(days, dayIndex)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+      key={dayKey} testID="bar-day" colors={dayColors(days, dayIndex, levelColors)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
       style={[{ flex: hours.length }, dayIndex > 0 && styles.nextDay]}
     />
-  )), [days]);
+  )), [days, levelColors]);
 
   return (
     <View style={[styles.box, { backgroundColor: colors.card, borderColor: colors.line }]}>

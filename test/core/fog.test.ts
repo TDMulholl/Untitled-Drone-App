@@ -1,4 +1,4 @@
-import { fogRisk, lensWarning } from '../../src/core/moisture';
+import { fogRisk } from '../../src/core/fog';
 import { makeHour, steadyWind } from './helpers';
 
 const damp = { tempC: 10, dewPointC: 8.5, winds: steadyWind(2) };
@@ -20,16 +20,4 @@ test('no fog note with more wind, drier air or missing data', () => {
 
 test('missing visibility gives no fog note', () => {
   expect(fogRisk(makeHour({ ...damp, visibilityKm: null }))).toBe('none');
-});
-
-test('a cool drone fogs up in humid air', () => {
-  expect(lensWarning('car', 28, 20).fogsOutside).toBe(true);
-  expect(lensWarning('indoors', 28, 20).fogsOutside).toBe(false);
-  expect(lensWarning('indoors', 28, 21).fogsOutside).toBe(true);
-  expect(lensWarning('outside', 28, 28).fogsOutside).toBe(false);
-});
-
-test('a cold drone fogs up when taken indoors', () => {
-  expect(lensWarning('outside', 4, 0).fogsIndoors).toBe(true);
-  expect(lensWarning('outside', 5, 0).fogsIndoors).toBe(false);
 });

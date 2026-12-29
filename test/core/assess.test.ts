@@ -1,4 +1,5 @@
 import { assessHour, defaultSettings, type Extras, type Settings } from '../../src/core/assess';
+import { limitKeys } from '../../src/core/limits';
 import { makeHour, mini4Pro, steadyWind } from './helpers';
 
 const goodExtras: Extras = { kp: 2, satellites: 30, isDaylight: true };
@@ -6,7 +7,7 @@ const settings = (changes: Partial<Settings> = {}): Settings => ({ ...defaultSet
 
 test('default settings', () => {
   expect(defaultSettings).toEqual({
-    drone: null, style: 'average', purpose: 'general', edits: {}, heightM: 122, daylightOnly: true,
+    drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true,
   });
 });
 
@@ -51,6 +52,22 @@ test('strong wind inside the limits stays green, with a drone picked', () => {
   const loose = { wind: { yellow: 50, red: 60 }, gust: { yellow: 50, red: 60 } };
   const hour = makeHour({ gust10Ms: 20, winds: steadyWind(20) });
   expect(assessHour(hour, goodExtras, settings({ drone: mini4Pro, edits: loose })).level).toBe('green');
+});
+
+test('a limit that is off never gives a reason, even without data', () => {
+  const gusty = makeHour({ gust10Ms: 30, visibilityKm: null });
+  const result = assessHour(gusty, goodExtras, settings({ limitsOff: ['gust', 'visibility'] }));
+  expect(result.level).toBe('green');
+  expect(result.reasons).toEqual([]);
+  expect(result.measures.gust).toMatchObject({ level: 'off' });
+  expect(result.measures.gust.value).toBeGreaterThan(20);
+  expect(result.measures.visibility).toEqual({ value: null, level: 'off' });
+});
+
+test('with every limit off the result is never green', () => {
+  const result = assessHour(makeHour(), goodExtras, settings({ limitsOff: limitKeys }));
+  expect(result.level).toBe('yellow');
+  expect(result.reasons).toEqual([]);
 });
 
 test('darkness does not change the colour', () => {

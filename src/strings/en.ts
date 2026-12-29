@@ -8,9 +8,9 @@ export const strings = {
   retry: 'Try again',
   cancel: 'Cancel',
 
-  tabs: { now: 'Now', forecast: 'Forecast', places: 'Places', settings: 'Settings' },
+  tabs: { main: 'Conditions', forecast: 'Forecast', places: 'Places', settings: 'Settings' },
 
-  levels: { green: 'Good', yellow: 'Caution', red: 'Over limit', none: 'No data' },
+  levels: { green: 'Good', yellow: 'Caution', red: 'Over limit', none: 'No data', off: 'Limit off' },
   marks: { green: '✓', yellow: '!', red: '!!', none: '?' }, // for small spaces
   results: { green: 'Good to fly', yellow: 'Fly with care', red: 'Not now', redLater: 'Not good to fly' },
 
@@ -31,6 +31,17 @@ export const strings = {
   reasonMinimum: (name: string, value: string, limit: string) => `${name} ${value}, needs ${limit}`,
   reasonNoData: (name: string) => `${name}: no data`,
 
+  margin: {
+    overLimit: (difference: string) => `${difference} over the limit`,
+    underLimit: (difference: string) => `${difference} under the limit`,
+    pastCaution: (difference: string) => `${difference} past caution`,
+    shortOfCaution: (difference: string) => `${difference} short of caution`,
+    belowCaution: (difference: string) => `${difference} below caution`,
+    aboveCaution: (difference: string) => `${difference} above caution`,
+    atCaution: 'Right at caution',
+    atLimit: 'Right at the limit',
+  },
+
   now: {
     noPlace: 'Add a place to see when it is good to fly there.',
     addPlace: 'Add a place',
@@ -40,26 +51,49 @@ export const strings = {
     nextCareful: (window: string) => `No good window this week. Next with care: ${window}`,
     goodUntil: (time: string) => `Good until ${time}`,
     noWindow: 'No good window in this forecast.',
-    moreWindows: 'After that',
-    pickHour: 'Pick an hour',
+    windows: 'Next good times',
     currentHour: 'Now',
-    why: 'Why',
-    pickDrone: 'Pick your drone to use its own limits',
+    today: (day: string) => `Today, ${day}`,
+    days: { first: 'First day', previous: 'Previous day', next: 'Next day', last: 'Last day' },
+    pickDrone: 'Pick your drone',
+    switchDrone: 'Switch drone',
+    noDrone: 'No drone picked',
+    generalLimits: 'Using general limits',
+    droneFacts: (wind: string, low: string, high: string) => `Max ${wind}, ${low} to ${high}`,
+    more: (count: number) => `and ${count} more`,
+    limitsOff: (count: number) => `${count} ${count === 1 ? 'limit is' : 'limits are'} off`,
+    allLimitsOff: 'All limits are off, so nothing is checked.',
+    openSummary: 'Shows every measure and its limits',
+    openMeasure: 'Shows the limits and settings',
+    airspace: 'Airspace',
     allGood: 'Every measure is inside your limits.',
+    legalShort: 'Above 122 m (400 ft), the usual legal limit in Canada.',
     legalNote: '122 m (400 ft) is the usual legal limit in Canada. Flying higher normally needs special permission.',
     goldenHour: 'Golden hour',
-    goldenBoth: (morning: string, evening: string) => `${morning} and ${evening}`,
+    morning: (times: string) => `Morning: ${times}`,
+    evening: (times: string) => `Evening: ${times}`,
     noGoldenHour: 'None today',
     lowSun: 'Low sun. Long shadows can spoil mapping photos.',
     fog: 'Fog',
+    fogShort: 'Fog likely',
     fogLikely: 'Fog is likely. The forecast shows very low visibility, damp air and little wind. Fog can also form without this note.',
-    lens: 'Lens moisture',
-    keptAt: 'The drone has been',
-    keptAtChoices: { outside: 'Outside', indoors: 'Indoors', car: 'In a cooled car' },
-    lensOutside: 'The lens may fog up. Let the drone warm up outside before flying.',
-    lensIndoors: "Don't take a cold drone straight indoors. Water can form on it. Let it warm up in its case first.",
-    lensFine: 'No moisture expected.',
   },
+
+  // Shown at the top of each popup.
+  measureHelp: {
+    wind: 'Steady wind at your flying height.',
+    gust: 'Short bursts of stronger wind. This is an estimate for your flying height.',
+    temperature: 'Air temperature at your flying height. Cold shortens battery life.',
+    rainChance: 'The chance of rain in this hour.',
+    rainAmount: 'How much rain or melted snow falls in this hour.',
+    cloud: 'How much of the sky is covered. It has no limit and does not change the result.',
+    visibility: 'How far you can see near the ground.',
+    kp: 'Activity in the magnetic field from the sun. High values can disturb satellite positioning and the compass.',
+    satellites: 'Positioning satellites above the horizon, with an open sky. Trees and buildings reduce it.',
+    goldenHour: 'Soft, low light for photos, after sunrise and before sunset. It has no limit.',
+  },
+  current: (value: string) => `This hour: ${value}`,
+  close: 'Close',
 
   storage: {
     loadFailed: 'Your places and settings could not be read from the phone. Nothing was deleted.',
@@ -90,15 +124,19 @@ export const strings = {
 
   forecast: {
     lowConfidence: 'Low confidence',
-    legend: 'Marks repeat the colours: ! caution, !! over limit. Darker rows are night.',
+    legend: 'Darker rows are night.',
     bar: 'Go to a time',
     moment: (day: string, clock: string, answer: string) => `${day}, ${clock}: ${answer}`,
     night: 'night',
     time: 'Time',
-    temperature: 'Temp',
     goodToFly: 'Good to fly?',
     answers: { green: 'Yes', yellow: 'With care', red: 'No' },
-    marks: { green: '', yellow: ' !', red: ' !!', none: '' },
+    shortAnswers: { green: 'Yes', yellow: 'Care', red: 'No' },
+    columns: {
+      wind: 'Wind', gust: 'Gusts', temperature: 'Temp', rainChance: 'Rain', rainAmount: 'Rain', cloud: 'Cloud', visibility: 'Visib.',
+      satellites: 'Sats', kp: 'Kp', answer: 'Fly?',
+    },
+    marks: { green: '', yellow: ' !', red: ' !!', none: '', off: '' },
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   },
 
@@ -157,6 +195,8 @@ export const strings = {
     daylightOnly: 'Daylight only',
     anyTime: 'Any time',
     limits: 'Limits',
+    useLimit: (name: string) => `Use this limit: ${name}`,
+    limitOff: 'Off. The value is still shown, but it does not change the result.',
     limitsHelp: 'Each measure turns to caution at the first number and over limit past the second.',
     names: {
       wind: 'Wind', gust: 'Gusts', rainChance: 'Rain chance', rainAmount: 'Rain', visibility: 'Lowest visibility',
@@ -182,6 +222,11 @@ export const strings = {
     },
     theme: 'Theme',
     themes: { system: 'Same as phone', light: 'Light', dark: 'Dark' },
+    accessibility: 'Accessibility',
+    colourblind: 'Colourblind mode',
+    colourblindHelp: 'Uses blue for good, light yellow for caution and dark orange for over the limit.',
+    showMarks: 'Show ! and !! marks',
+    showMarksHelp: 'Adds ! for caution and !! for over the limit next to the colours.',
     backup: 'Backup',
     backupHelp: 'Saves your places, drone, limits and settings to a file.',
     export: 'Export settings',
@@ -231,8 +276,8 @@ export const strings = {
   } satisfies Record<Purpose, string>,
 
   navDrone: {
-    open: 'Check airspace in NAV Drone',
-    note: 'This app does not check airspace.',
+    open: 'Open NAV Drone',
+    note: 'Not checked by this app',
   },
 
   disclaimer: {

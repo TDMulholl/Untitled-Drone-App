@@ -1,6 +1,6 @@
 // Compares the app's fog warning with hourly airport reports for 2024.
 // Run: npx tsx tools/fogCheck.ts. Downloads about 32 MB. Results are in docs/decisions/fog.md.
-import { fogRisk, type FogRisk } from '../src/core/moisture';
+import { fogRisk, type FogRisk } from '../src/core/fog';
 import type { HourWeather } from '../src/core/types';
 
 const YEAR = 2024;

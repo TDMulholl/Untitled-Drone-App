@@ -4,6 +4,8 @@
 
 Status: approved by Tyler on 28 December 2026, with two changes now included: flying height goes above 122 m, and Average is the default style.
 
+Changed after phone tests: the return trip check and the lens moisture warning are out. The Now screen is called Conditions and fits one screen, with popups for details. Limits can be turned off. The "!" and "!!" marks are off unless switched on in the accessibility settings, which also have a colourblind mode.
+
 Items marked **(proposed)** are starting values or calls made while writing. Tyler has not chosen them, and they can change.
 
 ## Intent

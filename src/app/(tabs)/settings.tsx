@@ -1,22 +1,20 @@
 import { router } from 'expo-router';
 
-import type { Settings } from '../../core/assess';
-import { limitKeys, resolveLimits, type LimitKey, type LimitValues } from '../../core/limits';
+import { limitKeys } from '../../core/limits';
 import type { UnitSettings } from '../../core/units';
+import type { Accessibility } from '../../data/backup';
 import { newerNumbers } from '../../data/droneList';
 import { useSavedData } from '../../data/SavedDataProvider';
+import { useSettings } from '../../data/useSettings';
 import { useDroneList } from '../../data/useDroneList';
 import { strings } from '../../strings/en';
 import { BackupCard } from '../../ui/BackupCard';
 import { HeightInput } from '../../ui/HeightInput';
-import { Button, Card, Choices, Page, Words } from '../../ui/kit';
+import { Button, Card, Choices, Page, SwitchRow, Words } from '../../ui/kit';
 import { LimitRow } from '../../ui/LimitRow';
+import { UnitChoice, unitOptions } from '../../ui/UnitChoice';
 
 const text = strings.settings;
-
-const unitOptions: { [Name in keyof UnitSettings]: UnitSettings[Name][] } = {
-  wind: ['kmh', 'ms', 'mph', 'kn'], temperature: ['c', 'f'], distance: ['km', 'mi'], height: ['m', 'ft'], rain: ['mm', 'in'],
-};
 
 const listChoices = <Value extends string>(labels: Record<Value, string>) =>
   (Object.keys(labels) as Value[]).map((value) => ({ value, label: labels[value] }));
@@ -41,17 +39,20 @@ function DroneCard() {
   );
 }
 
-function UnitChoice<Name extends keyof UnitSettings>({ name }: { name: Name }) {
+function AccessibilityCard() {
   const { saved, update } = useSavedData();
-  const options = unitOptions[name].map((value) => ({ value, label: text.unitLabels[value] }));
+  const { accessibility } = saved;
+  const change = (changes: Partial<Accessibility>) =>
+    update((current) => ({ ...current, accessibility: { ...current.accessibility, ...changes } }));
   return (
-    <>
-      <Words kind="muted">{text.unitNames[name]}</Words>
-      <Choices
-        options={options} selected={saved.units[name]}
-        onSelect={(value) => update((current) => ({ ...current, units: { ...current.units, [name]: value } }))}
+    <Card>
+      <Words kind="heading">{text.accessibility}</Words>
+      <SwitchRow
+        label={text.colourblind} detail={text.colourblindHelp} value={accessibility.colourblind}
+        onChange={(colourblind) => change({ colourblind })}
       />
-    </>
+      <SwitchRow label={text.showMarks} detail={text.showMarksHelp} value={accessibility.showMarks} onChange={(showMarks) => change({ showMarks })} />
+    </Card>
   );
 }
 
@@ -75,19 +76,9 @@ function WidgetCard() {
 
 export default function SettingsScreen() {
   const { saved, update } = useSavedData();
-  const { settings, units } = saved;
-  const { drone, style, purpose, edits } = settings;
-  const limits = resolveLimits(drone, style, purpose, edits);
-
-  const change = (changes: Partial<Settings>) =>
-    update((current) => ({ ...current, settings: { ...current.settings, ...changes } }));
-  const setEdit = (key: LimitKey, values: LimitValues | null) =>
-    update((current) => {
-      const newEdits = { ...current.settings.edits };
-      if (values) newEdits[key] = values;
-      else delete newEdits[key];
-      return { ...current, settings: { ...current.settings, edits: newEdits } };
-    });
+  const { settings, change } = useSettings();
+  const { units } = saved;
+  const { style, purpose } = settings;
 
   return (
     <Page>
@@ -114,13 +105,8 @@ export default function SettingsScreen() {
       <WidgetCard />
       <Words kind="title">{text.limits}</Words>
       <Words kind="muted">{text.limitsHelp}</Words>
-      {/* A new unit starts the fields again, so a typed number never changes its meaning. */}
-      {limitKeys.map((key) => (
-        <LimitRow
-          key={`${key} ${Object.values(units).join(' ')}`} limitKey={key} limit={limits[key]} purpose={purpose} units={units}
-          onEdit={(values) => setEdit(key, values)} onReset={() => setEdit(key, null)}
-        />
-      ))}
+      {/* A new unit closes an open limit, so a typed number never changes its meaning. */}
+      {limitKeys.map((key) => <LimitRow key={`${key} ${Object.values(units).join(' ')}`} limitKey={key} />)}
       <Card>
         <Words kind="heading">{text.units}</Words>
         {(Object.keys(unitOptions) as (keyof UnitSettings)[]).map((name) => <UnitChoice key={name} name={name} />)}
@@ -129,6 +115,7 @@ export default function SettingsScreen() {
         <Words kind="heading">{text.theme}</Words>
         <Choices options={listChoices(text.themes)} selected={saved.theme} onSelect={(theme) => update((current) => ({ ...current, theme }))} />
       </Card>
+      <AccessibilityCard />
       <BackupCard />
       <Button kind="plain" label={strings.about.title} onPress={() => router.push('/about')} />
     </Page>

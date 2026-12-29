@@ -10,9 +10,10 @@ import type { Place } from '../../data/placeSearch';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { usePlaceForecasts } from '../../data/usePlaceForecasts';
 import { strings } from '../../strings/en';
-import { describeAge } from '../../ui/DataAge';
+import { describeAge } from '../../ui/age';
 import { describeReason } from '../../ui/describe';
-import { Button, Card, LevelBadge, Page, Words } from '../../ui/kit';
+import { Button, Card, Page, Words } from '../../ui/kit';
+import { LevelBadge } from '../../ui/LevelBadge';
 
 const text = strings.places;
 

@@ -63,6 +63,9 @@
     "testMatch": [
       "<rootDir>/test/**/*.test.ts?(x)"
     ],
+    "moduleNameMapper": {
+      "^@expo/vector-icons/(.*)$": "<rootDir>/test/ui/fakeIcon.tsx"
+    },
     "testTimeout": 20000
   }
 }

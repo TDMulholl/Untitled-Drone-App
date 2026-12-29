@@ -9,12 +9,13 @@ export interface Settings {
   style: Style;
   purpose: Purpose;
   edits: Edits;
+  limitsOff: LimitKey[]; // shown, but never judged
   heightM: number;
   daylightOnly: boolean;
 }
 
 export const defaultSettings: Settings = {
-  drone: null, style: 'average', purpose: 'general', edits: {}, heightM: 122, daylightOnly: true,
+  drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true,
 };
 
 export interface Extras {
@@ -30,7 +31,9 @@ export interface Reason {
   limit: number | null;
 }
 
-export type Measures = Record<LimitKey, { value: number | null; level: Level }>;
+// 'off' means the pilot turned the limit off.
+export type MeasureLevel = Level | 'off';
+export type Measures = Record<LimitKey, { value: number | null; level: MeasureLevel }>;
 
 export interface Assessment {
   time: string;
@@ -62,7 +65,7 @@ function listReasons(measures: Measures, limits: Limits): Reason[] {
   for (const key of limitKeys) {
     const { value, level } = measures[key];
     // A missing temperature shows once, under the low limit.
-    if (level === 'green' || (level === 'none' && key === 'tempHigh')) continue;
+    if (level === 'green' || level === 'off' || (level === 'none' && key === 'tempHigh')) continue;
     const limit = level === 'red' ? limits[key].red : level === 'yellow' ? limits[key].yellow : null;
     reasons.push({ key, level, value, limit });
   }
@@ -71,14 +74,14 @@ function listReasons(measures: Measures, limits: Limits): Reason[] {
 
 // The one place that decides a result. Every screen and the widget use it.
 export function assessHour(hour: HourWeather, extras: Extras, settings: Settings): Assessment {
-  const { drone, style, purpose, edits, heightM } = settings;
+  const { drone, style, purpose, edits, limitsOff, heightM } = settings;
   const limits = resolveLimits(drone, style, purpose, edits);
   const values = readValues(hour, extras, heightM);
   const measures = Object.fromEntries(
-    limitKeys.map((key) => [key, { value: values[key], level: levelFor(key, values[key], limits[key]) }]),
+    limitKeys.map((key) => [key, { value: values[key], level: limitsOff.includes(key) ? 'off' : levelFor(key, values[key], limits[key]) }]),
   ) as Measures;
   const reasons = listReasons(measures, limits);
-  const worst = reasons[0]?.level ?? 'green';
-  // Missing data is never green.
+  // With every limit off nothing was judged, so that is never green. Missing data isn't either.
+  const worst = reasons[0]?.level ?? (limitsOff.length === limitKeys.length ? 'none' : 'green');
   return { time: hour.time, level: worst === 'none' ? 'yellow' : worst, reasons, measures, isDaylight: extras.isDaylight };
 }

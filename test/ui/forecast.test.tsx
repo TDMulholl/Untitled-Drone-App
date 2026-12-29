@@ -2,10 +2,11 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { FlatList, processColor, StyleSheet } from 'react-native';
 
 import ForecastScreen from '../../src/app/(tabs)/forecast';
+import type { SavedData } from '../../src/data/backup';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
 import { groupDays } from '../../src/ui/days';
-import { levelColors } from '../../src/ui/levelColors';
+import { getLevelColors } from '../../src/ui/levelColors';
 import { makeForecast, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -14,11 +15,11 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn()
 
 const MIDNIGHT = '2027-01-02T05:00:00.000Z';
 
-async function show(options: Parameters<typeof makeForecast>[0] = {}) {
+async function show(options: Parameters<typeof makeForecast>[0] = {}, saved: Partial<SavedData> = {}) {
   const data = makeForecast({ hourCount: 336, startTime: MIDNIGHT, ...options });
   (usePlaceForecast as jest.Mock).mockReturnValue({ data, loading: false, refresh: jest.fn() });
-  await renderWithData(<ForecastScreen />);
-  await screen.findByText('Ottawa, Ontario, Canada');
+  await renderWithData(<ForecastScreen />, saved);
+  await screen.findByText('Ottawa, Ontario');
   return data;
 }
 
@@ -43,8 +44,8 @@ test('the clock change day has 23 rows', () => {
 });
 
 // The test phone has text at double size.
-const TITLE = 44 * 2;
-const ROW = 40 * 2;
+const TITLE = 40 * 2;
+const ROW = 38 * 2;
 
 const bar = () => screen.getByTestId('time-bar');
 const touch = (event: string, locationX: number) => fireEvent(bar(), event, { nativeEvent: { locationX } });
@@ -53,7 +54,7 @@ const layOut = () => fireEvent(bar(), 'layout', { nativeEvent: { layout: { width
 
 test('one bar holds all days, and its colours follow the hours', async () => {
   await show({ change: (index) => (index === 1 ? { gust10Ms: 20 } : {}) });
-  const { green, red } = levelColors;
+  const { green, red } = getLevelColors(false);
   const parts = screen.getAllByTestId('bar-day');
   expect(parts).toHaveLength(14);
   // Each day ends on the first hour of the next one, so the colours join up.
@@ -78,7 +79,7 @@ test('scrolling the table moves the mark on the bar', async () => {
   await show();
   const list = screen.getByTestId('hour-list');
   await fireEvent(list, 'scrollBeginDrag');
-  await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: TITLE + 30 * ROW }, contentSize: { width: 900, height: 14056 }, layoutMeasurement: { width: 900, height: 500 } } });
+  await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: TITLE + 30 * ROW }, contentSize: { width: 900, height: 14000 }, layoutMeasurement: { width: 900, height: 500 } } });
   expect(screen.getByText('Sun 3 Jan, 6:00: Yes')).toBeTruthy();
 });
 
@@ -111,13 +112,38 @@ test('columns are in the order of the design', async () => {
   await show();
   const header = screen.getAllByTestId('table-header')[0];
   expect(within(header).getAllByText(/./).map((node) => node.props.children)).toEqual([
-    'Time', 'Wind', 'Gusts', 'Temp', 'Rain chance', 'Rain', 'Cloud', 'Visibility', 'Satellites', 'Kp', 'Good to fly?',
+    'Time', 'Wind', 'km/h', 'Gusts', 'km/h', 'Temp', '°C', 'Rain', '%', 'Rain', 'mm/h', 'Cloud', '%', 'Visib.', 'km', 'Sats', 'Kp', 'Fly?',
   ]);
+});
+
+test('values have no unit on screen, and keep it for screen readers', async () => {
+  await show();
+  expect(screen.queryAllByText(/^\d+ km\/h$/)).toHaveLength(0);
+  expect(screen.getAllByLabelText(/Wind \d+ km\/h, Gusts \d+ km\/h/).length).toBeGreaterThan(0);
+});
+
+test('marks next to the values show only when switched on', async () => {
+  const gusty = { change: () => ({ gust10Ms: 20 }) };
+  await show(gusty);
+  expect(screen.queryAllByText(/!!/)).toHaveLength(0);
+  await screen.unmount();
+  await show(gusty, { accessibility: { showMarks: true, colourblind: false } });
+  expect(screen.getAllByText(/!!/).length).toBeGreaterThan(0);
+});
+
+test('the bar uses the colourblind colours when they are on', async () => {
+  await show({}, { accessibility: { showMarks: false, colourblind: true } });
+  expect(screen.getAllByTestId('bar-day')[0].props.colors[0]).toEqual(processColor(getLevelColors(true).green.back));
+});
+
+test('a limit that is off leaves its column plain', async () => {
+  await show({ settings: { limitsOff: ['gust'] }, change: () => ({ gust10Ms: 20 }) });
+  expect(screen.getAllByText('Yes').length).toBeGreaterThan(0);
 });
 
 test('missing values and night hours are marked', async () => {
   await show({ change: () => ({ visibilityKm: null }) });
-  expect(screen.getAllByText('No data').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('?').length).toBeGreaterThan(0);
   expect(screen.getAllByLabelText(/^0:00, night/).length).toBeGreaterThan(0);
   expect(screen.queryByLabelText(/^12:00, night/)).toBeNull();
 });

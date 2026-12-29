@@ -1,186 +1,121 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Assessment } from '../../core/assess';
-import type { LimitKey } from '../../core/limits';
-import { localTime } from '../../core/localTime';
-import { fogRisk, lensWarning, type KeptAt } from '../../core/moisture';
-import { sunHeightDeg, sunTimes } from '../../core/sun';
-import type { HourWeather, Level } from '../../core/types';
-import { formatWindow } from '../../core/windows';
-import { windAt } from '../../core/wind';
-import type { SavedData } from '../../data/backup';
-import type { Place } from '../../data/placeSearch';
+import { fogRisk } from '../../core/fog';
+import { sunHeightDeg } from '../../core/sun';
 import type { PlaceForecast } from '../../data/forecastService';
+import type { Place } from '../../data/placeSearch';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { usePlaceForecast } from '../../data/usePlaceForecast';
 import { strings } from '../../strings/en';
-import { DataAge } from '../../ui/DataAge';
-import { describeReason, directionName, formatHeightText, formatMeasure } from '../../ui/describe';
+import { describeAge } from '../../ui/age';
+import { describeMoment, groupDays } from '../../ui/days';
+import { DroneRow } from '../../ui/DroneRow';
+import { goldenHours } from '../../ui/goldenHour';
 import { HourPicker } from '../../ui/HourPicker';
-import { Button, Card, Choices, Page, SPACE, Words } from '../../ui/kit';
-import { MeasureTile } from '../../ui/MeasureTile';
-import { NavDroneButton } from '../../ui/NavDroneButton';
-import { StatusBanner } from '../../ui/StatusBanner';
+import { Button, Words } from '../../ui/kit';
+import { MeasureSheet, type SheetName } from '../../ui/MeasureSheet';
+import { MeasureTiles, PAGE_SPACE } from '../../ui/MeasureTiles';
+import { shortPlace } from '../../ui/places';
+import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
+import { SummarySheet } from '../../ui/SummarySheet';
+import { useColors } from '../../ui/theme';
 
 const LEGAL_HEIGHT_M = 122;
 const LOW_SUN_DEG = 30;
 
-const worstOf = (first: Level, second: Level): Level =>
-  (['red', 'yellow', 'none', 'green'] as const).find((level) => first === level || second === level) ?? 'none';
-
-function describeGoldenHour(place: Place, time: string, timezone: string): string {
-  const sun = sunTimes(place.latitude, place.longitude, time);
-  const span = (start: string | null, end: string | null) =>
-    start && end ? `${localTime(start, timezone).clock} ${strings.windowTo} ${localTime(end, timezone).clock}` : null;
-  const morning = span(sun.sunrise, sun.goldenMorningEnd);
-  const evening = span(sun.goldenEveningStart, sun.sunset);
-  if (morning && evening) return strings.now.goldenBoth(morning, evening);
-  return morning ?? evening ?? strings.now.noGoldenHour;
+interface ConditionsProps {
+  place: Place;
+  forecast: PlaceForecast;
+  loading: boolean;
+  onRefresh: () => void;
 }
 
-interface HourProps {
-  assessment: Assessment;
-  hour: HourWeather;
-  saved: SavedData;
-}
-
-function Tiles({ assessment, hour, saved, isDailyKp, goldenHour }: HourProps & { isDailyKp: boolean; goldenHour: string }) {
-  const { units, settings } = saved;
-  const height = strings.atHeight(formatHeightText(settings.heightM, units));
-  const windFromDeg = windAt(hour.winds, settings.heightM)?.directionDeg;
-  const windNote = windFromDeg === undefined ? height : `${height}, ${strings.windFrom(directionName(windFromDeg))}`;
-  const { measures } = assessment;
-  const tile = (key: LimitKey, note?: string, level = measures[key].level) => {
-    const { value } = measures[key];
-    return (
-      <MeasureTile key={key} name={strings.measures[key]} level={level} note={note} value={value === null ? null : formatMeasure(key, value, units)} />
-    );
-  };
-  return (
-    <View style={styles.tiles}>
-      {tile('wind', windNote)}
-      {tile('gust', `${height}, ${strings.estimate}`)}
-      {tile('tempLow', height, worstOf(measures.tempLow.level, measures.tempHigh.level))}
-      {tile('rainChance')}
-      {tile('rainAmount')}
-      <MeasureTile name={strings.cloud} value={hour.cloudPct === null ? null : `${Math.round(hour.cloudPct)}%`} />
-      {tile('visibility')}
-      {tile('kp', isDailyKp ? strings.dailyValue : undefined)}
-      {tile('satellites', strings.openSky)}
-      <MeasureTile name={strings.now.goldenHour} value={goldenHour} />
-    </View>
-  );
-}
-
-function Moisture({ hour, keptAt, onChange }: { hour: HourWeather; keptAt: KeptAt; onChange: (keptAt: KeptAt) => void }) {
-  const fog = fogRisk(hour);
-  const lens = hour.tempC === null || hour.dewPointC === null ? null : lensWarning(keptAt, hour.tempC, hour.dewPointC);
-  const options = (['outside', 'indoors', 'car'] as const).map((value) => ({ value, label: strings.now.keptAtChoices[value] }));
-  return (
-    <>
-      {fog === 'likely' && (
-        <Card>
-          <Words kind="heading">{strings.now.fog}</Words>
-          <Words>{strings.now.fogLikely}</Words>
-        </Card>
-      )}
-      <Card>
-        <Words kind="heading">{strings.now.lens}</Words>
-        <Words kind="muted">{strings.now.keptAt}</Words>
-        <Choices options={options} selected={keptAt} onSelect={onChange} />
-        {lens === null && <Words>{strings.levels.none}</Words>}
-        {lens?.fogsOutside && <Words kind="warning">{strings.now.lensOutside}</Words>}
-        {lens?.fogsIndoors && <Words kind="warning">{strings.now.lensIndoors}</Words>}
-        {lens && !lens.fogsOutside && !lens.fogsIndoors && <Words>{strings.now.lensFine}</Words>}
-      </Card>
-    </>
-  );
-}
-
-function HourDetails({ place, forecast }: { place: Place; forecast: PlaceForecast }) {
-  const { saved, update } = useSavedData();
+function Conditions({ place, forecast, loading, onRefresh }: ConditionsProps) {
+  const { settings } = useSavedData().saved;
   // The time is kept rather than its position, because the list moves on every hour.
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | null>(null);
+  const days = useMemo(() => groupDays(forecast), [forecast]);
   const { assessments, weather, windows } = forecast;
-  const { settings, units } = saved;
   const { timezone } = weather;
-  const index = Math.max(0, assessments.findIndex((assessment) => assessment.time === selectedTime));
+  const index = Math.max(0, assessments.findIndex(({ time }) => time === selectedTime));
   const assessment = assessments[index];
   const hour = weather.hours[index];
-  const laterWindows = windows.filter((window) => window.end > assessment.time).slice(1, 4);
+  const isNow = index === 0;
+  const golden = goldenHours(place, assessment.time, timezone);
   const isLowSun = settings.purpose === 'mapping' && assessment.isDaylight &&
     sunHeightDeg(place.latitude, place.longitude, assessment.time) < LOW_SUN_DEG;
+  const warnings = [
+    settings.heightM > LEGAL_HEIGHT_M && strings.now.legalNote,
+    fogRisk(hour) === 'likely' && strings.now.fogLikely,
+    isLowSun && strings.now.lowSun,
+  ].filter((warning) => warning !== false);
+  const close = () => setOpenSheet(null);
 
   return (
     <>
-      <StatusBanner assessment={assessment} isNow={index === 0} windows={windows} timezone={timezone} units={units} />
-      {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning">{strings.now.legalNote}</Words>}
-      {isLowSun && <Words kind="warning">{strings.now.lowSun}</Words>}
-      <Words kind="heading">{strings.now.pickHour}</Words>
+      <SummaryCard
+        placeName={place.name} forecast={forecast} assessment={assessment} isNow={isNow} loading={loading} onRefresh={onRefresh}
+        onOpen={() => setOpenSheet('summary')}
+      />
+      {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning" style={styles.note}>{strings.now.legalShort}</Words>}
+      {isLowSun && <Words kind="warning" style={styles.note}>{strings.now.lowSun}</Words>}
       <HourPicker
-        assessments={assessments} timezone={timezone} selectedIndex={index}
-        onSelect={(selected) => setSelectedTime(selected === 0 ? null : assessments[selected].time)}
+        days={days} selectedIndex={index} onSelect={(selected) => setSelectedTime(selected === 0 ? null : assessments[selected].time)}
       />
-      {assessment.reasons.length > 1 && (
-        <Card>
-          <Words kind="heading">{strings.now.why}</Words>
-          {assessment.reasons.slice(1).map((reason) => (
-            <Words key={reason.key}>{describeReason(reason, units)}</Words>
-          ))}
-        </Card>
+      <MeasureTiles assessment={assessment} hour={hour} isDailyKp={forecast.kpDaily[index]} golden={golden} onOpen={setOpenSheet} />
+      {openSheet === 'summary' && (
+        <SummarySheet
+          title={resultTitle(assessment, isNow)} moment={`${shortPlace(place.name)}, ${describeMoment(days, index)}`} assessment={assessment}
+          warnings={warnings} windows={windows} timezone={timezone} onOpen={setOpenSheet} onClose={close}
+        />
       )}
-      {laterWindows.length > 0 && (
-        <Card>
-          <Words kind="heading">{strings.now.moreWindows}</Words>
-          {laterWindows.map((window) => <Words key={window.start}>{formatWindow(window, timezone)}</Words>)}
-        </Card>
+      {openSheet !== null && openSheet !== 'summary' && (
+        <MeasureSheet name={openSheet} assessment={assessment} hour={hour} golden={golden} onClose={close} />
       )}
-      {settings.drone === null && <Button kind="plain" label={strings.now.pickDrone} onPress={() => router.push('/drone/make')} />}
-      <Tiles
-        assessment={assessment} hour={hour} saved={saved} isDailyKp={forecast.kpDaily[index]}
-        goldenHour={describeGoldenHour(place, assessment.time, timezone)}
-      />
-      <NavDroneButton />
-      <Moisture hour={hour} keptAt={saved.keptAt} onChange={(keptAt) => update((current) => ({ ...current, keptAt }))} />
     </>
   );
 }
 
-export default function NowScreen() {
+export default function ConditionsScreen() {
+  const colors = useColors();
   const { saved, ready } = useSavedData();
   const place = saved.places.find(({ id }) => id === saved.selectedPlaceId) ?? null;
   const { data, loading, refresh } = usePlaceForecast(place);
+  const isUsable = data !== null && data.freshness !== 'expired' && data.assessments.length > 0;
 
-  if (!ready) return <Page><ActivityIndicator accessibilityLabel={strings.loading} /></Page>;
-  if (!place) {
-    return (
-      <Page>
-        <Words>{strings.now.noPlace}</Words>
-        <Button label={strings.now.addPlace} onPress={() => router.push('/add-place')} />
-      </Page>
-    );
-  }
-  const hasHours = data !== null && data.assessments.length > 0;
-  const isExpired = data !== null && (data.freshness === 'expired' || !hasHours);
   return (
-    <Page>
-      <Words kind="title">{place.name}</Words>
-      {data && <DataAge forecast={data} loading={loading} onRefresh={refresh} />}
-      {!data && loading && <ActivityIndicator accessibilityLabel={strings.loading} />}
-      {!data && !loading && (
-        <>
-          <Words>{strings.now.noForecast}</Words>
-          <Button label={strings.retry} onPress={refresh} />
-        </>
-      )}
-      {isExpired && <Words kind="warning">{strings.now.expired}</Words>}
-      {data && !isExpired && <HourDetails key={place.id} place={place} forecast={data} />}
-    </Page>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.page }]}>
+      <ScrollView contentContainerStyle={styles.page}>
+        {!ready && <ActivityIndicator accessibilityLabel={strings.loading} />}
+        {ready && <DroneRow />}
+        {ready && !place && (
+          <>
+            <Words>{strings.now.noPlace}</Words>
+            <Button label={strings.now.addPlace} onPress={() => router.push('/add-place')} />
+          </>
+        )}
+        {place && !isUsable && (
+          <>
+            <Words kind="heading">{shortPlace(place.name)}</Words>
+            {data && <Words kind="muted">{describeAge(data.ageMinutes)}</Words>}
+            {loading && <ActivityIndicator accessibilityLabel={strings.loading} />}
+            {!loading && !data && <Words>{strings.now.noForecast}</Words>}
+            {data && <Words kind="warning">{strings.now.expired}</Words>}
+            {!loading && <Button label={strings.retry} onPress={refresh} />}
+          </>
+        )}
+        {place && isUsable && <Conditions key={place.id} place={place} forecast={data} loading={loading} onRefresh={refresh} />}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE },
+  screen: { flex: 1 },
+  page: { flexGrow: 1, padding: PAGE_SPACE, gap: PAGE_SPACE - 2 },
+  note: { fontSize: 13, lineHeight: 17 },
 });

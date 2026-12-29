@@ -50,6 +50,12 @@ test('a selected place that is not in the list is cleared', () => {
   expect(result).toMatchObject({ ok: true, data: { selectedPlaceId: null, widgetPlaceId: null } });
 });
 
+test('data saved before limits could be turned off gets the new settings', () => {
+  const { accessibility: _accessibility, ...old } = JSON.parse(exportData(defaultData));
+  delete old.settings.limitsOff;
+  expect(readImport(JSON.stringify(old))).toEqual({ ok: true, data: defaultData });
+});
+
 test('data saved with the old return trip distance can still be read', () => {
   const old = { ...defaultData, settings: { ...defaultData.settings, distanceM: 500 } };
   expect(readImport(JSON.stringify(old))).toEqual({ ok: true, data: defaultData });

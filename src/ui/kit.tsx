@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
-import type { Level } from '../core/types';
-import { strings } from '../strings/en';
-import { levelColors, useColors } from './theme';
+import { useColors } from './theme';
 
 export const SPACE = 12;
 const SMALLEST_TOUCH = 48;
@@ -68,11 +66,12 @@ interface ButtonProps {
   label: string;
   onPress: () => void;
   kind?: 'main' | 'plain';
+  isSmall?: boolean;
   disabled?: boolean;
   spokenLabel?: string; // for screen readers, when the label alone is unclear
 }
 
-export function Button({ label, onPress, kind = 'main', disabled = false, spokenLabel = label }: ButtonProps) {
+export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, spokenLabel = label }: ButtonProps) {
   const colors = useColors();
   const isMain = kind === 'main';
   return (
@@ -80,10 +79,10 @@ export function Button({ label, onPress, kind = 'main', disabled = false, spoken
       accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [
         styles.button, { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : 'transparent' },
-        (pressed || disabled) && styles.faded,
+        isSmall && styles.smallButton, (pressed || disabled) && styles.faded,
       ]}
     >
-      <Text style={[styles.buttonText, { color: isMain ? colors.onAccent : colors.accent }]}>{label}</Text>
+      <Text style={[styles.buttonText, isSmall && styles.smallText, { color: isMain ? colors.onAccent : colors.accent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -137,9 +136,27 @@ export function Field({ label, value, onChangeText, onSubmit, isNumber = false, 
   );
 }
 
-export function LevelBadge({ level, label = strings.levels[level] }: { level: Level; label?: string }) {
-  const { back, text } = levelColors[level];
-  return <Text style={[styles.badge, { backgroundColor: back, color: text }]}>{label}</Text>;
+interface SwitchRowProps {
+  label: string;
+  detail?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}
+
+export function SwitchRow({ label, detail, value, onChange }: SwitchRowProps) {
+  const colors = useColors();
+  return (
+    <View style={styles.switchRow}>
+      <View style={styles.switchText}>
+        <Words>{label}</Words>
+        {detail !== undefined && <Words kind="muted">{detail}</Words>}
+      </View>
+      <Switch
+        accessibilityLabel={label} accessibilityHint={detail} value={value} onValueChange={onChange}
+        trackColor={{ true: colors.accent, false: colors.muted }} thumbColor={colors.card}
+      />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -154,6 +171,10 @@ const styles = StyleSheet.create({
     minHeight: SMALLEST_TOUCH, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE + 4, paddingVertical: SPACE / 2,
     alignItems: 'center', justifyContent: 'center',
   },
+  smallButton: { minHeight: 40, paddingHorizontal: SPACE },
+  smallText: { fontSize: 14 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE, minHeight: SMALLEST_TOUCH },
+  switchText: { flex: 1 },
   link: { minHeight: SMALLEST_TOUCH, justifyContent: 'center' },
   linkText: { textDecorationLine: 'underline', textAlign: 'left' },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
@@ -162,7 +183,4 @@ const styles = StyleSheet.create({
   choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
   field: { gap: 4 },
   input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: 16 },
-  badge: {
-    alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, fontSize: 13, fontWeight: '600',
-  },
 });

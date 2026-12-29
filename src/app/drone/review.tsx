@@ -42,7 +42,8 @@ function Review({ drone }: { drone: DroneSpec }) {
       ...data,
       settings: { ...data.settings, drone, style, edits: applyDroneChange(current, ticked, changed, data.settings.edits) },
     }));
-    router.dismissTo('/settings');
+    // Back to the tab the picker was opened from.
+    router.dismissAll();
   };
 
   return (

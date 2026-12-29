@@ -12,7 +12,7 @@ import { renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), dismissTo: jest.fn() }, useLocalSearchParams: jest.fn(() => ({})), Stack: { Screen: () => null },
+  router: { push: jest.fn(), dismissAll: jest.fn() }, useLocalSearchParams: jest.fn(() => ({})), Stack: { Screen: () => null },
 }));
 
 const text = strings.dronePicker;
@@ -75,7 +75,8 @@ test('the review ticks every change, and applying sets the drone', async () => {
   expect(screen.getByText('Wind: 20 / 35 km/h to 22 / 29 km/h')).toBeTruthy();
   await fireEvent.press(screen.getByText(text.apply));
   await waitFor(async () => expect((await loadData()).settings).toMatchObject({ drone: mini4Pro, style: 'average', edits: {} }));
-  expect(router.dismissTo).toHaveBeenCalledWith('/settings');
+  // Back to the tab the picker was opened from.
+  expect(router.dismissAll).toHaveBeenCalled();
 });
 
 test('an unticked limit keeps its value, with a warning when it is looser', async () => {

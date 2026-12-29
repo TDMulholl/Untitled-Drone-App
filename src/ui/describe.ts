@@ -1,4 +1,4 @@
-import { isLowerWorse, type LimitKey } from '../core/limits';
+import { isLowerWorse, levelFor, type LimitKey, type LimitValues } from '../core/limits';
 import type { Reason } from '../core/assess';
 import { localTime } from '../core/localTime';
 import {
@@ -7,6 +7,7 @@ import {
 import { formatWindow, type FlyingWindow } from '../core/windows';
 import { strings } from '../strings/en';
 
+const KM_PER_MILE = 1.609344;
 const plainNumber = (value: number) => String(Math.round(value * 10) / 10);
 
 export function formatMeasure(key: LimitKey, value: number, units: UnitSettings): string {
@@ -29,6 +30,59 @@ export function formatMeasure(key: LimitKey, value: number, units: UnitSettings)
     case 'satellites':
       return plainNumber(value);
   }
+}
+
+// The unit a table heading shows. Empty for plain counts.
+export function unitName(key: LimitKey, units: UnitSettings): string {
+  const labels = strings.settings.unitLabels;
+  switch (key) {
+    case 'wind':
+    case 'gust':
+      return labels[units.wind];
+    case 'rainChance':
+      return '%';
+    case 'rainAmount':
+      return units.rain === 'mm' ? 'mm/h' : 'in/h';
+    case 'visibility':
+      return units.distance === 'km' ? 'km' : 'mi';
+    case 'tempLow':
+    case 'tempHigh':
+      return labels[units.temperature];
+    case 'kp':
+    case 'satellites':
+      return '';
+  }
+}
+
+// A value without its unit, for tables.
+export function formatBare(key: LimitKey, value: number, units: UnitSettings): string {
+  if (key === 'visibility') {
+    const distance = units.distance === 'km' ? value : value / KM_PER_MILE;
+    if (distance < 0.05) return '<0.1';
+    return distance.toFixed(distance >= 9.95 ? 0 : 1);
+  }
+  if (key === 'rainAmount' && value === 0) return '0';
+  return formatMeasure(key, value, units).replace(/[^\d.,-]+$/, '').trim();
+}
+
+// The size of a difference. A temperature difference has no 32 degree offset.
+function formatDifference(key: LimitKey, difference: number, units: UnitSettings): string {
+  const isTemperature = key === 'tempLow' || key === 'tempHigh';
+  if (!isTemperature) return formatMeasure(key, difference, units);
+  return `${Math.round(units.temperature === 'c' ? difference : difference * 1.8)}°${units.temperature.toUpperCase()}`;
+}
+
+// How far a value is from the limit that decides its colour.
+export function describeMargin(key: LimitKey, value: number | null, limit: LimitValues, units: UnitSettings): string {
+  const text = strings.margin;
+  if (value === null) return strings.levels.none;
+  const level = levelFor(key, value, limit);
+  const passed = level === 'red' && limit.red !== null ? limit.red : limit.yellow;
+  const isRed = level === 'red';
+  if (formatMeasure(key, value, units) === formatMeasure(key, passed, units)) return isRed ? text.atLimit : text.atCaution;
+  const difference = formatDifference(key, Math.abs(value - passed), units);
+  if (isLowerWorse(key)) return (isRed ? text.underLimit : level === 'yellow' ? text.shortOfCaution : text.aboveCaution)(difference);
+  return (isRed ? text.overLimit : level === 'yellow' ? text.pastCaution : text.belowCaution)(difference);
 }
 
 export const directionName = (bearingDeg: number) => strings.directions[Math.round(bearingDeg / 45) % 8];

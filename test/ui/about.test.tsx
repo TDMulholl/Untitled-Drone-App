@@ -11,7 +11,7 @@ import { loadData } from '../../src/data/store';
 import { credits } from '../../src/strings/credits';
 import { strings } from '../../src/strings/en';
 import { DisclaimerGate } from '../../src/ui/DisclaimerGate';
-import { NavDroneButton } from '../../src/ui/NavDroneButton';
+import { openNavDrone } from '../../src/ui/navDrone';
 import { renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -68,17 +68,15 @@ test('the licence list covers every package in the app', async () => {
   expect(screen.getByText(/satellite\.js/)).toBeTruthy();
 });
 
-test('the NAV Drone button opens the app', async () => {
-  await renderWithData(<NavDroneButton />);
-  await fireEvent.press(screen.getByRole('button', { name: strings.navDrone.open }));
+test('the airspace card opens NAV Drone', () => {
+  openNavDrone();
   expect(openApplication).toHaveBeenCalledWith('ca.navcanada.navdrone');
   expect(openURL).not.toHaveBeenCalled();
 });
 
-test('without NAV Drone, the button opens its Play Store page', async () => {
+test('without NAV Drone, its Play Store page opens', () => {
   (openApplication as jest.Mock).mockImplementationOnce(() => { throw new Error('not installed'); });
-  await renderWithData(<NavDroneButton />);
-  await fireEvent.press(screen.getByRole('button', { name: strings.navDrone.open }));
+  openNavDrone();
   expect(openURL).toHaveBeenCalledWith('https://play.google.com/store/apps/details?id=ca.navcanada.navdrone');
 });
 

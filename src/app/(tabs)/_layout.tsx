@@ -25,7 +25,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.accent, tabBarInactiveTintColor: colors.muted,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: strings.tabs.now, tabBarIcon: icon('quadcopter') }} />
+      <Tabs.Screen name="index" options={{ headerShown: false, title: strings.tabs.main, tabBarIcon: icon('quadcopter') }} />
       <Tabs.Screen name="forecast" options={{ title: strings.tabs.forecast, tabBarIcon: icon('calendar-clock') }} />
       <Tabs.Screen name="places" options={{ title: strings.tabs.places, tabBarIcon: icon('map-marker-multiple') }} />
       <Tabs.Screen name="settings" options={{ title: strings.tabs.settings, tabBarIcon: icon('cog') }} />

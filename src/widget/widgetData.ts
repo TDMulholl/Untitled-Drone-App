@@ -5,7 +5,7 @@ import type { PlaceForecast } from '../data/forecastService';
 import type { Place } from '../data/placeSearch';
 import { strings } from '../strings/en';
 import { describeNext, describeReason } from '../ui/describe';
-import { levelColors } from '../ui/levelColors';
+import { getLevelColors, type LevelColors } from '../ui/levelColors';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -35,7 +35,7 @@ export interface WidgetStates {
 
 const greyState = (title: string): WidgetState => ({ status: 'none', title, reason: '', nextWindow: '', age: '' });
 
-const withColors = (state: WidgetState): DrawnState => ({ ...state, ...levelColors[state.status] });
+const withColors = (state: WidgetState, colors: LevelColors = getLevelColors(false)): DrawnState => ({ ...state, ...colors[state.status] });
 
 // The forecast's age was worked out when it was read, so it gives the time of the update.
 const fetchTime = (forecast: PlaceForecast, readAt: Date) => readAt.getTime() - forecast.ageMinutes * MINUTE_MS;
@@ -65,11 +65,12 @@ export function widgetState(forecast: PlaceForecast | null, now: Date, saved: Sa
 export function widgetStates(place: Place, forecast: PlaceForecast | null, now: Date, saved: SavedData): WidgetStates {
   const fetchedAt = forecast ? fetchTime(forecast, now) : 0;
   const lastMoment = fetchedAt + MAX_AGE_MS;
+  const colors = getLevelColors(saved.accessibility.colourblind);
   const hours = (forecast?.assessments ?? [])
     .map((assessment, index) => ({ start: Date.parse(assessment.time), index }))
     .filter(({ start }) => start < lastMoment)
     .map(({ start, index }) => ({
-      ...withColors(stateForHour(forecast!, index, fetchedAt, saved)), until: Math.min(start + HOUR_MS, lastMoment),
+      ...withColors(stateForHour(forecast!, index, fetchedAt, saved), colors), until: Math.min(start + HOUR_MS, lastMoment),
     }));
   return {
     // The town alone fits on a small widget.

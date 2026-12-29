@@ -1,31 +1,47 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
-import type { Level } from '../core/types';
+import type { MeasureLevel } from '../core/assess';
+import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
-import { Card, LevelBadge, Words } from './kit';
+import { hasColor } from './levelColors';
+import { SPACE } from './kit';
+import { useColors, useLevelColors } from './theme';
 
 interface MeasureTileProps {
   name: string;
   value: string | null;
-  level?: Level; // left out for measures that are only shown
+  level?: MeasureLevel; // left out for measures without limits
   note?: string;
+  hint?: string;
+  width: number;
+  onPress: () => void;
 }
 
-export function MeasureTile({ name, value, level, note }: MeasureTileProps) {
+// The whole tile has the colour of its result.
+export function MeasureTile({ name, value, level, note, hint = strings.now.openMeasure, width, onPress }: MeasureTileProps) {
+  const colors = useColors();
+  const levelColors = useLevelColors();
+  const { showMarks } = useSavedData().saved.accessibility;
+  const { back, text } = hasColor(level) ? levelColors[level] : { back: colors.card, text: colors.text };
+  const mark = showMarks && level !== undefined ? strings.forecast.marks[level] : '';
+  const shownValue = value ?? strings.levels.none;
+  const small = level === 'off' ? strings.levels.off : note;
+  const label = [name, shownValue, level && strings.levels[level], note].filter(Boolean).join(', ');
   return (
-    <Card style={styles.tile}>
-      <View accessible style={styles.inside}>
-        <Words kind="muted">{name}</Words>
-        <Words kind="heading">{value ?? strings.levels.none}</Words>
-        {level !== undefined && value !== null && <LevelBadge level={level} />}
-        {note !== undefined && <Words kind="muted">{note}</Words>}
-      </View>
-    </Card>
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} onPress={onPress}
+      style={({ pressed }) => [styles.tile, { width, backgroundColor: back, borderColor: hasColor(level) ? back : colors.line }, pressed && styles.pressed]}
+    >
+      <Text numberOfLines={1} style={[styles.small, { color: text }]}>{name}</Text>
+      <Text numberOfLines={2} adjustsFontSizeToFit style={[styles.value, { color: text }]}>{`${shownValue}${mark}`}</Text>
+      {small !== undefined && <Text numberOfLines={2} style={[styles.small, { color: text }]}>{small}</Text>}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // Two tiles fit side by side, and one grows to the full width with large text.
-  tile: { flexGrow: 1, flexBasis: 150 },
-  inside: { gap: 4 },
+  tile: { flexGrow: 1, minHeight: 66, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE - 3, paddingVertical: 6, justifyContent: 'center' },
+  pressed: { opacity: 0.7 },
+  value: { fontSize: 17, lineHeight: 21, fontWeight: '700' },
+  small: { fontSize: 12, lineHeight: 16 },
 });
