@@ -12,7 +12,7 @@ import { getLevelColors } from '../../src/ui/levelColors';
 import { columnCount } from '../../src/ui/MeasureTiles';
 import { openNavDrone } from '../../src/ui/navDrone';
 import { mini4Pro, steadyWind } from '../core/helpers';
-import { makeForecast, renderWithData } from './helpers';
+import { makeForecast, ottawa, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
@@ -26,7 +26,7 @@ async function show(options: Options = {}, saved: Partial<SavedData> = {}) {
   const settings = { ...defaultData.settings, ...options.settings };
   (usePlaceForecast as jest.Mock).mockReturnValue({ data: makeForecast({ ...options, settings }), loading: false, refresh });
   await renderWithData(<PreflightScreen />, { settings, ...saved });
-  await screen.findByText('Ottawa, Ontario');
+  await screen.findByText('Ottawa');
 }
 
 test('the main card has only the result, the next good window and the age', async () => {
@@ -38,7 +38,7 @@ test('the main card has only the result, the next good window and the age', asyn
   // The reason is on its own card and in the summary.
   const card = within(screen.getByTestId('main-card'));
   expect(card.getAllByText(/./).map((node) => node.props.children)).toEqual([
-    'Ottawa, Ontario', 'Updated 12 min ago', 'Not now', 'Next good: Sat 13:00 to 17:00',
+    'Ottawa', 'Updated 12 min ago', 'Not now', 'Next good: Sat 13:00 to 17:00',
   ]);
 });
 
@@ -120,6 +120,13 @@ test('no saved place offers to add one', async () => {
   expect(router.push).toHaveBeenCalledWith('/add-place');
 });
 
+test('the place can be changed without a forecast too', async () => {
+  (usePlaceForecast as jest.Mock).mockReturnValue({ data: null, loading: false, refresh });
+  await renderWithData(<PreflightScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Change place: Ottawa, Ontario' }));
+  expect(screen.getByRole('radio', { name: 'Ottawa, Ontario' })).toBeTruthy();
+});
+
 test('no forecast offers to try again', async () => {
   (usePlaceForecast as jest.Mock).mockReturnValue({ data: null, loading: false, refresh });
   await renderWithData(<PreflightScreen />);
@@ -171,15 +178,18 @@ test('the summary says that airspace is not checked', async () => {
   expect(screen.getByText(strings.navDrone.note)).toBeTruthy();
 });
 
+const barTime = () => screen.getByTestId('time-bar').props.accessibilityValue.text;
+
 test('the time bar and the hour buttons follow each other', async () => {
   // Noon on Saturday to 11:00 on Monday, so one point of the bar is one hour.
   await show({ hourCount: 48 });
   const bar = screen.getByTestId('time-bar');
   await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 48, height: 28, x: 0, y: 0 } } });
-  await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 26.5 } });
-  expect(screen.getByLabelText(/^Sun 3 Jan 14:00/).props.accessibilityState.selected).toBe(true);
-  await fireEvent.press(screen.getByLabelText(/^Sun 3 Jan 15:00/));
-  expect(screen.getByTestId('time-bar').props.accessibilityValue).toEqual({ text: 'Sun 3 Jan, 15:00: Yes' });
+  await fireEvent.press(screen.getByLabelText(/^Sat 2 Jan 14:00/));
+  expect(barTime()).toBe('Sat 2 Jan, 14:00: Yes');
+  await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 27.5 } });
+  expect(barTime()).toBe('Sun 3 Jan, 15:00: Yes');
+  expect(screen.getByText('Sun 3 Jan')).toBeTruthy();
   // The day is already above the bar, so its own title is left out.
   expect(screen.queryByText('Sun 3 Jan, 15:00: Yes')).toBeNull();
 });
@@ -191,7 +201,7 @@ test('dragging the bar inside one day scrolls the hour buttons along', async () 
   await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 24, height: 28, x: 0, y: 0 } } });
   scroll.mockClear();
   await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 20.5 } });
-  expect(scroll).toHaveBeenLastCalledWith({ offset: 18 * 54, animated: false });
+  expect(scroll).toHaveBeenLastCalledWith({ offset: 20 * 54, animated: false });
 });
 
 const topOfPopup = () => StyleSheet.flatten(screen.getByTestId('sheet-top').props.style).backgroundColor;
@@ -218,22 +228,63 @@ test('a popup without a limit, or with its limit off, has no result colour', asy
   }
 });
 
-test('only one day of hours shows, and the arrows change the day', async () => {
+test('the hours run on through every day, and the date follows them', async () => {
+  // Noon on Saturday to 11:00 on Monday. The hour of the page stays the same while looking around.
+  await show({ hourCount: 48 });
+  const hours = screen.getByTestId('hour-buttons');
+  expect(hours.props.data).toHaveLength(48);
+  const scrollTo = (hour: number) => fireEvent.scroll(hours, { nativeEvent: { contentOffset: { x: hour * 54, y: 0 }, contentSize: { width: 48 * 54, height: 44 }, layoutMeasurement: { width: 380, height: 44 } } });
+  await fireEvent(hours, 'scrollBeginDrag');
+  await scrollTo(11);
+  expect(screen.getByText('Today, Sat 2 Jan')).toBeTruthy();
+  await scrollTo(12);
+  expect(screen.getByText('Sun 3 Jan')).toBeTruthy();
+  await scrollTo(11);
+  expect(screen.getByText('Today, Sat 2 Jan')).toBeTruthy();
+  expect(screen.getByText('Good to fly')).toBeTruthy();
+});
+
+test('the place is a button that lists the saved places', async () => {
+  const toronto = { id: 't', name: 'Toronto, Ontario, Canada', latitude: 43.7, longitude: -79.4 };
+  await show({}, { places: [ottawa, toronto] });
+  await fireEvent.press(screen.getByRole('button', { name: 'Change place: Ottawa, Ontario' }));
+  expect(screen.getByRole('radio', { name: 'Ottawa, Ontario' }).props.accessibilityState.checked).toBe(true);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Toronto, Ontario' }));
+  await waitFor(async () => expect((await loadData()).selectedPlaceId).toBe('t'));
+  expect(screen.queryByRole('radio')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Change place: Toronto, Ontario' }));
+  await fireEvent.press(screen.getByRole('button', { name: strings.now.addPlace }));
+  expect(router.push).toHaveBeenLastCalledWith('/add-place');
+});
+
+test('the top of the summary has the colour of the result', async () => {
+  await show({ change: () => ({ gust10Ms: 20 }) });
+  await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
+  expect(topOfPopup()).toBe(getLevelColors(false).red.back);
+});
+
+test('the summary keeps good times inside and outside the available times apart', async () => {
+  await show({ hourCount: 48, change: (index) => (index === 0 ? { gust10Ms: 20 } : {}), settings: { availableTimes: [{ days: [0], from: 10, to: 12 }] } });
+  await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
+  expect(within(screen.getByTestId('times-available')).getByText('Sun 10:00 to 12:00')).toBeTruthy();
+  expect(within(screen.getByTestId('times-other')).getByText('Sat 13:00 to 17:00')).toBeTruthy();
+});
+
+test('the hours start on the current day, and the arrows change the day', async () => {
   // Noon on Saturday to 11:00 on Monday.
   await show({ hourCount: 48 });
   expect(screen.getByText('Today, Sat 2 Jan')).toBeTruthy();
-  expect(screen.queryByLabelText(/^Sun 3 Jan/)).toBeNull();
   expect(screen.getByRole('button', { name: 'Previous day' }).props.accessibilityState.disabled).toBe(true);
 
   await fireEvent.press(screen.getByLabelText(/^Sat 2 Jan 14:00/));
   await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
   expect(screen.getByText('Sun 3 Jan')).toBeTruthy();
   // The same time of day stays picked.
-  expect(screen.getByLabelText(/^Sun 3 Jan 14:00/).props.accessibilityState.selected).toBe(true);
+  expect(barTime()).toBe('Sun 3 Jan, 14:00: Yes');
 
   await fireEvent.press(screen.getByRole('button', { name: 'Last day' }));
   // Monday ends at 11:00, so its first hour is picked.
-  expect(screen.getByLabelText(/^Mon 4 Jan 0:00/).props.accessibilityState.selected).toBe(true);
+  expect(barTime()).toMatch(/^Mon 4 Jan, 0:00/);
   expect(screen.getByRole('button', { name: 'Next day' }).props.accessibilityState.disabled).toBe(true);
   await fireEvent.press(screen.getByRole('button', { name: 'First day' }));
   expect(screen.getByText('Today, Sat 2 Jan')).toBeTruthy();

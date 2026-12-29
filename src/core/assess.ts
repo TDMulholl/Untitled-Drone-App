@@ -1,3 +1,4 @@
+import type { AvailableTime } from './availableTimes';
 import {
   levelFor, limitKeys, resolveLimits, type DroneSpec, type Edits, type LimitKey, type Limits, type Purpose, type Style,
 } from './limits';
@@ -12,10 +13,11 @@ export interface Settings {
   limitsOff: LimitKey[]; // shown, but never judged
   heightM: number;
   daylightOnly: boolean;
+  availableTimes: AvailableTime[]; // empty when any time is fine
 }
 
 export const defaultSettings: Settings = {
-  drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true,
+  drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, availableTimes: [],
 };
 
 export interface Extras {

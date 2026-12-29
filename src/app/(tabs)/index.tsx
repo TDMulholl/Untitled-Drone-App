@@ -18,6 +18,8 @@ import { HourPicker } from '../../ui/HourPicker';
 import { Button, Words } from '../../ui/kit';
 import { MeasureSheet, type SheetName } from '../../ui/MeasureSheet';
 import { MeasureTiles, PAGE_SPACE } from '../../ui/MeasureTiles';
+import { PlaceButton } from '../../ui/PlaceButton';
+import { PlaceSheet } from '../../ui/PlaceSheet';
 import { shortPlace } from '../../ui/places';
 import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
 import { SummarySheet } from '../../ui/SummarySheet';
@@ -39,9 +41,9 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const { settings } = useSavedData().saved;
   // The time is kept rather than its position, because the list moves on every hour.
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | null>(null);
+  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'place' | null>(null);
   const days = useMemo(() => groupDays(forecast), [forecast]);
-  const { assessments, weather, windows } = forecast;
+  const { assessments, weather, windows, availableWindows } = forecast;
   const { timezone } = weather;
   const index = Math.max(0, assessments.findIndex(({ time }) => time === selectedTime));
   const assessment = assessments[index];
@@ -67,20 +69,21 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
     <>
       <SummaryCard
         placeName={place.name} forecast={forecast} assessment={assessment} isNow={isNow} loading={loading} onRefresh={onRefresh}
-        onOpen={() => setOpenSheet('summary')}
+        onOpen={() => setOpenSheet('summary')} onChangePlace={() => setOpenSheet('place')}
       />
       {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning" style={styles.note}>{strings.now.legalShort}</Words>}
       {isLowSun && <Words kind="warning" style={styles.note}>{strings.now.lowSun}</Words>}
       <HourPicker days={days} selectedIndex={index} onSelect={select} />
       <TimeBar isBare hasDayNames={isTall} days={days} hourIndex={index} onSelect={select} />
       <MeasureTiles assessment={assessment} hour={hour} isDailyKp={forecast.kpDaily[index]} golden={golden} onOpen={setOpenSheet} />
+      {openSheet === 'place' && <PlaceSheet onClose={close} />}
       {openSheet === 'summary' && (
         <SummarySheet
-          title={resultTitle(assessment, isNow)} moment={`${shortPlace(place.name)}, ${describeMoment(days, index)}`} assessment={assessment}
-          warnings={warnings} windows={windows} timezone={timezone} onOpen={setOpenSheet} onClose={close}
+          title={resultTitle(assessment, isNow)} moment={`${shortPlace(place.name)}, ${describeMoment(days, index, false)}`} assessment={assessment}
+          warnings={warnings} windows={windows} availableWindows={availableWindows} timezone={timezone} onOpen={setOpenSheet} onClose={close}
         />
       )}
-      {openSheet !== null && openSheet !== 'summary' && (
+      {openSheet !== null && openSheet !== 'summary' && openSheet !== 'place' && (
         <MeasureSheet name={openSheet} assessment={assessment} hour={hour} golden={golden} onClose={close} />
       )}
     </>
@@ -92,6 +95,7 @@ export default function PreflightScreen() {
   const { saved, ready } = useSavedData();
   const place = saved.places.find(({ id }) => id === saved.selectedPlaceId) ?? null;
   const { data, loading, refresh } = usePlaceForecast(place);
+  const [isChangingPlace, setIsChangingPlace] = useState(false);
   const isUsable = data !== null && data.freshness !== 'expired' && data.assessments.length > 0;
 
   return (
@@ -107,7 +111,8 @@ export default function PreflightScreen() {
         )}
         {place && !isUsable && (
           <>
-            <Words kind="heading">{shortPlace(place.name)}</Words>
+            <PlaceButton name={place.name} color={colors.text} onPress={() => setIsChangingPlace(true)} />
+            {isChangingPlace && <PlaceSheet onClose={() => setIsChangingPlace(false)} />}
             {data && <Words kind="muted">{describeAge(data.ageMinutes)}</Words>}
             {loading && <ActivityIndicator accessibilityLabel={strings.loading} />}
             {!loading && !data && <Words>{strings.now.noForecast}</Words>}

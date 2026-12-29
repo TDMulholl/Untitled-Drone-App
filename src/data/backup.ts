@@ -79,6 +79,9 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     limitsOff: z.array(z.enum(limitKeys as [LimitKey, ...LimitKey[]])).default([]),
     heightM: z.number().min(MIN_HEIGHT_M).max(MAX_HEIGHT_M),
     daylightOnly: z.boolean(),
+    availableTimes: z.array(z.object({
+      days: z.array(z.number().int().min(0).max(6)), from: z.number().int().min(0).max(23), to: z.number().int().min(1).max(24),
+    }).refine(({ from, to }) => from < to)).default([]),
   }),
   units: z.object({
     wind: z.enum(['kmh', 'ms', 'mph', 'kn']),

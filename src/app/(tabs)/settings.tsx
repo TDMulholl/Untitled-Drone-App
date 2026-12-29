@@ -8,6 +8,7 @@ import { useSavedData } from '../../data/SavedDataProvider';
 import { useSettings } from '../../data/useSettings';
 import { useDroneList } from '../../data/useDroneList';
 import { strings } from '../../strings/en';
+import { AvailableTimesCard } from '../../ui/AvailableTimesCard';
 import { BackupCard } from '../../ui/BackupCard';
 import { HeightInput } from '../../ui/HeightInput';
 import { Button, Card, Choices, Page, SwitchRow, Words } from '../../ui/kit';
@@ -102,6 +103,7 @@ export default function SettingsScreen() {
           selected={settings.daylightOnly ? 'day' : 'any'} onSelect={(value) => change({ daylightOnly: value === 'day' })}
         />
       </Card>
+      <AvailableTimesCard />
       <WidgetCard />
       <Words kind="title">{text.limits}</Words>
       <Words kind="muted">{text.limitsHelp}</Words>

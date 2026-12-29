@@ -1,5 +1,6 @@
 import { strings } from '../strings/en';
-import type { Assessment } from './assess';
+import type { Assessment, Settings } from './assess';
+import { availableHours, hasAvailableTimes } from './availableTimes';
 import { localTime } from './localTime';
 
 export interface FlyingWindow {
@@ -10,6 +11,7 @@ export interface FlyingWindow {
 
 const HOUR_MS = 3600_000;
 const WEEK_MS = 7 * 24 * HOUR_MS;
+const CLEAR_WEEKDAY_MS = 6 * 24 * HOUR_MS;
 
 function joinHours(hours: Assessment[], level: FlyingWindow['level'], daylightOnly: boolean): FlyingWindow[] {
   const windows: FlyingWindow[] = [];
@@ -33,9 +35,19 @@ export function findWindows(hours: Assessment[], daylightOnly: boolean): FlyingW
   return [...joinHours(hours, 'yellow', daylightOnly).filter(inFirstWeek), ...green];
 }
 
-export function formatWindow(window: FlyingWindow, timezone: string): string {
+// Good windows inside the pilot's own times. Null when no times are set.
+export function findAvailableWindows(hours: Assessment[], settings: Settings, timezone: string): FlyingWindow[] | null {
+  const { availableTimes, daylightOnly } = settings;
+  if (!hasAvailableTimes(availableTimes)) return null;
+  return joinHours(availableHours(hours, availableTimes, timezone), 'green', daylightOnly);
+}
+
+// With "from", a window six days or more later also gets its date, because the weekday alone is unclear.
+export function formatWindow(window: FlyingWindow, timezone: string, from?: string): string {
   const start = localTime(window.start, timezone);
   const end = localTime(window.end, timezone);
   const endDay = start.dayKey === end.dayKey ? '' : `${end.weekday} `;
-  return `${start.weekday} ${start.clock} ${strings.windowTo} ${endDay}${end.clock}`;
+  const isFar = from !== undefined && Date.parse(window.start) - Date.parse(from) >= CLEAR_WEEKDAY_MS;
+  const date = isFar ? `${start.day} ${strings.forecast.months[start.month - 1]} ` : '';
+  return `${start.weekday} ${date}${start.clock} ${strings.windowTo} ${endDay}${end.clock}`;
 }

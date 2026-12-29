@@ -40,8 +40,8 @@ export function MeasureTile({ name, value, level, note, width, isLine = false, o
 }
 
 const styles = StyleSheet.create({
-  tile: { flexGrow: 1, minHeight: 56, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE - 3, paddingVertical: 6, justifyContent: 'center' },
-  line: { flexGrow: 0, minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tile: { flexGrow: 1, minHeight: 54, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE - 3, paddingVertical: 6, justifyContent: 'center' },
+  line: { flexGrow: 1, minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pressed: { opacity: 0.7 },
   value: { fontSize: 17, lineHeight: 21, fontWeight: '700' },
   small: { fontSize: 12, lineHeight: 16 },

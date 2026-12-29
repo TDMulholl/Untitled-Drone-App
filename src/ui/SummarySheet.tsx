@@ -13,7 +13,7 @@ import { LevelBadge } from './LevelBadge';
 import { describeLimit } from './limitFields';
 import type { SheetName } from './MeasureSheet';
 import { Sheet } from './Sheet';
-import { useColors } from './theme';
+import { useColors, useLevelColors } from './theme';
 
 const order: MeasureLevel[] = ['red', 'yellow', 'none', 'green', 'off'];
 const MAX_WINDOWS = 4;
@@ -26,22 +26,33 @@ interface SummarySheetProps {
   assessment: Assessment;
   warnings: string[];
   windows: FlyingWindow[];
+  availableWindows: FlyingWindow[] | null;
   timezone: string;
   onOpen: (name: SheetName) => void;
   onClose: () => void;
 }
 
 // Every limit with its value, worst first.
-export function SummarySheet({ title, moment, assessment, warnings, windows, timezone, onOpen, onClose }: SummarySheetProps) {
+export function SummarySheet({ title, moment, assessment, warnings, windows, availableWindows, timezone, onOpen, onClose }: SummarySheetProps) {
   const colors = useColors();
+  const topColors = useLevelColors()[assessment.level];
   const { units } = useSavedData().saved;
   const { limits } = useSettings();
   const { measures } = assessment;
   const keys = [...limitKeys].sort((first, second) => order.indexOf(measures[first].level) - order.indexOf(measures[second].level));
-  const coming = windows.filter(({ end }) => end > assessment.time).slice(0, MAX_WINDOWS);
+  const isComing = ({ end }: FlyingWindow) => end > assessment.time;
+  // Windows that are partly inside the pilot's times are already in the first list.
+  const isListed = (window: FlyingWindow) => availableWindows?.some(({ start, end }) => window.start <= start && end <= window.end);
+  const coming = (availableWindows ?? windows).filter(isComing).slice(0, MAX_WINDOWS);
+  const others = availableWindows === null ? [] : windows.filter((window) => isComing(window) && !isListed(window)).slice(0, MAX_WINDOWS);
+  const list = (shown: FlyingWindow[]) => shown.map((window) => (
+    <View key={window.start} style={styles.top}>
+      <Words style={styles.name}>{formatWindow(window, timezone, assessment.time)}</Words>
+      <LevelBadge level={window.level} />
+    </View>
+  ));
   return (
-    <Sheet title={title} onClose={onClose}>
-      <Words kind="muted">{moment}</Words>
+    <Sheet title={title} onClose={onClose} top={<Words style={{ color: topColors.text }}>{moment}</Words>} topColors={topColors}>
       {warnings.map((warning) => <Words key={warning} kind="warning">{warning}</Words>)}
       <Card>
         {keys.map((key, index) => {
@@ -66,16 +77,17 @@ export function SummarySheet({ title, moment, assessment, warnings, windows, tim
           );
         })}
       </Card>
-      <Card>
-        <Words kind="heading">{strings.now.windows}</Words>
-        {coming.length === 0 && <Words>{strings.now.noWindow}</Words>}
-        {coming.map((window) => (
-          <View key={window.start} style={styles.top}>
-            <Words style={styles.name}>{formatWindow(window, timezone)}</Words>
-            <LevelBadge level={window.level} />
-          </View>
-        ))}
+      <Card testID="times-available">
+        <Words kind="heading">{availableWindows === null ? strings.now.windows : strings.now.windowsInTimes}</Words>
+        {coming.length === 0 && <Words>{availableWindows === null ? strings.now.noWindow : strings.now.noAvailableWindow}</Words>}
+        {list(coming)}
       </Card>
+      {others.length > 0 && (
+        <Card testID="times-other">
+          <Words kind="heading">{strings.now.otherWindows}</Words>
+          {list(others)}
+        </Card>
+      )}
       <Words kind="muted">{strings.navDrone.note}</Words>
     </Sheet>
   );
