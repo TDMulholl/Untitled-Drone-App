@@ -15,7 +15,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "ca.tdmulholl.droneweather",
-      "versionCode": 1
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "scheme": "droneweather",
     "platforms": [
@@ -23,7 +26,15 @@
     ],
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-system-ui",
+      [
+        "expo-location",
+        {
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      "@maplibre/maplibre-react-native"
     ]
   }
 }

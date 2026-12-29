@@ -1,0 +1,136 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { getCurrentPositionAsync, requestForegroundPermissionsAsync } from 'expo-location';
+import { router } from 'expo-router';
+
+import PlacesScreen from '../../src/app/(tabs)/places';
+import AddPlaceScreen from '../../src/app/add-place';
+import { getPlaceForecast } from '../../src/data/forecastService';
+import { searchPlaces, type Place } from '../../src/data/placeSearch';
+import { addPlace, removePlace } from '../../src/data/places';
+import { defaultData } from '../../src/data/backup';
+import { loadData } from '../../src/data/store';
+import { strings } from '../../src/strings/en';
+import { makeForecast, ottawa, renderWithData } from './helpers';
+
+jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
+jest.mock('expo-router', () => {
+  const { useEffect } = require('react');
+  return { Stack: { Screen: () => null }, router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn() }, useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+});
+jest.mock('expo-location', () => ({
+  Accuracy: { Low: 2 }, requestForegroundPermissionsAsync: jest.fn(), getCurrentPositionAsync: jest.fn(),
+}));
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const { View } = require('react-native');
+  return { Map: View, Camera: View, Marker: View };
+});
+jest.mock('../../src/data/forecastService', () => ({ getPlaceForecast: jest.fn(), forgetPlace: jest.fn() }));
+jest.mock('../../src/data/placeSearch', () => ({ ...jest.requireActual('../../src/data/placeSearch'), searchPlaces: jest.fn() }));
+
+const place = (name: string, latitude: number): Place => ({ id: `${latitude},-80`, name, latitude, longitude: -80 });
+const windy = place('Windy', 50);
+const late = place('Late', 51);
+const soon = place('Soon', 52);
+const getForecast = getPlaceForecast as jest.Mock;
+const redHour = { gust10Ms: 44 / 3.6 };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  getForecast.mockImplementation(async ({ name }: Place) => makeForecast({
+    change: (index) => (name === 'Windy' || (name === 'Late' && index < 2) ? redHour : {}),
+  }));
+});
+
+const manyPlaces = { places: [windy, late, soon], selectedPlaceId: windy.id, widgetPlaceId: windy.id };
+
+test('places are sorted by next good window, and ones without a window come last', async () => {
+  await renderWithData(<PlacesScreen />, manyPlaces);
+  await screen.findByText('Next good: Sat 14:00 to 17:00');
+  const names = screen.getAllByTestId('place-name').map((node) => node.props.children);
+  expect(names).toEqual(['Soon', 'Late', 'Windy']);
+  expect(screen.getAllByText('Gusts 44 km/h, limit 40')).toHaveLength(2);
+  expect(screen.getByText('No good window')).toBeTruthy();
+});
+
+test('a place with an old or missing forecast shows no colour', async () => {
+  getForecast.mockImplementation(async ({ name }: Place) => (name === 'Soon' ? null : makeForecast({ freshness: 'expired' })));
+  await renderWithData(<PlacesScreen />, { ...manyPlaces, places: [soon, late] });
+  expect(await screen.findByText(strings.places.noForecast)).toBeTruthy();
+  expect(screen.getByText(strings.now.expired)).toBeTruthy();
+  expect(screen.queryByText('Good to fly')).toBeNull();
+});
+
+test('tapping a place opens it on the Now screen', async () => {
+  await renderWithData(<PlacesScreen />, manyPlaces);
+  await fireEvent.press(await screen.findByText('Late'));
+  expect(router.navigate).toHaveBeenCalledWith('/');
+  await waitFor(async () => expect((await loadData()).selectedPlaceId).toBe(late.id));
+});
+
+test('at most three places load at once', async () => {
+  const waiting: (() => void)[] = [];
+  getForecast.mockImplementation(() => new Promise((resolve) => { waiting.push(() => resolve(null)); }));
+  const places = [50, 51, 52, 53, 54].map((latitude) => place(`Place ${latitude}`, latitude));
+  await renderWithData(<PlacesScreen />, { places });
+  await waitFor(() => expect(waiting).toHaveLength(3));
+  await act(async () => waiting[0]());
+  expect(waiting).toHaveLength(4);
+});
+
+test('removing the selected place selects the next, and clears the widget place', () => {
+  const data = { ...defaultData, ...manyPlaces };
+  expect(removePlace(data, windy.id)).toMatchObject({ places: [late, soon], selectedPlaceId: late.id, widgetPlaceId: null });
+  expect(removePlace({ ...data, selectedPlaceId: soon.id }, soon.id).selectedPlaceId).toBe(late.id);
+  expect(removePlace({ ...data, places: [windy] }, windy.id).selectedPlaceId).toBeNull();
+  expect(removePlace(data, late.id)).toMatchObject({ selectedPlaceId: windy.id, widgetPlaceId: windy.id });
+});
+
+test('adding the same spot twice keeps one', () => {
+  const data = addPlace(addPlace(defaultData, soon), { ...soon, name: 'Again' });
+  expect(data.places).toEqual([soon]);
+  expect(data.selectedPlaceId).toBe(soon.id);
+});
+
+test('places can be removed on the screen', async () => {
+  await renderWithData(<PlacesScreen />, manyPlaces);
+  await fireEvent.press(await screen.findByText(strings.places.edit));
+  await fireEvent.press(screen.getByText('Remove Windy'));
+  await waitFor(() => expect(screen.queryByText('Windy')).toBeNull());
+});
+
+test('refusing location still allows a search', async () => {
+  (requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ granted: false });
+  (searchPlaces as jest.Mock).mockResolvedValue([ottawa]);
+  await renderWithData(<AddPlaceScreen />, { places: [], selectedPlaceId: null });
+  await fireEvent.press(screen.getByText(strings.addPlace.useLocation));
+  expect(await screen.findByText(strings.addPlace.locationRefused)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText(strings.addPlace.search), 'Ottawa');
+  await fireEvent.press(screen.getByText(strings.addPlace.searchButton));
+  await fireEvent.press(await screen.findByText('Ottawa, Ontario, Canada'));
+  await waitFor(async () => expect((await loadData()).places).toEqual([ottawa]));
+  expect(router.back).toHaveBeenCalled();
+});
+
+test('the phone location becomes a place', async () => {
+  (requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ granted: true });
+  (getCurrentPositionAsync as jest.Mock).mockResolvedValue({ coords: { latitude: 45.12345, longitude: -75.98765 } });
+  await renderWithData(<AddPlaceScreen />, { places: [], selectedPlaceId: null });
+  await fireEvent.press(screen.getByText(strings.addPlace.useLocation));
+  await waitFor(async () => expect((await loadData()).places[0]).toMatchObject({ name: 'My location', latitude: 45.123 }));
+});
+
+test('a pin on the map becomes a named place', async () => {
+  await renderWithData(<AddPlaceScreen />, { places: [], selectedPlaceId: null });
+  await fireEvent(screen.getByTestId('pin-map'), 'press', { nativeEvent: { lngLat: [-75.5, 45.5] } });
+  await fireEvent.changeText(screen.getByLabelText(strings.addPlace.pinName), 'Back field');
+  await fireEvent.press(screen.getByText(strings.addPlace.savePin));
+  await waitFor(async () => expect((await loadData()).places[0]).toMatchObject({ name: 'Back field', latitude: 45.5, longitude: -75.5 }));
+});
+
+test('a failed search says so', async () => {
+  (searchPlaces as jest.Mock).mockRejectedValue(new Error('offline'));
+  await renderWithData(<AddPlaceScreen />);
+  await fireEvent.changeText(screen.getByLabelText(strings.addPlace.search), 'Ottawa');
+  await fireEvent.press(screen.getByText(strings.addPlace.searchButton));
+  expect(await screen.findByText(strings.addPlace.searchFailed)).toBeTruthy();
+});

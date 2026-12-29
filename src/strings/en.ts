@@ -82,6 +82,34 @@ export const strings = {
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   },
 
+  places: {
+    add: 'Add a place',
+    none: 'No places yet. Add one to see when it is good to fly there.',
+    edit: 'Remove places',
+    done: 'Done',
+    remove: (name: string) => `Remove ${name}`,
+    loading: 'Loading',
+    noWindow: 'No good window',
+    window: (window: string) => `Next good: ${window}`,
+    noForecast: 'No forecast. Connect to the internet.',
+  },
+
+  addPlace: {
+    title: 'Add a place',
+    search: 'Search for a town or city',
+    searchButton: 'Search',
+    noMatch: 'No place found. Try another spelling, or drop a pin on the map.',
+    searchFailed: 'Search is not working. Check the connection and try again.',
+    useLocation: 'Use my location',
+    locationName: 'My location',
+    locationRefused: 'Location is turned off for this app. Search for a place or drop a pin instead.',
+    locationFailed: 'Could not find the location. Search for a place or drop a pin instead.',
+    map: 'Or tap the map to drop a pin',
+    pinName: 'Name for this place',
+    pinDefault: 'Dropped pin',
+    savePin: 'Save this place',
+  },
+
   returnTrip: {
     title: 'Return trip',
     noDrone: 'Pick your drone to check the return trip',

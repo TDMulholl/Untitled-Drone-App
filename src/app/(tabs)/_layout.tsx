@@ -27,6 +27,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: strings.tabs.now, tabBarIcon: icon('quadcopter') }} />
       <Tabs.Screen name="forecast" options={{ title: strings.tabs.forecast, tabBarIcon: icon('calendar-clock') }} />
+      <Tabs.Screen name="places" options={{ title: strings.tabs.places, tabBarIcon: icon('map-marker-multiple') }} />
     </Tabs>
   );
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { Level } from '../core/types';
 import { strings } from '../strings/en';
@@ -24,12 +24,19 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 
 type TextKind = 'title' | 'heading' | 'body' | 'muted' | 'warning';
 
-export function Words({ children, kind = 'body', style }: { children: ReactNode; kind?: TextKind; style?: StyleProp<TextStyle> }) {
+interface WordsProps {
+  children: ReactNode;
+  kind?: TextKind;
+  style?: StyleProp<TextStyle>;
+  testID?: string;
+}
+
+export function Words({ children, kind = 'body', style, testID }: WordsProps) {
   const colors = useColors();
   const color = kind === 'muted' ? colors.muted : kind === 'warning' ? colors.warning : colors.text;
   const isHeading = kind === 'title' || kind === 'heading';
   return (
-    <Text accessibilityRole={isHeading ? 'header' : undefined} style={[styles[kind], { color }, style]}>
+    <Text testID={testID} accessibilityRole={isHeading ? 'header' : undefined} style={[styles[kind], { color }, style]}>
       {children}
     </Text>
   );
@@ -84,6 +91,28 @@ export function Choices<Value extends string>({ options, selected, onSelect }: C
   );
 }
 
+interface FieldProps {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  onSubmit?: () => void;
+  isNumber?: boolean;
+}
+
+export function Field({ label, value, onChangeText, onSubmit, isNumber = false }: FieldProps) {
+  const colors = useColors();
+  return (
+    <View style={styles.field}>
+      <Words kind="muted">{label}</Words>
+      <TextInput
+        accessibilityLabel={label} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
+        keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={onSubmit ? 'search' : 'done'}
+        style={[styles.input, { color: colors.text, borderColor: colors.muted, backgroundColor: colors.card }]}
+      />
+    </View>
+  );
+}
+
 export function LevelBadge({ level, label = strings.levels[level] }: { level: Level; label?: string }) {
   const { back, text } = levelColors[level];
   return <Text style={[styles.badge, { backgroundColor: back, color: text }]}>{label}</Text>;
@@ -105,6 +134,8 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.6 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },
   choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
+  field: { gap: 4 },
+  input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: 16 },
   badge: {
     alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, fontSize: 13, fontWeight: '600',
   },
