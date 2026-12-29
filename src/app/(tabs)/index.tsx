@@ -21,6 +21,7 @@ import { describeReason, formatHeightText, formatMeasure } from '../../ui/descri
 import { HourPicker } from '../../ui/HourPicker';
 import { Button, Card, Choices, Page, SPACE, Words } from '../../ui/kit';
 import { MeasureTile } from '../../ui/MeasureTile';
+import { NavDroneButton } from '../../ui/NavDroneButton';
 import { ReturnTripCard } from '../../ui/ReturnTripCard';
 import { StatusBanner } from '../../ui/StatusBanner';
 
@@ -146,6 +147,7 @@ function HourDetails({ place, forecast }: { place: Place; forecast: PlaceForecas
         assessment={assessment} hour={hour} saved={saved} isDailyKp={forecast.kpDaily[index]}
         goldenHour={describeGoldenHour(place, assessment.time, timezone)}
       />
+      <NavDroneButton />
       <Moisture hour={hour} keptAt={saved.keptAt} onChange={(keptAt) => update((current) => ({ ...current, keptAt }))} />
     </>
   );

@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { SavedDataProvider } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
+import { DisclaimerGate } from '../ui/DisclaimerGate';
 import { useTheme } from '../ui/theme';
 import { WidgetUpdater } from '../widget/WidgetUpdater';
 
@@ -26,7 +27,9 @@ export default function RootLayout() {
   return (
     <SavedDataProvider>
       <WidgetUpdater />
-      <Screens />
+      <DisclaimerGate>
+        <Screens />
+      </DisclaimerGate>
     </SavedDataProvider>
   );
 }

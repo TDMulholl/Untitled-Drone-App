@@ -154,6 +154,7 @@ export default function SettingsScreen() {
         <Choices options={listChoices(text.themes)} selected={saved.theme} onSelect={(theme) => update((current) => ({ ...current, theme }))} />
       </Card>
       <BackupCard />
+      <Button kind="plain" label={strings.about.title} onPress={() => router.push('/about')} />
     </Page>
   );
 }

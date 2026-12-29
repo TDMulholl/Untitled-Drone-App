@@ -252,4 +252,60 @@ export const strings = {
   purposes: {
     general: 'General flying', photo: 'Photo and video', mapping: 'Mapping', inspection: 'Inspection', fpv: 'FPV',
   } satisfies Record<Purpose, string>,
+
+  navDrone: {
+    open: 'Check airspace in NAV Drone',
+    note: 'This app does not check airspace.',
+  },
+
+  disclaimer: {
+    title: 'Before you fly',
+    lines: [
+      'All results are estimates. Weather forecasts can be wrong, and wind near the ground can differ from the forecast.',
+      'The return-trip check is an estimate from still-air numbers. It is not a promise that the drone will get back.',
+      'You are the pilot. You decide if it is safe to fly, and you keep the drone in sight.',
+      'This app does not check airspace, permits, flight restrictions or the law.',
+    ],
+    accept: 'I understand',
+  },
+
+  about: {
+    title: 'About',
+    version: (version: string) => `Version ${version}`,
+    credits: 'Credits',
+    privacy: 'Privacy',
+    licences: 'Software licences',
+    contact: 'Report a problem or an idea',
+    contactHelp: 'Opens the project page on GitHub. Reports there are public.',
+  },
+
+  privacy: {
+    title: 'Privacy',
+    sections: [
+      {
+        title: 'In short',
+        lines: ['There are no accounts, no ads and no tracking. The app has no server of its own, so your places and settings stay on your phone.'],
+      },
+      {
+        title: 'What leaves your phone',
+        lines: [
+          'Open-Meteo gets the coordinates of your saved places, rounded to about 100 m, to send back a forecast. It also gets the words you type in the place search.',
+          'OpenFreeMap gets the area of the map you look at.',
+          'NOAA, CelesTrak and GitHub send files that are the same for everyone: Kp forecasts, satellite orbits and the drone list. They get nothing about your places.',
+          'As with any website, each of these services can see your internet address.',
+        ],
+      },
+      {
+        title: 'Your location',
+        lines: ['The app asks for your approximate location only when you choose to use it for adding a place. It never uses your location in the background.'],
+      },
+      {
+        title: 'Your data',
+        lines: [
+          'An exported file goes only where you send it. It holds your places, drone and settings.',
+          'Uninstalling the app deletes what it stored. Android may keep a backup in your Google account, if backups are on.',
+        ],
+      },
+    ],
+  },
 };

@@ -48,6 +48,22 @@ export function Words({ children, kind = 'body', style, testID }: WordsProps) {
   );
 }
 
+interface LinkTextProps {
+  label: string;
+  detail: string;
+  onPress: () => void;
+}
+
+export function LinkText({ label, detail, onPress }: LinkTextProps) {
+  const colors = useColors();
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityHint={detail} onPress={onPress} style={styles.link}>
+      <Text style={[styles.buttonText, styles.linkText, { color: colors.accent }]}>{label}</Text>
+      <Words kind="muted">{detail}</Words>
+    </Pressable>
+  );
+}
+
 interface ButtonProps {
   label: string;
   onPress: () => void;
@@ -138,6 +154,8 @@ const styles = StyleSheet.create({
     minHeight: SMALLEST_TOUCH, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE + 4, paddingVertical: SPACE / 2,
     alignItems: 'center', justifyContent: 'center',
   },
+  link: { minHeight: SMALLEST_TOUCH, justifyContent: 'center' },
+  linkText: { textDecorationLine: 'underline' },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   faded: { opacity: 0.6 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },

@@ -1,0 +1,23 @@
+# Privacy policy
+
+This is the same text as in the app, under About.
+
+## In short
+
+- There are no accounts, no ads and no tracking. The app has no server of its own, so your places and settings stay on your phone.
+
+## What leaves your phone
+
+- Open-Meteo gets the coordinates of your saved places, rounded to about 100 m, to send back a forecast. It also gets the words you type in the place search.
+- OpenFreeMap gets the area of the map you look at.
+- NOAA, CelesTrak and GitHub send files that are the same for everyone: Kp forecasts, satellite orbits and the drone list. They get nothing about your places.
+- As with any website, each of these services can see your internet address.
+
+## Your location
+
+- The app asks for your approximate location only when you choose to use it for adding a place. It never uses your location in the background.
+
+## Your data
+
+- An exported file goes only where you send it. It holds your places, drone and settings.
+- Uninstalling the app deletes what it stored. Android may keep a backup in your Google account, if backups are on.
