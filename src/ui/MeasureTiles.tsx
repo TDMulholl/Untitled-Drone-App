@@ -4,10 +4,9 @@ import type { Assessment, MeasureLevel } from '../core/assess';
 import { fogRisk } from '../core/fog';
 import type { LimitKey } from '../core/limits';
 import type { HourWeather } from '../core/types';
-import { windAt } from '../core/wind';
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
-import { directionName, formatHeightText, formatMeasure } from './describe';
+import { formatHeightText, formatMeasure } from './describe';
 import type { GoldenHours } from './goldenHour';
 import { MeasureTile } from './MeasureTile';
 import type { SheetName } from './MeasureSheet';
@@ -22,10 +21,9 @@ const worstOf = (first: MeasureLevel, second: MeasureLevel): MeasureLevel =>
 // Short screens get less text and spacing, so the whole page fits.
 export const useIsTall = () => useWindowDimensions().height >= TALL_SCREEN;
 
-// More columns on wide screens, and fewer with large text.
+// Nine cards fill three rows of three. With large text there is room for two in a row.
 export function columnCount(width: number, fontScale: number): number {
   const room = width / Math.max(1, fontScale);
-  if (room >= 600) return 5;
   return room >= 320 ? 3 : 2;
 }
 
@@ -45,17 +43,13 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
   const tileWidth = Math.floor((width - 2 * PAGE_SPACE - (columns - 1) * GAP) / columns);
   const height = formatHeightText(settings.heightM, units);
   const { measures } = assessment;
-  const wind = windAt(hour.winds, settings.heightM);
 
-  const isTall = useIsTall();
-  const longWind = wind ? strings.windAtHeight(height, directionName(wind.directionDeg)) : strings.atHeight(height);
-  const shortWind = wind ? strings.shortWindAtHeight(height, directionName(wind.directionDeg, strings.shortDirections)) : longWind;
 
-  const tile = (key: Exclude<LimitKey, 'tempLow' | 'tempHigh'>, note?: string, spokenNote?: string) => {
+  const tile = (key: Exclude<LimitKey, 'tempLow' | 'tempHigh'>, note?: string) => {
     const { value, level } = measures[key];
     return (
       <MeasureTile
-        key={key} name={strings.measures[key]} width={tileWidth} level={level} note={note} spokenNote={spokenNote}
+        key={key} name={strings.measures[key]} width={tileWidth} level={level} note={note}
         value={value === null ? null : formatMeasure(key, value, units)} onPress={() => onOpen(key)}
       />
     );
@@ -65,8 +59,8 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
   return (
     <>
       <View style={styles.tiles}>
-        {tile('wind', isTall ? longWind : shortWind, longWind)}
-        {tile('gust', isTall ? strings.estimateAtHeight(height) : strings.shortEstimateAtHeight(height), strings.estimateAtHeight(height))}
+        {tile('wind', strings.atHeight(height))}
+        {tile('gust', strings.estimateAtHeight(height))}
         <MeasureTile
           name={strings.measures.tempLow} width={tileWidth} level={worstOf(measures.tempLow.level, measures.tempHigh.level)}
           value={tempC === null ? null : formatMeasure('tempLow', tempC, units)} note={strings.atHeight(height)} onPress={() => onOpen('temperature')}
@@ -81,8 +75,8 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
         {tile('satellites')}
       </View>
       <View style={styles.bottom}>
-        <MeasureTile name={strings.now.height} width={halfWidth} value={height} onPress={() => onOpen('height')} />
-        <MeasureTile name={strings.now.goldenHour} width={halfWidth} value={golden.next ?? strings.now.noGoldenHour} onPress={() => onOpen('goldenHour')} />
+        <MeasureTile isButton hasNoteSpace={false} name={strings.now.height} width={halfWidth} value={height} onPress={() => onOpen('height')} />
+        <MeasureTile hasNoteSpace={false} name={strings.now.goldenHour} width={halfWidth} value={golden.next ?? strings.now.noGoldenHour} onPress={() => onOpen('goldenHour')} />
       </View>
     </>
   );
@@ -90,6 +84,6 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
 
 const styles = StyleSheet.create({
   // Takes most of the spare height, so the page always reaches the menu.
-  tiles: { flexGrow: 6, alignContent: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  tiles: { flexGrow: 6, alignContent: 'stretch', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: GAP },
   bottom: { flexGrow: 1, flexDirection: 'row', gap: GAP },
 });

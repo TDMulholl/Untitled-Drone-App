@@ -9,6 +9,8 @@
 - Added a place button on Preflight, and hours that scroll through every day.
 - Added a flying height card on Preflight, the height on the wind and gust cards, and the wind at different heights in the wind popup.
 - Added a "Now" button beside the date, and the date, arrows and a refresh button at the top of Forecast.
+- Added a place button on Forecast, a search inside the place popup, and a "Next good" button that goes to that time.
+- Changed the cards on Preflight: all the same size, with centred text.
 - Changed the time bar: a quick tap jumps to a time, and a drag moves on from the time it was at.
 - Added the Forecast screen with every hour for 14 days: a time column that stays in place, a heading for each day, units in the column headings, and one colour bar to move through the forecast.
 - Added places, found by name while typing, by pin on a map or by location, and compared by next good window.

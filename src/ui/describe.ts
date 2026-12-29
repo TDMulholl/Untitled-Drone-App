@@ -87,7 +87,7 @@ export function describeMargin(key: LimitKey, value: number | null, limit: Limit
   return (isRed ? text.overLimit : level === 'yellow' ? text.pastCaution : text.belowCaution)(difference);
 }
 
-export const directionName = (bearingDeg: number, names = strings.directions) => names[Math.round(bearingDeg / 45) % 8];
+export const directionName = (bearingDeg: number) => strings.directions[Math.round(bearingDeg / 45) % 8];
 
 export function describeReason(reason: Reason, units: UnitSettings): string {
   const name = strings.measures[reason.key];
@@ -102,8 +102,14 @@ export function describeReason(reason: Reason, units: UnitSettings): string {
 
 export const formatHeightText = (heightM: number, units: UnitSettings) => formatHeight(heightM, units.height);
 
+export interface NextTime {
+  lead: string | null; // what comes before the next good time
+  next: string | null;
+  start: string | null; // set when the next good time is later, so the page can go there
+}
+
 // Says how long a good hour lasts, or else when the next good time is.
-export function describeNext(time: string, forecast: PlaceForecast, { daylightOnly }: Settings): string {
+export function findNext(time: string, forecast: PlaceForecast, { daylightOnly }: Settings): NextTime {
   const { assessments, windows, availableWindows } = forecast;
   const { timezone } = forecast.weather;
   const text = strings.now;
@@ -116,23 +122,27 @@ export function describeNext(time: string, forecast: PlaceForecast, { daylightOn
   };
   const isGood = hour.level === 'green';
   const current = isGood && (availableWindows ?? windows).find((window) => window.level === 'green' && isInside(window));
-  if (current) return goodUntil(current.end);
+  if (current) return { lead: goodUntil(current.end), next: null, start: null };
 
   const isComing = (window: FlyingWindow) => window.end > time && !(isGood && isInside(window));
   const format = (window: FlyingWindow) => formatWindow(window, timezone, time);
-  const describeOther = () => {
-    const other = windows.find(isComing);
-    if (!other) return isGood ? text.noOtherWindow : text.noWindow;
-    return other.level === 'yellow' ? text.nextCareful(format(other)) : text.nextGood(format(other));
-  };
   const available = availableWindows?.find(isComing);
   const isNoneAvailable = availableWindows !== null && !available;
-  const next = available ? text.nextGood(format(available)) : describeOther();
-  if (!isGood) return isNoneAvailable ? `${text.noneInTimes} ${next}` : next;
+  const following = available ?? windows.find(isComing);
+  const next = !following ? (isGood ? text.noOtherWindow : text.noWindow)
+    : following.level === 'yellow' ? text.nextCareful(format(following)) : text.nextGood(format(following));
+  const start = following && following.start > time ? following.start : null;
+  if (!isGood) return { lead: isNoneAvailable ? text.noneInTimes : null, next, start };
 
   // Good weather, but in the dark or outside the pilot's times.
-  const following = assessments.slice(index).find(({ level }) => level !== 'green');
-  const end = following?.time ?? new Date(Date.parse(assessments[assessments.length - 1].time) + HOUR_MS).toISOString();
+  const firstBad = assessments.slice(index).find(({ level }) => level !== 'green');
+  const end = firstBad?.time ?? new Date(Date.parse(assessments[assessments.length - 1].time) + HOUR_MS).toISOString();
   const why = daylightOnly && !hour.isDaylight ? text.dark : isNoneAvailable ? text.noneInTimes : text.outsideTimes;
-  return `${goodUntil(end)}\n${why} ${next}`;
+  return { lead: `${goodUntil(end)}\n${why}`, next, start };
+}
+
+// The same in one text, for places without room for a button.
+export function describeNext(time: string, forecast: PlaceForecast, settings: Settings): string {
+  const { lead, next } = findNext(time, forecast, settings);
+  return [lead, next].filter((part) => part !== null).join(' ');
 }

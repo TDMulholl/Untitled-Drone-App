@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { FlatList, processColor, StyleSheet } from 'react-native';
 
 import ForecastScreen from '../../src/app/(tabs)/forecast';
@@ -8,7 +9,7 @@ import { strings } from '../../src/strings/en';
 import { columnWidths } from '../../src/ui/DayTable';
 import { groupDays } from '../../src/ui/days';
 import { getLevelColors } from '../../src/ui/levelColors';
-import { makeForecast, renderWithData } from './helpers';
+import { makeForecast, ottawa, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
@@ -20,7 +21,7 @@ async function show(options: Parameters<typeof makeForecast>[0] = {}, saved: Par
   const data = makeForecast({ hourCount: 336, startTime: MIDNIGHT, ...options });
   (usePlaceForecast as jest.Mock).mockReturnValue({ data, loading: false, refresh: jest.fn() });
   await renderWithData(<ForecastScreen />, saved);
-  await screen.findByText('Ottawa, Ontario');
+  await screen.findByRole('button', { name: 'Change place: Ottawa, Ontario' });
   return data;
 }
 
@@ -252,4 +253,21 @@ test('an expired forecast shows no colours', async () => {
   await show({ freshness: 'expired', ageMinutes: 1500 });
   expect(screen.getByText(strings.now.expired)).toBeTruthy();
   expect(screen.queryByTestId('time-bar')).toBeNull();
+});
+
+test('the place can be changed here, with a search or a saved place', async () => {
+  const toronto = { id: 't', name: 'Toronto, Ontario, Canada', latitude: 43.7, longitude: -79.4 };
+  await show({}, { places: [ottawa, toronto] });
+  await fireEvent.press(screen.getByRole('button', { name: 'Change place: Ottawa, Ontario' }));
+  expect(screen.getByLabelText(strings.addPlace.search)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Toronto, Ontario' }));
+  expect(await screen.findByRole('button', { name: 'Change place: Toronto, Ontario' })).toBeTruthy();
+  expect(screen.queryByRole('radio')).toBeNull();
+});
+
+test('without a place there is a way to add one', async () => {
+  (usePlaceForecast as jest.Mock).mockReturnValue({ data: null, loading: false, refresh: jest.fn() });
+  await renderWithData(<ForecastScreen />, { places: [], selectedPlaceId: null });
+  await fireEvent.press(await screen.findByRole('button', { name: strings.now.addPlace }));
+  expect(router.push).toHaveBeenCalledWith('/add-place');
 });

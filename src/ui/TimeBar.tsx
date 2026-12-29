@@ -64,7 +64,7 @@ export function TimeBar({ days, hourIndex, onSelect, hasDayNames = true }: TimeB
 
   return (
     <View
-      testID="time-bar" accessible accessibilityRole="adjustable" accessibilityLabel={strings.forecast.bar} accessibilityValue={{ text: moment }}
+      testID="time-bar" hitSlop={4} accessible accessibilityRole="adjustable" accessibilityLabel={strings.forecast.bar} accessibilityValue={{ text: moment }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={step}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
@@ -93,7 +93,7 @@ export function TimeBar({ days, hourIndex, onSelect, hasDayNames = true }: TimeB
 }
 
 const styles = StyleSheet.create({
-  touchArea: { paddingVertical: SPACE / 2 },
+  touchArea: { paddingVertical: SPACE / 3 },
   bar: { flexDirection: 'row', height: 28, borderRadius: 6, overflow: 'hidden' },
   nextDay: { borderLeftWidth: 1, borderColor: '#FFFFFF' },
   labels: { flexDirection: 'row', paddingTop: 2 },
