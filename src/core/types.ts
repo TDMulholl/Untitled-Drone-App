@@ -24,10 +24,22 @@ export interface HourWeather {
   winds: WindAtHeight[]; // sorted by height
 }
 
+// The next hours in steps of 15 minutes, where there is a forecast that fine.
+export interface QuarterWeather {
+  time: string; // the start of the 15 minutes
+  tempC: number | null;
+  dewPointC: number | null;
+  visibilityKm: number | null;
+  gust10Ms: number | null;
+  rainMm: number | null; // for an hour at this rate
+  winds: WindAtHeight[]; // sorted by height, up to 80 m
+}
+
 export interface Forecast {
   placeId: string;
   fetchedAt: string;
   elevationM: number;
   timezone: string;
   hours: HourWeather[];
+  quarters?: QuarterWeather[]; // missing in forecasts saved by an older version
 }

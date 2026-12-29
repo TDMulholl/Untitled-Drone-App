@@ -39,7 +39,7 @@ function PlaceDetails({ forecast, saved }: { forecast?: PlaceForecast | null; sa
   return (
     <>
       <LevelBadge level={assessment.level} label={strings.results[assessment.level]} />
-      <Words>{describeNext(assessment.time, forecast, saved.settings)}</Words>
+      <Words>{describeNext(assessment, forecast, saved.settings)}</Words>
       {forecast.freshness === 'old' && <Words kind="warning">{describeAge(forecast.ageMinutes)}</Words>}
       {reason && <Words kind="muted">{describeReason(reason, saved.units)}</Words>}
     </>

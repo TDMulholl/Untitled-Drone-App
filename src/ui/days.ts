@@ -54,6 +54,10 @@ export function sameTimeOn(days: Day[], hourIndex: number, targetDay: number): n
 // Names one hour, counted from the start of the forecast.
 export function describeMoment(days: Day[], hourIndex: number, hasAnswer = true): string {
   const { dayIndex, hour: { clock, assessment } } = findHour(days, hourIndex);
-  const moment = strings.forecast.moment(days[dayIndex].title, clock);
-  return hasAnswer ? strings.forecast.momentWithAnswer(moment, strings.forecast.answers[assessment.level]) : moment;
+  return describeTime(days[dayIndex].title, clock, hasAnswer ? assessment.level : null);
+}
+
+export function describeTime(dayTitle: string, clock: string, level: Assessment['level'] | null): string {
+  const moment = strings.forecast.moment(dayTitle, clock);
+  return level === null ? moment : strings.forecast.momentWithAnswer(moment, strings.forecast.answers[level]);
 }

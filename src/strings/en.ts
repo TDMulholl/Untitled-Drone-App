@@ -145,6 +145,11 @@ export const strings = {
     satellites: 'Positioning satellites above the horizon, with an open sky. Trees and buildings reduce it.',
   },
   current: (value: string) => `This hour: ${value}`,
+  quarter: {
+    at: (clock: string, value: string) => `At ${clock}: ${value}`,
+    estimate: (from: string, to: string) => `Estimated from the forecasts for ${from} and ${to}.`,
+    wholeHour: (from: string, to: string) => `The forecast gives one value for ${from} to ${to}.`,
+  },
   close: 'Close',
 
   storage: {
@@ -193,6 +198,24 @@ export const strings = {
     },
     marks: { green: '', yellow: ' !', red: ' !!', none: '', off: '' },
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  },
+
+  radar: {
+    open: 'Open the radar',
+    title: (place: string) => `Radar, ${place}`,
+    map: 'Map of the rain or snow around the place',
+    bar: 'Time of the radar image',
+    loading: 'Loading the radar',
+    failed: 'The radar could not be updated. Check the connection and try again.',
+    play: 'Play',
+    pause: 'Pause',
+    measured: (clock: string) => `${clock}, measured`,
+    projected: (clock: string) => `${clock}, projection`,
+    rain: 'Rain',
+    snow: 'Snow',
+    light: 'Light',
+    heavy: 'Heavy',
+    note: 'The projection moves the rain or snow along as it is now. It does not know if it will grow or fade. No radar reaches the grey areas.',
   },
 
   places: {
@@ -402,6 +425,7 @@ export const strings = {
         lines: [
           'Open-Meteo gets the coordinates of your saved places, rounded to about 100 m, to send back a forecast. It also gets what you type in the place search, while you type.',
           'Environment and Climate Change Canada gets the same rounded coordinates of the place on Preflight, if it is in or near Canada, to send back its weather alerts.',
+          'When you open the radar, Environment and Climate Change Canada also gets the area around the place, about 400 km wide, to send back the images.',
           'OpenFreeMap gets the area of the map you look at.',
           'NOAA, CelesTrak and GitHub send files that are the same for everyone: Kp forecasts, satellite orbits and the drone list. They get nothing about your places.',
           'As with any website, each of these services can see your internet address.',

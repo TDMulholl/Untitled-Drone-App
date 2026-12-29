@@ -41,7 +41,7 @@ const gustyAt = (...hours: number[]) => (index: number) => (hours.includes(index
 const nextAt = (index: number, options: Parameters<typeof makeForecast>[0]) => {
   const settings = { ...defaultData.settings, ...options?.settings };
   const forecast = makeForecast({ hourCount: 48, ...options });
-  return describeNext(forecast.assessments[index].time, forecast, settings);
+  return describeNext(forecast.assessments[index], forecast, settings);
 };
 const sunday = { availableTimes: [{ days: [0], from: 10, to: 12 }] };
 
@@ -77,4 +77,25 @@ test('a storm or freezing rain is a reason without numbers', () => {
   const reason = { key: 'rainAmount', level: 'red', value: null, limit: null } as const;
   expect(describeReason({ ...reason, severe: 'thunderstorm' }, units)).toBe('Thunderstorm in the forecast');
   expect(describeReason({ ...reason, level: 'none', severe: 'unknown' }, units)).toBe('Storms and freezing rain: no data');
+});
+
+describe('a quarter inside an hour', () => {
+  const quarterAt = (level: 'green' | 'red', options: Parameters<typeof makeForecast>[0]) => {
+    const forecast = makeForecast({ hourCount: 48, ...options });
+    // 12:15, inside the first hour.
+    return describeNext({ time: '2027-01-02T17:15:00.000Z', level }, forecast, defaultData.settings);
+  };
+
+  test('a good quarter of a good hour lasts as long as the hours do', () => {
+    expect(quarterAt('green', { change: gustyAt(2) })).toBe('Good until Sat 14:00');
+  });
+
+  test('a bad quarter of a good hour points to the next hour', () => {
+    expect(quarterAt('red', { change: gustyAt(2) })).toBe('Next good: Sat 13:00 to 14:00');
+    expect(quarterAt('red', { change: gustyAt(1) })).toBe('Next good: Sat 14:00 to 17:00');
+  });
+
+  test('a good quarter of a bad hour promises nothing about the rest of it', () => {
+    expect(quarterAt('green', { change: gustyAt(0) })).toBe('Next good: Sat 13:00 to 17:00');
+  });
 });
