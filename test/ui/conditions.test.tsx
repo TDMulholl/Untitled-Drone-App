@@ -194,6 +194,12 @@ test('the temperature popup has the low and the high limit', async () => {
   expect(screen.getByTestId('limit-tempHigh')).toBeTruthy();
 });
 
+test('the temperature popup shows the result of the limit that is still on', async () => {
+  await show({ settings: { limitsOff: ['tempLow'] } });
+  await fireEvent.press(screen.getByLabelText(/^Temperature, /));
+  expect(screen.getByText(/°C below caution$/)).toBeTruthy();
+});
+
 test('the summary lists every limit, worst first, with how far each is from it', async () => {
   await show({ settings: { limitsOff: ['kp'] }, change: () => ({ gust10Ms: 44 / 3.6 }) });
   await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));

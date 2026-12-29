@@ -74,13 +74,14 @@ export function MeasureSheet({ name, assessment, hour, golden, onClose }: Measur
     hasHeight && value !== null && strings.atHeight(formatHeightText(settings.heightM, units)),
     name === 'wind' && wind && strings.windFrom(directionName(wind.directionDeg)),
   ].filter(Boolean);
-  // Low and high temperature share one value, so only the limit that is passed is worth showing first.
-  const passed = limits.find((key) => ['red', 'yellow'].includes(assessment.measures[key].level)) ?? mainLimit;
+  // Low and high temperature share one value, so only one result shows: a passed limit, or else one that is on.
+  const levelOf = (key: LimitKey) => assessment.measures[key].level;
+  const shownLimit = limits.find((key) => ['red', 'yellow'].includes(levelOf(key))) ?? limits.find((key) => levelOf(key) !== 'off') ?? mainLimit;
   return (
     <Sheet title={title} onClose={onClose}>
       <Card>
         {name !== 'goldenHour' && <Words kind="heading">{[strings.current(shown), ...where].join(', ')}</Words>}
-        {passed && <LimitResult limitKey={passed} assessment={assessment} />}
+        {shownLimit && <LimitResult limitKey={shownLimit} assessment={assessment} />}
         {name === 'visibility' && fogRisk(hour) === 'likely' && <Words kind="warning">{strings.now.fogLikely}</Words>}
         {name === 'goldenHour' && golden.next === null && <Words>{strings.now.noGoldenHour}</Words>}
         {name === 'goldenHour' && golden.morning !== null && <Words>{strings.now.morning(golden.morning)}</Words>}
