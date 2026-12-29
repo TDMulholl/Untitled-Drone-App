@@ -14,6 +14,7 @@ import { describeNext, describeReason } from '../../ui/describe';
 import { IconButton } from '../../ui/IconButton';
 import { Button, Card, Page, Words } from '../../ui/kit';
 import { LevelBadge } from '../../ui/LevelBadge';
+import { Sheet } from '../../ui/Sheet';
 import { useColors } from '../../ui/theme';
 
 const text = strings.places;
@@ -64,10 +65,21 @@ function LastUpdate({ forecasts, refreshing, onRefresh }: { forecasts: PlaceFore
   );
 }
 
+// Asks before a place is removed, because the X is easy to touch by accident.
+function RemoveSheet({ place, onRemove, onClose }: { place: Place; onRemove: () => void; onClose: () => void }) {
+  return (
+    <Sheet title={text.askRemove(place.name)} onClose={onClose}>
+      <Button label={text.confirmRemove} onPress={onRemove} />
+      <Button kind="plain" label={text.keep} onPress={onClose} />
+    </Sheet>
+  );
+}
+
 export default function PlacesScreen() {
+  const colors = useColors();
   const { saved, update } = useSavedData();
   const { forecasts, refreshing, refresh } = usePlaceForecasts();
-  const [isEditing, setIsEditing] = useState(false);
+  const [placeToRemove, setPlaceToRemove] = useState<Place | null>(null);
 
   const places = [...saved.places].sort((first, second) => sortKey(forecasts[first.id]).localeCompare(sortKey(forecasts[second.id])));
 
@@ -80,23 +92,26 @@ export default function PlacesScreen() {
   const remove = (place: Place) => {
     update((current) => removePlace(current, place.id));
     void forgetPlace(place.id);
+    setPlaceToRemove(null);
   };
 
   return (
     <Page>
+      <Button label={text.add} onPress={() => router.push('/add-place')} />
       {places.length === 0 && <Words>{text.none}</Words>}
       {places.length > 0 && <LastUpdate forecasts={loaded} refreshing={refreshing} onRefresh={refresh} />}
       {places.map((place) => (
         <Card key={place.id}>
           <Pressable accessibilityRole="button" onPress={() => open(place)} style={{ gap: 6 }}>
-            <Words kind="heading" testID="place-name">{place.name}</Words>
+            <View style={styles.name}><Words kind="heading" testID="place-name">{place.name}</Words></View>
             <PlaceDetails forecast={forecasts[place.id]} saved={saved} />
           </Pressable>
-          {isEditing && <Button kind="plain" label={text.remove(place.name)} onPress={() => remove(place)} />}
+          <View style={styles.remove}>
+            <IconButton icon="close" label={text.remove(place.name)} color={colors.muted} onPress={() => setPlaceToRemove(place)} />
+          </View>
         </Card>
       ))}
-      <Button label={text.add} onPress={() => router.push('/add-place')} />
-      {places.length > 0 && <Button kind="plain" label={isEditing ? text.done : text.edit} onPress={() => setIsEditing(!isEditing)} />}
+      {placeToRemove && <RemoveSheet place={placeToRemove} onRemove={() => remove(placeToRemove)} onClose={() => setPlaceToRemove(null)} />}
     </Page>
   );
 }
@@ -104,4 +119,6 @@ export default function PlacesScreen() {
 const styles = StyleSheet.create({
   update: { flexDirection: 'row', alignItems: 'center' },
   words: { flex: 1 },
+  name: { paddingRight: 32 }, // room for the X
+  remove: { position: 'absolute', top: 4, right: 4 },
 });

@@ -27,3 +27,5 @@
 - Added every limit to the drone card in Settings, and what the chosen flying style and purpose change. Limits take less space, and each one says what changed it.
 - Checked the storm and freezing rain warnings against a year of airport reports. The forecast misses most of them, and the app says so.
 - Checked the fog note against a year of airport reports. "Possible" was wrong too often and was left out.
+- Changed Places: "Add a place" is at the top, and an X on each card removes a place after a question.
+- Added a little space between the bottom buttons and the navigation bar of the phone.

@@ -198,9 +198,10 @@ export const strings = {
   places: {
     add: 'Add a place',
     none: 'No places yet. Add one to see when it is good to fly there.',
-    edit: 'Remove places',
-    done: 'Done',
     remove: (name: string) => `Remove ${name}`,
+    askRemove: (name: string) => `Remove ${name}?`,
+    confirmRemove: 'Remove',
+    keep: 'Keep',
     loading: 'Loading',
     noForecast: 'No forecast. Connect to the internet.',
     refresh: 'Update all places',

@@ -106,11 +106,41 @@ test('adding the same spot twice keeps one', () => {
   expect(data.selectedPlaceId).toBe(soon.id);
 });
 
-test('places can be removed on the screen', async () => {
+describe('removing a place', () => {
+  const askToRemoveWindy = async () => {
+    await renderWithData(<PlacesScreen />, manyPlaces);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Remove Windy' }));
+  };
+
+  test('the X asks first, and a yes removes only that place', async () => {
+    await askToRemoveWindy();
+    expect(screen.getByText('Remove Windy?')).toBeTruthy();
+    expect((await loadData()).places).toHaveLength(3);
+    await fireEvent.press(screen.getByRole('button', { name: strings.places.confirmRemove }));
+    await waitFor(async () => expect((await loadData()).places).toEqual([late, soon]));
+    expect(screen.queryByText('Windy')).toBeNull();
+    expect(screen.queryByText('Remove Windy?')).toBeNull();
+  });
+
+  test('a no keeps the place', async () => {
+    await askToRemoveWindy();
+    await fireEvent.press(screen.getByRole('button', { name: strings.places.keep }));
+    expect(screen.queryByText('Remove Windy?')).toBeNull();
+    expect((await loadData()).places).toHaveLength(3);
+  });
+
+  test('the X does not open the place', async () => {
+    await askToRemoveWindy();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+});
+
+test('Add a place comes before the places', async () => {
   await renderWithData(<PlacesScreen />, manyPlaces);
-  await fireEvent.press(await screen.findByText(strings.places.edit));
-  await fireEvent.press(screen.getByText('Remove Windy'));
-  await waitFor(() => expect(screen.queryByText('Windy')).toBeNull());
+  await screen.findByText('Late');
+  const page = JSON.stringify(screen.toJSON());
+  expect(page.indexOf(strings.places.add)).toBeGreaterThan(-1);
+  expect(page.indexOf(strings.places.add)).toBeLessThan(page.indexOf('place-name'));
 });
 
 test('refusing location still allows a search', async () => {
