@@ -23,13 +23,14 @@ import { HourPicker } from '../../ui/HourPicker';
 import { Button, Words } from '../../ui/kit';
 import { LightSheet } from '../../ui/LightSheet';
 import { MeasureSheet, type SheetName } from '../../ui/MeasureSheet';
-import { useIsTall } from '../../ui/MeasureTile';
 import { MeasureTiles, PAGE_SPACE } from '../../ui/MeasureTiles';
 import { momentAt, timeAt } from '../../ui/moment';
 import { PlaceChanger } from '../../ui/PlaceChanger';
 import { shortPlace } from '../../ui/places';
+import { useScreenSize } from '../../ui/screenSize';
 import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
 import { SummarySheet } from '../../ui/SummarySheet';
+import { TEXT } from '../../ui/textSizes';
 import { useColors } from '../../ui/theme';
 import { TimeBar } from '../../ui/TimeBar';
 
@@ -79,7 +80,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   };
   const close = () => setOpenSheet(null);
   const select = (selected: number) => setSelectedTime(timeAt(forecast, selected));
-  const isTall = useIsTall();
+  const { isShort } = useScreenSize();
 
   return (
     <>
@@ -93,7 +94,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
       {isLowSun && <Words kind="warning" style={styles.note}>{strings.now.lowSun}</Words>}
       <HourPicker days={days} selectedIndex={index} nowLevel={forecast.steps[0].level} isAtNow={isNow} onSelect={select} />
       <TimeBar
-        isShort={!isTall} days={days} position={position} stepsPerHour={QUARTERS} moment={describeTime(dayTitle, clock, assessment.level)}
+        isShort={isShort} days={days} position={position} stepsPerHour={QUARTERS} moment={describeTime(dayTitle, clock, assessment.level)}
         label={isNow ? strings.now.currentHour : clock} onSelect={select}
       />
       <MeasureTiles assessment={assessment} hour={hour} isDailyKp={forecast.kpDaily[index]} golden={golden} onOpen={setOpenSheet} />
@@ -119,12 +120,12 @@ export default function PreflightScreen() {
   const { saved, ready } = useSavedData();
   const place = saved.places.find(({ id }) => id === saved.selectedPlaceId) ?? null;
   const { data, loading, refresh } = usePlaceForecast(place);
-  const isTall = useIsTall();
+  const { isShort } = useScreenSize();
   const isUsable = data !== null && data.freshness !== 'expired' && data.assessments.length > 0;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.page }]}>
-      <ScrollView contentContainerStyle={[styles.page, !isTall && styles.shortPage]}>
+      <ScrollView contentContainerStyle={[styles.page, isShort && styles.shortPage]}>
         {!ready && <ActivityIndicator accessibilityLabel={strings.loading} />}
         {ready && <DroneRow />}
         {ready && !place && (
@@ -153,5 +154,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1, padding: PAGE_SPACE, gap: PAGE_SPACE - 2 },
   shortPage: { gap: PAGE_SPACE / 2, paddingVertical: PAGE_SPACE / 2 },
-  note: { fontSize: 13, lineHeight: 17 },
+  note: TEXT.note,
 });

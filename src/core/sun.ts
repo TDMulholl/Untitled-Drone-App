@@ -35,7 +35,7 @@ export function isDaylight(latitude: number, longitude: number, time: string): b
   return sunHeightDeg(latitude, longitude, time) >= CIVIL_TWILIGHT_DEG;
 }
 
-// True when the whole hour is in daylight, so a good window never runs past dusk.
+// True when the whole hour is in daylight, so a flight window never runs past dusk.
 export function isDaylightHour(latitude: number, longitude: number, hourStart: string): boolean {
   const hourEnd = new Date(Date.parse(hourStart) + 3600_000).toISOString();
   return isDaylight(latitude, longitude, hourStart) && isDaylight(latitude, longitude, hourEnd);

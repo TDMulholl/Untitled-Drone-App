@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { localTime } from '../core/localTime';
@@ -16,6 +16,8 @@ import { LICENCE } from '../ui/AlertLine';
 import { Button, Choices, LinkText, Page, SPACE, Words } from '../ui/kit';
 import { shortPlace } from '../ui/places';
 import { RadarMap } from '../ui/RadarMap';
+import { Tappable } from '../ui/Tappable';
+import { TEXT } from '../ui/textSizes';
 import { useColors } from '../ui/theme';
 
 const FRAME_MS = 450;
@@ -115,12 +117,12 @@ function Radar({ place }: { place: Place }) {
         {hasFailed && frames.length === 0 && <Button isSmall label={strings.retry} onPress={retry} />}
         {frames.length > 0 && (
           <View style={styles.row}>
-            <Pressable
+            <Tappable
               accessibilityRole="button" accessibilityLabel={isPlaying ? text.pause : text.play} onPress={play}
               style={[styles.play, { backgroundColor: colors.accent }]}
             >
               <MaterialCommunityIcons name={isPlaying ? 'pause' : 'play'} size={28} color={colors.onAccent} />
-            </Pressable>
+            </Tappable>
             <View style={styles.time}>
               <Words kind="heading">{label}</Words>
               <FrameBar frames={frames} images={images} index={index} newestIndex={newestIndex} label={label} onSelect={pick} />
@@ -161,5 +163,5 @@ const styles = StyleSheet.create({
   scale: { flex: 1, gap: 2 },
   gradient: { height: 10, borderRadius: 5 },
   ends: { flexDirection: 'row', justifyContent: 'space-between' },
-  small: { fontSize: 13, lineHeight: 17 },
+  small: TEXT.small,
 });

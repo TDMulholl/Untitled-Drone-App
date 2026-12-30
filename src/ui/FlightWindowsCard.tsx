@@ -9,8 +9,8 @@ import { Stepper } from './Stepper';
 const text = strings.settings;
 const STEP_MINUTES = 15;
 
-// What counts as a good time to offer: by day or at any time, and how long it has to last.
-export function GoodTimesCard() {
+// What counts as a flight window to offer: by day or at any time, and how long it has to last.
+export function FlightWindowsCard() {
   const { settings: { daylightOnly, shortestMinutes }, change } = useSettings();
   const move = (minutes: number) => change({ shortestMinutes: shortestMinutes + minutes });
   return (

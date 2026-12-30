@@ -24,7 +24,7 @@ test('it shows the place, reason, next window and time of the forecast', () => {
   const forecast = makeForecast({ hourCount: 48, ageMinutes: 5, change: (index) => (index === 0 ? { gust10Ms: 20 } : {}) });
   const state = widgetState(forecast, at(10), defaultData);
   expect(state.reason).toMatch(/^Gusts/);
-  expect(state.nextWindow).toMatch(/^Next good: Sat 13:00/);
+  expect(state.nextWindow).toMatch(/^Next flight window: Sat 13:00/);
   expect(state.age).toBe('Updated Sat 12:05');
   expect(widgetStates(ottawa, forecast, at(10), defaultData).place).toBe('Ottawa');
 });

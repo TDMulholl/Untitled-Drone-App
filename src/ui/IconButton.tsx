@@ -1,6 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+
+import { Tappable } from './Tappable';
 
 interface IconButtonProps {
   icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -12,16 +14,16 @@ interface IconButtonProps {
 
 export function IconButton({ icon, label, color, disabled = false, onPress }: IconButtonProps) {
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled}
-      hitSlop={6} onPress={onPress} style={({ pressed }) => [styles.button, (pressed || disabled) && styles.faded]}
+      hitSlop={6} onPress={onPress} style={[styles.button, disabled && styles.disabled]}
     >
       <MaterialCommunityIcons name={icon} color={color} size={24} />
-    </Pressable>
+    </Tappable>
   );
 }
 
 const styles = StyleSheet.create({
   button: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  faded: { opacity: 0.35 },
+  disabled: { opacity: 0.35 },
 });

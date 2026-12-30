@@ -10,6 +10,7 @@ import { IconButton } from './IconButton';
 import { Button, SPACE, Toggle, Words } from './kit';
 import { limitParts } from './limitFields';
 import { LimitEditor, limitVersion } from './LimitRow';
+import { TEXT } from './textSizes';
 import { useColors } from './theme';
 
 const text = strings.settings;
@@ -108,8 +109,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   limitRow: { minHeight: 40 },
   name: { flex: 1 },
-  words: { lineHeight: 18 },
-  note: { fontSize: 12, lineHeight: 16 },
+  words: { lineHeight: TEXT.note.lineHeight },
+  note: TEXT.small,
   value: { minWidth: 42, textAlign: 'right' },
   lastValue: { minWidth: 62, marginLeft: 4 },
   pencil: { width: 38, alignItems: 'center' },

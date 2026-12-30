@@ -42,7 +42,7 @@ export function findWindows(steps: Assessment[], settings: WindowSettings): Flyi
   return [...joinSteps(steps, 'yellow', settings).filter(inFirstWeek), ...green];
 }
 
-// Good windows inside the pilot's own times. Null when no times are set.
+// Flight windows inside the pilot's own times. Null when no times are set.
 export function findAvailableWindows(steps: Assessment[], settings: Settings, timezone: string): FlyingWindow[] | null {
   const { availableTimes } = settings;
   if (!hasAvailableTimes(availableTimes)) return null;

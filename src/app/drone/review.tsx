@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable } from 'react-native';
+import { Linking } from 'react-native';
 
 import {
   applyDroneChange, resolveLimits, reviewDroneChange, type DroneSpec, type LimitKey, type Style,
@@ -10,6 +10,7 @@ import { useSavedData } from '../../data/SavedDataProvider';
 import { strings } from '../../strings/en';
 import { Button, Card, Choices, Page, Words } from '../../ui/kit';
 import { describePair } from '../../ui/limitFields';
+import { Tappable } from '../../ui/Tappable';
 
 const text = strings.dronePicker;
 const styleOptions = (Object.keys(strings.styles) as Style[]).map((value) => ({ value, label: strings.styles[value] }));
@@ -62,13 +63,13 @@ function Review({ drone }: { drone: DroneSpec }) {
         const label = text.change(strings.settings.names[key], describePair(key, from, units), describePair(key, to, units));
         return (
           <Card key={key}>
-            <Pressable
+            <Tappable
               accessibilityRole="checkbox" accessibilityState={{ checked: isTicked }} accessibilityLabel={label}
               onPress={() => toggle(key)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 }}
             >
               <Words kind="heading">{isTicked ? '☑' : '☐'}</Words>
               <Words style={{ flex: 1 }}>{label}</Words>
-            </Pressable>
+            </Tappable>
             {!isTicked && currentIsLooser && <Words kind="warning">{text.looser}</Words>}
           </Card>
         );

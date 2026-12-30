@@ -22,13 +22,13 @@ test('a window starts and ends on a quarter', () => {
   expect(clocks(findWindows(parts('rgggrrrr'), true))).toEqual(['13:15-14:00']);
 });
 
-test('a good time shorter than the shortest one is left out', () => {
+test('a flight window shorter than the shortest one is left out', () => {
   expect(clocks(findWindows(parts('grggrggg'), true))).toEqual(['13:30-14:00', '14:15-15:00']);
   expect(clocks(findWindows(parts('grggrggg'), true, 15))).toEqual(['13:00-13:15', '13:30-14:00', '14:15-15:00']);
   expect(clocks(findWindows(parts('grggrggg'), true, 45))).toEqual(['14:15-15:00']);
 });
 
-test('without a long enough good time, short good parts belong to the time with care', () => {
+test('without a long enough flight window, short good parts belong to the time with care', () => {
   expect(findWindows(parts('yygyyrrr'), true)).toEqual([{ start: '2027-01-02T13:00:00.000Z', end: '2027-01-02T14:15:00.000Z', level: 'yellow' }]);
 });
 

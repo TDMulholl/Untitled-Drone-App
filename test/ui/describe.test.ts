@@ -50,28 +50,28 @@ test('a good hour says how long it lasts, and nothing about the next one', () =>
   expect(nextAt(0, { change: gustyAt(2) })).toBe('Good until Sat 14:00');
 });
 
-test('an hour that is not good shows the next good time', () => {
-  expect(nextAt(0, { change: gustyAt(0) })).toBe('Next good: Sat 13:00 to 17:00');
+test('an hour that is not good shows the next flight window', () => {
+  expect(nextAt(0, { change: gustyAt(0) })).toBe('Next flight window: Sat 13:00 to 17:00');
 });
 
-test('a good hour in the dark says so before the next good time', () => {
-  expect(nextAt(8, { change: gustyAt(11) })).toMatch(/^Good until Sat 23:00\nDark at this hour\. Next good: Sun \d:\d\d to 17:00$/);
+test('a good hour in the dark says so before the next flight window', () => {
+  expect(nextAt(8, { change: gustyAt(11) })).toMatch(/^Good until Sat 23:00\nDark at this hour\. Next flight window: Sun \d:\d\d to 17:00$/);
   // With "Any time" chosen, the dark doesn't matter.
   expect(nextAt(8, { change: gustyAt(11), settings: { daylightOnly: false } })).toBe('Good until Sat 23:00');
 });
 
-test('with available times, the next good time is looked for inside them', () => {
-  expect(nextAt(0, { change: gustyAt(0), settings: sunday })).toBe('Next good: Sun 10:00 to 12:00');
-  expect(nextAt(0, { settings: sunday })).toMatch(/\nOutside your times\. Next good: Sun 10:00 to 12:00$/);
+test('with available times, the next flight window is looked for inside them', () => {
+  expect(nextAt(0, { change: gustyAt(0), settings: sunday })).toBe('Next flight window: Sun 10:00 to 12:00');
+  expect(nextAt(0, { settings: sunday })).toMatch(/\nOutside your times\. Next flight window: Sun 10:00 to 12:00$/);
   expect(nextAt(22, { settings: sunday })).toBe('Good until Sun 12:00');
 });
 
 test('when nothing good is inside the available times, the next other time shows', () => {
-  expect(nextAt(0, { change: gustyAt(0, 22, 23), settings: sunday })).toBe('None in your times. Next good: Sat 13:00 to 17:00');
+  expect(nextAt(0, { change: gustyAt(0, 22, 23), settings: sunday })).toBe('None in your times. Next flight window: Sat 13:00 to 17:00');
 });
 
-test('without any later good time, a good hour does not claim that there is none now', () => {
-  expect(nextAt(8, { hourCount: 10 })).toBe('Good until Sat 22:00\nDark at this hour. No other good time in this forecast.');
+test('without any later flight window, a good hour does not claim that there is none now', () => {
+  expect(nextAt(8, { hourCount: 10 })).toBe('Good until Sat 22:00\nDark at this hour. No other flight window in this forecast.');
 });
 
 test('a storm or freezing rain is a reason without numbers', () => {
@@ -92,29 +92,29 @@ describe('steps of 15 minutes', () => {
     return describeNext({ time, level }, forecast, settings);
   };
 
-  test('a good time ends on a quarter', () => {
+  test('a flight window ends on a quarter', () => {
     expect(describeAt(0, { quarters: [quarter(45, 20)] })).toBe('Good until Sat 12:45');
     expect(describeAt(15, { quarters: [quarter(45, 20)] })).toBe('Good until Sat 12:45');
   });
 
-  test('the next good time starts on a quarter', () => {
-    expect(describeAt(0, { change: gustyAt(0), quarters: [quarter(15, 20), quarter(30, 2), quarter(45, 2)] })).toBe('Next good: Sat 12:30 to 17:00');
+  test('the next flight window starts on a quarter', () => {
+    expect(describeAt(0, { change: gustyAt(0), quarters: [quarter(15, 20), quarter(30, 2), quarter(45, 2)] })).toBe('Next flight window: Sat 12:30 to 17:00');
   });
 
-  test('a good time that is too short says so and points to a longer one', () => {
+  test('a flight window that is too short says so and points to a longer one', () => {
     const options = { quarters: [quarter(15, 20)] };
-    expect(describeAt(0, options)).toBe('Good only until Sat 12:15. Next good: Sat 12:30 to 17:00');
+    expect(describeAt(0, options)).toBe('Good only until Sat 12:15. Next flight window: Sat 12:30 to 17:00');
     expect(describeAt(0, { ...options, settings: { shortestMinutes: 15 } })).toBe('Good until Sat 12:15');
   });
 
-  test('a short good time inside the available times still says that the next one is outside them', () => {
+  test('a short flight window inside the available times still says that the next one is outside them', () => {
     const settings = { availableTimes: [{ days: [6], from: 12, to: 13 }], shortestMinutes: 60 };
     expect(describeAt(0, { settings, change: gustyAt(1), quarters: [quarter(30, 20)] }))
-      .toBe('Good only until Sat 12:30.\nNone in your times. Next good: Sat 14:00 to 17:00');
+      .toBe('Good only until Sat 12:30.\nNone in your times. Next flight window: Sat 14:00 to 17:00');
   });
 
   test('a time after the forecast has moved on counts from now', () => {
     const forecast = makeForecast({ hourCount: 48, now: at(40), quarters: [quarter(45, 20)] });
-    expect(describeNext(forecast.steps[0], forecast, defaultData.settings)).toBe('Good only until Sat 12:45. Next good: Sat 13:00 to 17:00');
+    expect(describeNext(forecast.steps[0], forecast, defaultData.settings)).toBe('Good only until Sat 12:45. Next flight window: Sat 13:00 to 17:00');
   });
 });

@@ -105,14 +105,14 @@ export function describeReason(reason: Reason, units: UnitSettings): string {
 export const formatHeightText = (heightM: number, units: UnitSettings) => formatHeight(heightM, units.height);
 
 export interface NextTime {
-  lead: string | null; // what comes before the next good time
+  lead: string | null; // what comes before the next flight window
   next: string | null;
-  start: string | null; // set when the next good time is later, so the page can go there
+  start: string | null; // set when the next flight window is later, so the page can go there
 }
 
 type Moment = Pick<Assessment, 'time' | 'level'>;
 
-// Says how long a good time lasts, or else when the next good time is. The time is one of the steps of 15 minutes.
+// Says how long a flight window lasts, or else when the next flight window is. The time is one of the steps of 15 minutes.
 export function findNext({ time, level }: Moment, forecast: PlaceForecast, { daylightOnly, availableTimes }: Settings): NextTime {
   const { steps, windows, availableWindows } = forecast;
   const { timezone } = forecast.weather;

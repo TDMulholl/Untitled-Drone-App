@@ -44,7 +44,7 @@
             {
               "name": "StatusWidget",
               "displayName": "Drone weather",
-              "description": "Good to fly now, and the next good window",
+              "description": "Good to fly now, and the next flight window",
               "ios": null,
               "android": {
                 "minWidth": 180,

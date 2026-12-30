@@ -10,6 +10,7 @@ import { describeOrigin } from './explain';
 import { IconButton } from './IconButton';
 import { Button, Card, Field, SPACE, Toggle, Words } from './kit';
 import { describeLimit, isInOrder, limitField } from './limitFields';
+import { TEXT } from './textSizes';
 import { useColors } from './theme';
 
 const text = strings.settings;
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
   limit: { paddingVertical: SPACE / 2, gap: 4 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   grow: { flex: 1 },
-  name: { fontSize: 16 },
-  origin: { fontSize: 13, lineHeight: 17 },
+  name: TEXT.body,
+  origin: TEXT.small,
   fields: { flexDirection: 'row', gap: SPACE },
 });

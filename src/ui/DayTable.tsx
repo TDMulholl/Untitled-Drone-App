@@ -13,6 +13,7 @@ import { levelLabel, measureName, shownLevel } from './condition';
 import { formatBare, formatMeasure, unitName } from './describe';
 import { Words } from './kit';
 import { hasColor } from './levelColors';
+import { TEXT } from './textSizes';
 import { useColors, useLevelColors } from './theme';
 
 const TIME_WIDTH = 47;
@@ -247,10 +248,10 @@ const styles = StyleSheet.create({
   table: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
   time: { height: '100%', justifyContent: 'center', borderRightWidth: 2, zIndex: 1 },
-  timeText: { textAlign: 'center', fontSize: 13, fontWeight: '700' },
+  timeText: { textAlign: 'center', ...TEXT.note, fontWeight: '700' },
   cellBox: { height: '100%', justifyContent: 'center' },
-  cell: { textAlign: 'center', fontSize: 13 },
-  columnName: { fontSize: 12, fontWeight: '600' },
-  unit: { textAlign: 'center', fontSize: 10 },
+  cell: { textAlign: 'center', ...TEXT.note },
+  columnName: { ...TEXT.small, fontWeight: '600' },
+  unit: { textAlign: 'center', ...TEXT.tiny },
   title: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
 });

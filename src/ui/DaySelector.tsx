@@ -1,14 +1,14 @@
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { strings } from '../strings/en';
 import type { Day } from './days';
 import { IconButton } from './IconButton';
 import { SPACE, Words } from './kit';
+import { useScreenSize } from './screenSize';
+import { Tappable } from './Tappable';
+import { TEXT } from './textSizes';
 import { useColors } from './theme';
 
-const NARROW_WIDTH = 330;
-const TIGHT_WIDTH = 400;
-const SHORT_HEIGHT = 700;
 const text = strings.now;
 
 interface DaySelectorProps {
@@ -29,20 +29,19 @@ export function DaySelector({ days, dayIndex, note, isAtNow, onDay, onNow }: Day
     <IconButton icon={icon} label={label} color={colors.accent} disabled={isOff} onPress={() => onDay(target)} />
   );
   // Between the arrows of a small screen, or with large text, the button goes under the date.
-  const { width, height, fontScale } = useWindowDimensions();
-  const isNarrow = width / Math.max(1, fontScale) < NARROW_WIDTH;
+  const { isShort, isNarrow, isTight: isSmall } = useScreenSize();
   // Beside the button, a small phone has room for the date alone.
-  const isTight = !isAtNow && !isNarrow && width / Math.max(1, fontScale) < TIGHT_WIDTH;
+  const isTight = !isAtNow && !isNarrow && isSmall;
   const nowButton = !isAtNow && (
-    <Pressable
+    <Tappable
       accessibilityRole="button" accessibilityLabel={text.backToNow} hitSlop={6} onPress={onNow}
-      style={({ pressed }) => [styles.now, { borderColor: colors.accent, backgroundColor: colors.control }, pressed && styles.pressed]}
+      style={[styles.now, { borderColor: colors.accent, backgroundColor: colors.control }]}
     >
       <Text maxFontSizeMultiplier={1.3} style={[styles.nowText, { color: colors.accent }]}>{text.currentHour}</Text>
-    </Pressable>
+    </Tappable>
   );
   return (
-    <View testID="day-selector" style={[styles.row, height < SHORT_HEIGHT && styles.shortRow]}>
+    <View testID="day-selector" style={[styles.row, isShort && styles.shortRow]}>
       {arrow('page-first', text.days.first, 0, dayIndex === 0)}
       {arrow('chevron-left', text.days.previous, dayIndex - 1, dayIndex === 0)}
       <View style={styles.date} accessibilityLiveRegion="polite">
@@ -61,11 +60,10 @@ export function DaySelector({ days, dayIndex, note, isAtNow, onDay, onNow }: Day
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  shortRow: { marginVertical: -3 },
+  shortRow: { marginVertical: -4 },
   date: { flex: 1, alignItems: 'center' },
-  dayName: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  note: { fontSize: 12, lineHeight: 14 },
+  dayName: { ...TEXT.body, fontWeight: '600', textAlign: 'center' },
+  note: TEXT.small,
   now: { minHeight: 34, borderRadius: 17, borderWidth: 1, paddingHorizontal: SPACE - 2, justifyContent: 'center' },
-  nowText: { fontSize: 14, fontWeight: '700' },
-  pressed: { opacity: 0.6 },
+  nowText: { ...TEXT.note, fontWeight: '700' },
 });

@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { hasAvailableTimes, type AvailableTime } from '../core/availableTimes';
 import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
 import { Button, Card, SPACE, Words } from './kit';
 import { Stepper } from './Stepper';
+import { Tappable } from './Tappable';
+import { TEXT } from './textSizes';
 import { useColors } from './theme';
 
 const text = strings.settings;
@@ -43,13 +45,13 @@ function TimeEditor({ time, onChange, onRemove }: TimeEditorProps) {
         {MONDAY_FIRST.map((day) => {
           const isOn = days.includes(day);
           return (
-            <Pressable
+            <Tappable
               key={day} accessibilityRole="checkbox" accessibilityState={{ checked: isOn }} accessibilityLabel={text.weekdays[day]}
               onPress={() => onChange({ days: isOn ? days.filter((other) => other !== day) : [...days, day] })}
               style={[styles.day, { borderColor: isOn ? colors.accent : colors.controlBorder, backgroundColor: isOn ? colors.accent : colors.control }]}
             >
               <Text maxFontSizeMultiplier={1.2} style={[styles.dayName, { color: isOn ? colors.onAccent : colors.text }]}>{text.weekdays[day]}</Text>
-            </Pressable>
+            </Tappable>
           );
         })}
       </View>
@@ -87,6 +89,6 @@ const styles = StyleSheet.create({
   time: { gap: SPACE - 2, paddingVertical: SPACE - 2, borderTopWidth: 1 },
   days: { flexDirection: 'row', gap: 4 },
   day: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  dayName: { fontSize: 13, fontWeight: '600' },
+  dayName: { ...TEXT.note, fontWeight: '600' },
   steps: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
 });

@@ -1,12 +1,14 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 
 import { localTime } from '../core/localTime';
 import type { WeatherAlert } from '../data/alerts';
 import { strings } from '../strings/en';
 import { Card, LinkText, SPACE, Words } from './kit';
 import { Sheet } from './Sheet';
+import { Tappable } from './Tappable';
+import { TEXT } from './textSizes';
 import { useColors } from './theme';
 
 const text = strings.alerts;
@@ -40,14 +42,14 @@ export function AlertLine({ alerts, timezone }: { alerts: WeatherAlert[]; timezo
   const label = `${text.line(alerts[0].name)}${alerts.length > 1 ? text.more(alerts.length - 1) : ''}`;
   return (
     <>
-      <Pressable
+      <Tappable
         testID="alerts" accessibilityRole="button" accessibilityLabel={label} accessibilityHint={text.open} onPress={() => setIsOpen(true)}
-        style={({ pressed }) => [styles.line, { borderColor: colors.warning, backgroundColor: colors.card }, pressed && styles.pressed]}
+        style={[styles.line, { borderColor: colors.warning, backgroundColor: colors.card }]}
       >
         <MaterialCommunityIcons name="alert-outline" size={18} color={colors.warning} />
         <Text style={[styles.text, { color: colors.warning }]}>{label}</Text>
         <MaterialCommunityIcons name="chevron-right" size={20} color={colors.warning} />
-      </Pressable>
+      </Tappable>
       {isOpen && (
         <Sheet title={text.title} onClose={() => setIsOpen(false)}>
           {alerts.map((alert) => <AlertCard key={alert.id} alert={alert} timezone={timezone} />)}
@@ -61,6 +63,5 @@ export function AlertLine({ alerts, timezone }: { alerts: WeatherAlert[]; timezo
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: SPACE - 4, paddingVertical: 4 },
-  text: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '700' },
-  pressed: { opacity: 0.7 },
+  text: { flex: 1, ...TEXT.note, fontWeight: '700' },
 });

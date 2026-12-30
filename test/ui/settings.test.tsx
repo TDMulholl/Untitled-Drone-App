@@ -99,7 +99,7 @@ test('a limit can be turned off in the table', async () => {
   expect(threshold('wind')).toEqual(['Wind', 'Off']);
 });
 
-test('the shortest good time moves in steps of 15 minutes, from 15 minutes to 2 hours', async () => {
+test('the shortest flight window moves in steps of 15 minutes, from 15 minutes to 2 hours', async () => {
   await show();
   const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
   expect(screen.getByText('30 min')).toBeTruthy();

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { SavedData } from '../../data/backup';
 import { forgetPlace, type PlaceForecast } from '../../data/forecastService';
@@ -16,6 +16,7 @@ import { Button, Card, Page, Words } from '../../ui/kit';
 import { LevelBadge } from '../../ui/LevelBadge';
 import { placeName } from '../../ui/places';
 import { Sheet } from '../../ui/Sheet';
+import { Tappable } from '../../ui/Tappable';
 import { useColors, useLevelColors } from '../../ui/theme';
 
 const text = strings.places;
@@ -23,7 +24,7 @@ const text = strings.places;
 const isUsable = (forecast: PlaceForecast | null | undefined): forecast is PlaceForecast =>
   Boolean(forecast && forecast.freshness !== 'expired' && forecast.assessments.length > 0);
 
-// Places with a good time inside the pilot's own times come first, then by the earliest good time.
+// Places with a flight window inside the pilot's own times come first, then by the earliest flight window.
 function sortKey(forecast: PlaceForecast | null | undefined): string {
   if (!isUsable(forecast)) return 'none';
   const [available] = forecast.availableWindows ?? [];
@@ -111,10 +112,10 @@ export default function PlacesScreen() {
       {places.map((place) => (
         <Card key={place.id} style={styles.card}>
           <ResultStrip placeId={place.id} forecast={forecasts[place.id]} />
-          <Pressable accessibilityRole="button" onPress={() => open(place)} style={{ gap: 6 }}>
+          <Tappable accessibilityRole="button" onPress={() => open(place)} style={{ gap: 6 }}>
             <View style={styles.name}><Words kind="heading" testID="place-name">{placeName(place.name)}</Words></View>
             <PlaceDetails forecast={forecasts[place.id]} saved={saved} />
-          </Pressable>
+          </Tappable>
           <View style={styles.remove}>
             <IconButton icon="close" label={text.remove(placeName(place.name))} color={colors.muted} onPress={() => setPlaceToRemove(place)} />
           </View>

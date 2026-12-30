@@ -14,7 +14,7 @@ export interface Settings {
   limitsOff: LimitKey[]; // shown, but never judged
   heightM: number;
   daylightOnly: boolean;
-  shortestMinutes: number; // a good time has to last this long to be offered
+  shortestMinutes: number; // a flight window has to last this long to be offered
   availableTimes: AvailableTime[]; // empty when any time is fine
   severeOn: boolean; // freezing rain and thunderstorms turn an hour red
 }

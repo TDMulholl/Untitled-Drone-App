@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Assessment, MeasureLevel } from '../core/assess';
 import { limitKeys, type LimitKey } from '../core/limits';
@@ -14,6 +14,7 @@ import { LevelBadge } from './LevelBadge';
 import { describeLimit } from './limitFields';
 import type { SheetName } from './MeasureSheet';
 import { Sheet } from './Sheet';
+import { Tappable } from './Tappable';
 import { useColors, useLevelColors } from './theme';
 
 const order: MeasureLevel[] = ['red', 'yellow', 'none', 'green', 'off'];
@@ -66,7 +67,7 @@ export function SummarySheet({ title, moment, assessment, note, warnings, window
           const isProblem = level !== 'green' && level !== 'off';
           const shown = value === null ? strings.levels.none : formatMeasure(key, value, units);
           return (
-            <Pressable
+            <Tappable
               key={key} testID={`summary-${key}`} accessibilityRole="button" accessibilityHint={strings.now.openMeasure} onPress={() => onOpen(sheetFor(key))}
               style={[styles.row, !isProblem && styles.shortRow, index > 0 && { borderTopWidth: 1, borderColor: colors.line }]}
             >
@@ -81,7 +82,7 @@ export function SummarySheet({ title, moment, assessment, note, warnings, window
                   {[value !== null && describeMargin(key, value, limits[key], units), describeLimit(key, limits[key], units)].filter(Boolean).join('. ')}
                 </Words>
               )}
-            </Pressable>
+            </Tappable>
           );
         })}
       </Card>

@@ -6,6 +6,7 @@ import { strings } from '../strings/en';
 import type { Day } from './days';
 import { SPACE } from './kit';
 import type { LevelColors } from './levelColors';
+import { TEXT } from './textSizes';
 import { useColors, useLevelColors } from './theme';
 
 const MIN_HOURS_FOR_LABEL = 12;
@@ -144,12 +145,12 @@ const styles = StyleSheet.create({
   nextDay: { borderLeftWidth: 1, borderColor: '#FFFFFF' },
   window: { borderRadius: 6, overflow: 'hidden' },
   labels: { flexDirection: 'row', paddingTop: 2 },
-  label: { textAlign: 'center', fontSize: 11, lineHeight: 14 },
+  label: { textAlign: 'center', ...TEXT.tiny },
   mark: { position: 'absolute', top: -4, width: 8, height: 36, marginLeft: -4, borderRadius: 4, borderWidth: 2 },
   markUnderBubble: { top: 23 },
   // Lower, so the whole page still fits a short screen.
   shortLabels: { paddingTop: 0 },
-  shortLabel: { fontWeight: '600', lineHeight: 13 },
+  shortLabel: { fontWeight: '600' },
   shortBar: { height: 20 },
   shortMark: { height: 28 },
   shortBubbleRow: { height: 23, marginTop: -6 },
@@ -157,5 +158,5 @@ const styles = StyleSheet.create({
   markUnderShortBubble: { top: 13 },
   bubbleRow: { height: 27 },
   bubble: { position: 'absolute', width: BUBBLE_WIDTH, height: 25, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  bubbleText: { fontSize: 16, lineHeight: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  bubbleText: { ...TEXT.body, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

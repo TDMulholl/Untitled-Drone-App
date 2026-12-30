@@ -38,16 +38,16 @@ async function show(options: Options = {}, saved: Partial<SavedData> = {}) {
   await screen.findByText('Ottawa');
 }
 
-test('the main card has only the result, the next good window and the age', async () => {
+test('the main card has only the result, the next flight window and the age', async () => {
   // Noon to 13:00 is gusty, and good hours follow until the evening.
   await show({ change: (index) => (index === 0 ? { gust10Ms: 44 / 3.6 } : {}) });
   expect(screen.getByText('Not now')).toBeTruthy();
-  expect(screen.getByText(/^Next good: Sat 13:00 to 17:00$/)).toBeTruthy();
+  expect(screen.getByText(/^Next flight window: Sat 13:00 to 17:00$/)).toBeTruthy();
   expect(screen.getByText('Updated 12 min ago')).toBeTruthy();
   // The reason is on its own card and in the summary.
   const card = within(screen.getByTestId('main-card'));
   expect(card.getAllByText(/./).map((node) => node.props.children)).toEqual([
-    'Ottawa', 'Updated 12 min ago', 'Not now', 'Next good: Sat 13:00 to 17:00',
+    'Ottawa', 'Updated 12 min ago', 'Not now', 'Next flight window: Sat 13:00 to 17:00',
   ]);
 });
 
@@ -280,7 +280,7 @@ test('the top of the summary has the colour of the result', async () => {
   expect(topOfPopup()).toBe(getLevelColors(false).red.back);
 });
 
-test('the summary keeps good times inside and outside the available times apart', async () => {
+test('the summary keeps flight windows inside and outside the available times apart', async () => {
   await show({ hourCount: 48, change: (index) => (index === 0 ? { gust10Ms: 20 } : {}), settings: { availableTimes: [{ days: [0], from: 10, to: 12 }] } });
   await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
   expect(within(screen.getByTestId('times-available')).getByText('Sun 10:00 to 12:00')).toBeTruthy();
@@ -384,12 +384,12 @@ test('all threshold cards have the same size, with centred text', async () => {
   expect(sizes[0]).toContain('"alignItems":"center"');
 });
 
-test('Next good is a button that moves the hours and the time bar', async () => {
+test('The next flight window is a button that moves the hours and the time bar', async () => {
   await show({ change: (index) => (index < 2 ? { gust10Ms: 44 / 3.6 } : {}) });
-  await fireEvent.press(screen.getByRole('button', { name: 'Next good: Sat 14:00 to 17:00' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Next flight window: Sat 14:00 to 17:00' }));
   expect(barTime()).toBe('Sat 2 Jan, 14:00: Yes');
   expect(screen.getByText('Good until Sat 17:00')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /^Next good/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Next flight window/ })).toBeNull();
   // It does not open the summary.
   expect(screen.queryAllByTestId(/^summary-/)).toHaveLength(0);
 });
@@ -659,10 +659,10 @@ describe('steps of 15 minutes', () => {
     expect(within(screen.getByTestId('bar-bubble')).getByText('Now')).toBeTruthy();
   });
 
-  test('Next good goes to the quarter it starts at', async () => {
+  test('The next flight window goes to the quarter it starts at', async () => {
     const early = [15, 30, 45].map((minutes) => ({ ...quarter, visibilityKm: 20, gust10Ms: minutes < 30 ? 20 : 2, time: new Date(Date.parse('2027-01-02T17:00:00.000Z') + minutes * 60_000).toISOString() }));
     await show({ change: (index) => (index === 0 ? { gust10Ms: 20 } : {}), quarters: early });
-    await fireEvent.press(screen.getByText('Next good: Sat 12:30 to 17:00'));
+    await fireEvent.press(screen.getByText('Next flight window: Sat 12:30 to 17:00'));
     expect(within(screen.getByTestId('bar-bubble')).getByText('12:30')).toBeTruthy();
     expect(screen.getByText('Good to fly')).toBeTruthy();
   });

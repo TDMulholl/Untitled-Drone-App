@@ -9,7 +9,7 @@ import { strings } from '../../strings/en';
 import { AvailableTimesCard } from '../../ui/AvailableTimesCard';
 import { BackupCard } from '../../ui/BackupCard';
 import { ColourblindSwitch } from '../../ui/ColourblindSwitch';
-import { GoodTimesCard } from '../../ui/GoodTimesCard';
+import { FlightWindowsCard } from '../../ui/FlightWindowsCard';
 import { HeightInput } from '../../ui/HeightInput';
 import { Button, Card, Choices, Page, SwitchRow, Words } from '../../ui/kit';
 import { placeName } from '../../ui/places';
@@ -87,7 +87,7 @@ export default function SettingsScreen() {
       <StyleCard />
       <PurposeCard />
       <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />
-      <GoodTimesCard />
+      <FlightWindowsCard />
       <AvailableTimesCard />
       <WidgetCard />
       <Card>

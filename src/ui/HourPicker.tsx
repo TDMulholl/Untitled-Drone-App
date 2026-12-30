@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FlatList, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent,
+  FlatList, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 
 import type { Assessment } from '../core/assess';
@@ -8,6 +8,8 @@ import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import { sameTimeOn, type Day, type DayHour } from './days';
 import { DaySelector } from './DaySelector';
+import { Tappable } from './Tappable';
+import { TEXT } from './textSizes';
 import { useColors, useLevelColors } from './theme';
 
 interface HourPickerProps {
@@ -82,7 +84,7 @@ export function HourPicker({ days, selectedIndex, nowLevel, isAtNow, onSelect }:
           const { back, text: textColor } = levelColors[level];
           const isSelected = index === selectedIndex;
           return (
-            <Pressable
+            <Tappable
               accessibilityRole="button" accessibilityState={{ selected: isSelected }}
               accessibilityLabel={`${title} ${clock}, ${strings.levels[level]}`}
               onPress={() => {
@@ -93,7 +95,7 @@ export function HourPicker({ days, selectedIndex, nowLevel, isAtNow, onSelect }:
             >
               <Text style={[styles.clock, { color: textColor }]}>{index === 0 ? text.currentHour : clock}</Text>
               {showMarks && <Text style={[styles.mark, { color: textColor }]}>{strings.marks[level]}</Text>}
-            </Pressable>
+            </Tappable>
           );
         }}
       />
@@ -103,6 +105,6 @@ export function HourPicker({ days, selectedIndex, nowLevel, isAtNow, onSelect }:
 
 const styles = StyleSheet.create({
   hour: { width: HOUR_WIDTH - 6, marginRight: 6, minHeight: 44, borderRadius: 10, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  clock: { fontSize: 14, fontWeight: '700' },
-  mark: { fontSize: 12, lineHeight: 14, fontWeight: '800' },
+  clock: { ...TEXT.note, fontWeight: '700' },
+  mark: { ...TEXT.small, fontWeight: '800' },
 });

@@ -45,9 +45,9 @@ beforeEach(() => {
 
 const manyPlaces = { places: [windy, late, soon], selectedPlaceId: windy.id, widgetPlaceId: windy.id };
 
-test('places are sorted by next good window, and ones without a window come last', async () => {
+test('places are sorted by next flight window, and ones without a window come last', async () => {
   await renderWithData(<PlacesScreen />, manyPlaces);
-  await screen.findByText('Next good: Sat 14:00 to 17:00');
+  await screen.findByText('Next flight window: Sat 14:00 to 17:00');
   // A place that is good now says until when.
   expect(screen.getByText('Good until Sat 17:00')).toBeTruthy();
   const names = screen.getAllByTestId('place-name').map((node) => node.props.children);
@@ -56,14 +56,14 @@ test('places are sorted by next good window, and ones without a window come last
   expect(screen.getByText(strings.now.noWindow)).toBeTruthy();
 });
 
-test('places with a good time inside the available times come first', async () => {
+test('places with a flight window inside the available times come first', async () => {
   // Late is good from 14:00. Soon is good until 14:00.
   const availableTimes = [{ days: [6], from: 14, to: 16 }];
   getForecast.mockImplementation(async ({ name }: Place) => makeForecast({
     settings: { availableTimes }, change: (index) => ((name === 'Soon') === (index >= 2) ? redHour : {}),
   }));
   await renderWithData(<PlacesScreen />, { places: [soon, late], selectedPlaceId: soon.id, settings: { ...defaultData.settings, availableTimes } });
-  await screen.findByText('Next good: Sat 14:00 to 16:00');
+  await screen.findByText('Next flight window: Sat 14:00 to 16:00');
   expect(screen.getAllByTestId('place-name').map((node) => node.props.children)).toEqual(['Late', 'Soon']);
   expect(screen.getByText(/None in your times/)).toBeTruthy();
 });
@@ -221,7 +221,7 @@ test('a failed search says so', async () => {
 test('coming back to the app loads the places again', async () => {
   const listen = AppState.addEventListener as jest.Mock; // already a mock in the test setup
   await renderWithData(<PlacesScreen />, manyPlaces);
-  await screen.findByText('Next good: Sat 14:00 to 17:00');
+  await screen.findByText('Next flight window: Sat 14:00 to 17:00');
   const before = getForecast.mock.calls.length;
   await act(async () => { for (const [, listener] of listen.mock.calls) listener('active'); });
   expect(getForecast.mock.calls.length).toBe(before + 3);
