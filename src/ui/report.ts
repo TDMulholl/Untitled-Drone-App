@@ -32,7 +32,6 @@ export interface ReportData {
   notes: string;
   official: PlaceAlerts;
   isLowConfidence: boolean;
-  isColourblind: boolean;
   notices: string[]; // what the pilot also sees in the summary, such as an old forecast
   now: string;
 }
@@ -166,8 +165,8 @@ function clientPart(data: ReportData, span: Span | null): string {
   ].join('');
 }
 
-function measureRows({ moment: { assessment, weather }, settings, limits, units, isColourblind }: ReportData): string {
-  const colors = getLevelColors(isColourblind);
+function measureRows({ moment: { assessment, weather }, settings, limits, units }: ReportData): string {
+  const colors = getLevelColors();
   const height = formatHeightText(settings.heightM, units);
   const wind = windAt(weather.winds, settings.heightM);
   const nameOf = (key: LimitKey) => (key === 'wind' ? text.windAt(strings.measures.wind, height) : key === 'gust' ? text.gustAt(strings.measures.gust, height)
@@ -227,12 +226,12 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:.08rem solid #D5DB
 
 // One page as HTML, which the phone turns into a PDF.
 export function makeReport(data: ReportData): string {
-  const { kind, place, forecast, moment: { assessment }, name, job, notes, notices, official, isLowConfidence, isColourblind, now } = data;
+  const { kind, place, forecast, moment: { assessment }, name, job, notes, notices, official, isLowConfidence, now } = data;
   const { timezone, fetchedAt } = forecast.weather;
   const isClient = kind === 'client';
   const span = reportSpan(data.moment, forecast);
-  const { back, text: front } = getLevelColors(isColourblind)[assessment.level];
-  const title = assessment.level === 'red' ? strings.results.redLater : strings.results[assessment.level];
+  const { back, text: front } = getLevelColors()[assessment.level];
+  const title = strings.results[assessment.level];
   const when = span ? `${longDate(span.start, timezone)}, ${clocks(span, timezone)}` : `${longDate(assessment.time, timezone)}, ${localTime(assessment.time, timezone).clock}`;
   const remarks = [isLowConfidence && text.lowConfidence, ...(isClient ? [] : notices), isClient && forecast.freshness === 'old' && strings.age.old].filter((remark) => remark !== false);
   // A full page gets smaller letters, so it stays one page.

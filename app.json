@@ -36,6 +36,7 @@
       ],
       "@maplibre/maplibre-react-native",
       "./plugins/withWidgetRedraw",
+      "./plugins/withWidgetPin",
       [
         "expo-widgets",
         {
@@ -53,6 +54,20 @@
                 "targetCellHeight": 2,
                 "resizeMode": "both",
                 "initialLayout": "./src/widget/StatusWidget.tsx"
+              }
+            },
+            {
+              "name": "QuietWidget",
+              "displayName": "Drone weather, understated",
+              "description": "Good to fly now, and the next flight window",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widget/QuietWidget.tsx"
               }
             }
           ]

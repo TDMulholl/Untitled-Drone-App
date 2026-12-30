@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { defaultSettings, type Settings } from '../core/assess';
 import { limitKeys, type LimitKey } from '../core/limits';
 import type { RecentDrone } from '../core/recentDrones';
+import type { OwnColors } from '../core/resultColors';
 import type { UnitSettings } from '../core/units';
 import type { Place } from './placeSearch';
 
@@ -10,7 +11,7 @@ export type Theme = 'system' | 'light' | 'dark';
 
 export interface Accessibility {
   showMarks: boolean; // adds ! and !! to the colours
-  colourblind: boolean;
+  colourblind: boolean; // goes before resultColors
 }
 
 export interface SavedData {
@@ -24,6 +25,8 @@ export interface SavedData {
   units: UnitSettings;
   theme: Theme;
   accessibility: Accessibility;
+  resultColors: string; // the name of a ready-made theme or the id of own colours
+  ownColors: OwnColors[];
   disclaimerAcceptedAt: string | null;
 }
 
@@ -36,6 +39,7 @@ export const MAX_HEIGHT_M = 1500;
 export const MIN_SHORTEST_MINUTES = 15;
 export const MAX_SHORTEST_MINUTES = 120;
 export const MAX_NAME_LENGTH = 60;
+export const MAX_COLORS_NAME_LENGTH = 24;
 
 export const defaultData: SavedData = {
   version: 1,
@@ -48,6 +52,8 @@ export const defaultData: SavedData = {
   units: { wind: 'kmh', temperature: 'c', distance: 'km', height: 'm', rain: 'mm' },
   theme: 'system',
   accessibility: { showMarks: false, colourblind: false },
+  resultColors: 'standard',
+  ownColors: [],
   disclaimerAcceptedAt: null,
 };
 
@@ -68,6 +74,8 @@ export const droneSchema = z.object({
 
 const limitSchema = z.object({ yellow: z.number(), red: z.number().nullable() });
 const editsSchema = z.partialRecord(z.enum(limitKeys as [string, ...string[]]), limitSchema);
+
+const colorSchema = z.string().regex(/^#[0-9A-F]{6}$/);
 
 const savedDataSchema: z.ZodType<SavedData> = z.object({
   version: z.literal(1),
@@ -105,6 +113,10 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
   }),
   theme: z.enum(['system', 'light', 'dark']),
   accessibility: z.object({ showMarks: z.boolean(), colourblind: z.boolean() }).default(defaultData.accessibility),
+  resultColors: z.string().default(defaultData.resultColors),
+  ownColors: z.array(z.object({
+    id: z.string(), name: z.string().max(MAX_COLORS_NAME_LENGTH), colors: z.object({ green: colorSchema, yellow: colorSchema, red: colorSchema }),
+  })).default([]),
   disclaimerAcceptedAt: z.string().nullable(),
 });
 

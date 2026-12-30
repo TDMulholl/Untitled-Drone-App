@@ -8,6 +8,7 @@ import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
 import { columnWidths } from '../../src/ui/DayTable';
 import { groupDays } from '../../src/ui/days';
+import { readyColors } from '../../src/core/resultColors';
 import { getLevelColors } from '../../src/ui/levelColors';
 import { SelectedTimeProvider, useSelectedTime } from '../../src/ui/SelectedTime';
 import { makeForecast, ottawa, renderWithData } from './helpers';
@@ -59,7 +60,7 @@ const layOut = () => fireEvent(bar(), 'layout', { nativeEvent: { layout: { width
 
 test('one bar holds all days, and its colours follow the hours', async () => {
   await show({ change: (index) => (index === 1 ? { gust10Ms: 20 } : {}) });
-  const { green, red } = getLevelColors(false);
+  const { green, red } = getLevelColors();
   const parts = screen.getAllByTestId('bar-day');
   expect(parts).toHaveLength(14);
   // Four colours for each hour. Each day ends on the first one of the next day, so the colours join up.
@@ -237,7 +238,7 @@ test('marks next to the values show only when switched on', async () => {
 
 test('the bar uses the colourblind colours when they are on', async () => {
   await show({}, { accessibility: { showMarks: false, colourblind: true } });
-  expect(screen.getAllByTestId('bar-day')[0].props.colors[0]).toEqual(processColor(getLevelColors(true).green.back));
+  expect(screen.getAllByTestId('bar-day')[0].props.colors[0]).toEqual(processColor(getLevelColors(readyColors.colourblind).green.back));
 });
 
 test('a limit that is off leaves its column plain', async () => {
@@ -279,7 +280,7 @@ test('the rain column says when it is snow, ice or a storm', async () => {
   await show({ change: (index) => ({ condition: (['snow', 'freezingRain', 'thunderstorm', 'rain'] as const)[index] ?? 'dry', rainMm: index < 4 ? 0.1 : 0 }) });
   const rain = screen.getAllByTestId('cell-rainAmount').slice(1, 6).map((cell) => within(cell).getAllByText(/./).map((node) => node.props.children));
   expect(rain).toEqual([['0.1', 'Snow'], ['0.1', 'Ice'], ['0.1', 'Storm'], ['0.1'], ['0']]);
-  expect(StyleSheet.flatten(screen.getAllByTestId('cell-rainAmount')[2].props.style).backgroundColor).toBe(getLevelColors(false).red.back);
+  expect(StyleSheet.flatten(screen.getAllByTestId('cell-rainAmount')[2].props.style).backgroundColor).toBe(getLevelColors().red.back);
   expect(screen.getByLabelText(/^1:00.*Freezing rain 0.1 mm\/h, Unsafe/)).toBeTruthy();
 });
 

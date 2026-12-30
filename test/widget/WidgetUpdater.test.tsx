@@ -1,8 +1,11 @@
-import { act, waitFor } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
 import { addEventListener, getInitialURL } from 'expo-linking';
+
+import { Text } from 'react-native';
 
 import { loadData } from '../../src/data/store';
 import { refreshWidget } from '../../src/widget/backgroundRefresh';
+import { SelectedTimeProvider, useSummaryRequest } from '../../src/ui/SelectedTime';
 import { WidgetUpdater } from '../../src/widget/WidgetUpdater';
 import { ottawa, renderWithData } from '../ui/helpers';
 
@@ -40,4 +43,18 @@ test('a link to an unknown place changes nothing', async () => {
   await renderWithData(<WidgetUpdater />, { places });
   await waitFor(() => expect(refreshWidget).toHaveBeenCalled(), { timeout: 3000 });
   expect((await loadData()).selectedPlaceId).toBe(ottawa.id);
+});
+
+function Request() {
+  const { isAsked } = useSummaryRequest(calgary.id);
+  return <Text>{isAsked ? 'summary asked' : 'nothing asked'}</Text>;
+}
+
+test('a tap on the widget also asks for the summary, and an older link does not', async () => {
+  await renderWithData(<SelectedTimeProvider><WidgetUpdater /><Request /></SelectedTimeProvider>, { places });
+  await waitFor(() => expect(listen).toHaveBeenCalled());
+  await act(async () => listen.mock.lastCall?.[1]({ url: link }));
+  expect(screen.getByText('nothing asked')).toBeTruthy();
+  await act(async () => listen.mock.lastCall?.[1]({ url: `${link}&summary=1` }));
+  expect(screen.getByText('summary asked')).toBeTruthy();
 });

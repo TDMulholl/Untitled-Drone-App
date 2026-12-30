@@ -5,7 +5,7 @@ import { localTime } from '../core/localTime';
 import type { PlaceAlerts } from '../data/alerts';
 import type { PlaceForecast } from '../data/forecastService';
 import type { Place } from '../data/placeSearch';
-import { shareReport } from '../data/reportFiles';
+import { saveReport, shareReport } from '../data/reportFiles';
 import { useSavedData } from '../data/SavedDataProvider';
 import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
@@ -39,13 +39,15 @@ interface ShareSheetProps {
 // Makes a one-page PDF of the shown time, for a client or for the pilot's own records.
 export function ShareSheet({ place, forecast, moment, dayTitle, official, isLowConfidence, notices, onClose }: ShareSheetProps) {
   const colors = useColors();
-  const { units, reportName, accessibility } = useSavedData().saved;
+  const { units, reportName } = useSavedData().saved;
   const { settings, limits } = useSettings();
   const [kind, setKind] = useState<ReportKind>('client');
   const [job, setJob] = useState('');
   const [notes, setNotes] = useState('');
   const [isNaming, setIsNaming] = useState(false);
-  const [state, setState] = useState<'ready' | 'making' | 'failed'>('ready');
+  // What was tapped last, and how it went.
+  const [action, setAction] = useState<'share' | 'save'>('share');
+  const [state, setState] = useState<'ready' | 'making' | 'saved' | 'failed'>('ready');
 
   const { timezone } = forecast.weather;
   const { time } = moment.assessment;
@@ -55,19 +57,24 @@ export function ShareSheet({ place, forecast, moment, dayTitle, official, isLowC
   const times = span ? `${clock(span.start)} ${strings.windowTo} ${isOtherDay ? `${localTime(span.end, timezone).weekday} ` : ''}${clock(span.end)}` : clock(time);
   const name = reportName.trim();
 
-  const share = async () => {
+  const make = async (next: 'share' | 'save') => {
+    setAction(next);
     setState('making');
     try {
       const html = makeReport({
         kind, place, forecast, moment, settings, limits, units, name, job, notes: kind === 'records' ? notes : '', official, isLowConfidence, notices,
-        isColourblind: accessibility.colourblind, now: new Date().toISOString(),
+        now: new Date().toISOString(),
       });
-      await shareReport(html, reportFileName(kind, place, time, timezone), text.share);
-      setState('ready');
+      const fileName = reportFileName(kind, place, time, timezone);
+      const isSaved = next === 'save' && await saveReport(html, fileName);
+      if (next === 'share') await shareReport(html, fileName, text.share);
+      setState(isSaved ? 'saved' : 'ready');
     } catch {
       setState('failed');
     }
   };
+
+  const isMaking = state === 'making';
 
   return (
     <Sheet title={text.share} onClose={onClose}>
@@ -87,8 +94,16 @@ export function ShareSheet({ place, forecast, moment, dayTitle, official, isLowC
           </Tappable>
         </View>
       )}
-      {state === 'failed' && <Words kind="warning">{text.failed}</Words>}
-      <Button icon="share-variant" label={state === 'making' ? text.making : text.sharePdf} disabled={state === 'making'} onPress={() => void share()} />
+      {state === 'failed' && <Words kind="warning">{text.failed[action]}</Words>}
+      {state === 'saved' && <Words>{text.saved}</Words>}
+      <View style={styles.buttons}>
+        <View style={styles.half}>
+          <Button kind="plain" icon="download" label={isMaking && action === 'save' ? text.making : text.savePdf} disabled={isMaking} onPress={() => void make('save')} />
+        </View>
+        <View style={styles.half}>
+          <Button icon="share-variant" label={isMaking && action === 'share' ? text.making : text.sharePdf} disabled={isMaking} onPress={() => void make('share')} />
+        </View>
+      </View>
     </Sheet>
   );
 }
@@ -96,5 +111,7 @@ export function ShareSheet({ place, forecast, moment, dayTitle, official, isLowC
 const styles = StyleSheet.create({
   name: { flexDirection: 'row', alignItems: 'center', gap: SPACE },
   words: { flex: 1 },
+  buttons: { flexDirection: 'row', gap: SPACE - 4 },
+  half: { flex: 1 },
   strong: { ...TEXT.body, fontWeight: '600' },
 });
