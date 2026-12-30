@@ -14,12 +14,14 @@ export interface Settings {
   limitsOff: LimitKey[]; // shown, but never judged
   heightM: number;
   daylightOnly: boolean;
+  shortestMinutes: number; // a good time has to last this long to be offered
   availableTimes: AvailableTime[]; // empty when any time is fine
   severeOn: boolean; // freezing rain and thunderstorms turn an hour red
 }
 
 export const defaultSettings: Settings = {
-  drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, availableTimes: [], severeOn: true,
+  drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, shortestMinutes: 30,
+  availableTimes: [], severeOn: true,
 };
 
 export interface Extras {

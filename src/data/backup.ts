@@ -30,6 +30,8 @@ export type ImportResult =
 
 export const MIN_HEIGHT_M = 10;
 export const MAX_HEIGHT_M = 1500;
+export const MIN_SHORTEST_MINUTES = 15;
+export const MAX_SHORTEST_MINUTES = 120;
 
 export const defaultData: SavedData = {
   version: 1,
@@ -79,6 +81,7 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     limitsOff: z.array(z.enum(limitKeys as [LimitKey, ...LimitKey[]])).default([]),
     heightM: z.number().min(MIN_HEIGHT_M).max(MAX_HEIGHT_M),
     daylightOnly: z.boolean(),
+    shortestMinutes: z.number().int().multipleOf(15).min(MIN_SHORTEST_MINUTES).max(MAX_SHORTEST_MINUTES).default(defaultSettings.shortestMinutes),
     availableTimes: z.array(z.object({
       days: z.array(z.number().int().min(0).max(6)), from: z.number().int().min(0).max(23), to: z.number().int().min(1).max(24),
     }).refine(({ from, to }) => from < to)).default([]),

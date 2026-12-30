@@ -1,6 +1,8 @@
 import { isLowerWorse, levelFor, type LimitKey, type LimitValues } from '../core/limits';
 import type { Assessment, Reason, Settings } from '../core/assess';
+import { isAvailable } from '../core/availableTimes';
 import { localTime } from '../core/localTime';
+import { QUARTER_MS } from '../core/quarters';
 import {
   formatDistance, formatHeight, formatRain, formatTemperature, formatWind, type UnitSettings,
 } from '../core/units';
@@ -8,7 +10,6 @@ import { formatWindow, type FlyingWindow } from '../core/windows';
 import type { PlaceForecast } from '../data/forecastService';
 import { strings } from '../strings/en';
 
-const HOUR_MS = 3600_000;
 const KM_PER_MILE = 1.609344;
 const plainNumber = (value: number) => String(Math.round(value * 10) / 10);
 
@@ -111,41 +112,42 @@ export interface NextTime {
 
 type Moment = Pick<Assessment, 'time' | 'level'>;
 
-// Says how long a good time lasts, or else when the next good time is. The time is an hour or a quarter inside one.
-export function findNext({ time, level }: Moment, forecast: PlaceForecast, { daylightOnly }: Settings): NextTime {
-  const { assessments, windows, availableWindows } = forecast;
+// Says how long a good time lasts, or else when the next good time is. The time is one of the steps of 15 minutes.
+export function findNext({ time, level }: Moment, forecast: PlaceForecast, { daylightOnly, availableTimes }: Settings): NextTime {
+  const { steps, windows, availableWindows } = forecast;
   const { timezone } = forecast.weather;
   const text = strings.now;
-  const index = assessments.findLastIndex((assessment) => assessment.time <= time);
-  const hour = assessments[index];
-  const hourEnd = new Date(Date.parse(hour.time) + HOUR_MS).toISOString();
+  const index = Math.max(0, steps.findLastIndex((step) => step.time <= time));
+  const step = steps[index];
   const isInside = ({ start, end }: FlyingWindow) => start <= time && time < end;
-  const goodUntil = (end: string) => {
+  const nameTime = (end: string) => {
     const { weekday, clock } = localTime(end, timezone);
-    return text.goodUntil(`${weekday} ${clock}`);
+    return `${weekday} ${clock}`;
   };
-  const isGood = hour.level === 'green' && level === 'green';
+  const isGood = step.level === 'green' && level === 'green';
   const current = isGood && (availableWindows ?? windows).find((window) => window.level === 'green' && isInside(window));
-  if (current) return { lead: goodUntil(current.end), next: null, start: null };
+  if (current) return { lead: text.goodUntil(nameTime(current.end)), next: null, start: null };
 
   const isComing = (window: FlyingWindow) => window.end > time && !(isGood && isInside(window));
-  // When this quarter isn't good but its hour is, the good time goes on from the next hour.
-  const goOn = (list: FlyingWindow[]) => list.filter(isComing).map((window) =>
-    (time > hour.time && isInside(window) ? { ...window, start: hourEnd } : window)).filter(({ start, end }) => start < end);
   const format = (window: FlyingWindow) => formatWindow(window, timezone, time);
-  const available = goOn(availableWindows ?? [])[0];
+  const available = availableWindows?.find(isComing);
   const isNoneAvailable = availableWindows !== null && !available;
-  const following = available ?? goOn(windows)[0];
+  const following = available ?? windows.find(isComing);
   const next = !following ? (isGood ? text.noOtherWindow : text.noWindow)
     : following.level === 'yellow' ? text.nextCareful(format(following)) : text.nextGood(format(following));
   const start = following && following.start > time ? following.start : null;
   if (!isGood) return { lead: isNoneAvailable ? text.noneInTimes : null, next, start };
 
-  // Good weather, but in the dark or outside the pilot's times.
-  const firstBad = assessments.slice(index).find(({ level }) => level !== 'green');
-  const end = firstBad?.time ?? new Date(Date.parse(assessments[assessments.length - 1].time) + HOUR_MS).toISOString();
-  const why = daylightOnly && !hour.isDaylight ? text.dark : isNoneAvailable ? text.noneInTimes : text.outsideTimes;
-  return { lead: `${goodUntil(end)}\n${why}`, next, start };
+  // Good weather, but too short, in the dark or outside the pilot's times.
+  const endOf = (isStillGood: (candidate: Assessment) => boolean) => {
+    const stop = steps.slice(index).find((candidate) => !isStillGood(candidate));
+    return nameTime(stop?.time ?? new Date(Date.parse(steps[steps.length - 1].time) + QUARTER_MS).toISOString());
+  };
+  const isUsable = (candidate: Assessment) => candidate.level === 'green' && (candidate.isDaylight || !daylightOnly) &&
+    (availableWindows === null || isAvailable(candidate.time, availableTimes, timezone));
+  if (isUsable(step)) return { lead: text.goodOnlyUntil(endOf(isUsable)) + (isNoneAvailable ? `\n${text.noneInTimes}` : ''), next, start };
+  const why = daylightOnly && !step.isDaylight ? text.dark : isNoneAvailable ? text.noneInTimes : text.outsideTimes;
+  return { lead: `${text.goodUntil(endOf((candidate) => candidate.level === 'green'))}\n${why}`, next, start };
 }
 
 // The same in one text, for places without room for a button.

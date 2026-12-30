@@ -1,5 +1,6 @@
 import { assessHour, type Assessment } from '../core/assess';
 import { countSatellites, type Orbit, type OrbitSet } from '../core/satellites';
+import { assessSteps } from '../core/steps';
 import { isDaylightHour } from '../core/sun';
 import type { Forecast } from '../core/types';
 import { findAvailableWindows, findWindows, type FlyingWindow } from '../core/windows';
@@ -15,6 +16,7 @@ export type Source = 'weather' | 'kp' | 'orbits';
 
 export interface PlaceForecast {
   assessments: Assessment[]; // from the hour in progress onwards
+  steps: Assessment[]; // the same for every 15 minutes, from the ones in progress onwards
   weather: Forecast; // the same hours as assessments
   satellitesAt: (time: string) => number | null; // for times between the hours
   kpDaily: boolean[]; // true where Kp is one value for the whole day
@@ -112,14 +114,23 @@ async function buildForecast(place: Place, saved: SavedData, now: number, failur
     isDaylight: isDaylightHour(place.latitude, place.longitude, hour.time),
   }, saved.settings));
 
+  const { latitude, longitude } = place;
+  const satellitesAt = (time: string) => (orbits ? countSatellites(orbits, latitude, longitude, current.elevationM, time) : null);
+  // The steps take a moment on a phone.
+  await letScreenUpdate();
+  const steps = assessSteps({
+    hours, quarters: current.quarters, assessments, satellitesAt, latitude, longitude, now, settings: saved.settings,
+  });
+
   const ageMinutes = Math.max(0, Math.floor((now - weather.fetchedAt) / MINUTE_MS));
   return {
     assessments,
+    steps,
     weather: current,
-    satellitesAt: (time) => (orbits ? countSatellites(orbits, place.latitude, place.longitude, current.elevationM, time) : null),
+    satellitesAt,
     kpDaily: kpValues.map((value) => value?.daily ?? false),
-    windows: findWindows(assessments, saved.settings.daylightOnly),
-    availableWindows: findAvailableWindows(assessments, saved.settings, weather.data.timezone),
+    windows: findWindows(steps, saved.settings),
+    availableWindows: findAvailableWindows(steps, saved.settings, weather.data.timezone),
     ageMinutes,
     freshness: ageMinutes > EXPIRED_MINUTES ? 'expired' : ageMinutes > OLD_MINUTES ? 'old' : 'fresh',
     failures,

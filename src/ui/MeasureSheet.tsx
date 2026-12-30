@@ -98,7 +98,7 @@ export function MeasureSheet({ name, assessment, hour, quarter = null, onClose }
     <Sheet title={mainLimit && mainLimit !== 'tempLow' ? measureName(mainLimit, assessment) : title} onClose={onClose} top={top} topColors={topColors}>
       {(name === 'rainChance' || name === 'rainAmount') && <Button label={strings.radar.open} onPress={openRadar} />}
       {limits.length > 0 && (
-        <LimitList limitKeys={limits} isInPopup>{name === 'rainAmount' ? <SevereSwitch /> : undefined}</LimitList>
+        <LimitList limitKeys={limits}>{name === 'rainAmount' ? <SevereSwitch /> : undefined}</LimitList>
       )}
       {name === 'wind' && <WindHeights hour={hour} />}
       {hasHeight && <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />}

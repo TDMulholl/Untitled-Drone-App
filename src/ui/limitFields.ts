@@ -86,12 +86,16 @@ export function describeLimit(key: LimitKey, limit: LimitValues, units: UnitSett
     : strings.settings.bothLimits(yellow, formatMeasure(key, limit.red, units));
 }
 
-// Both numbers with the unit once, such as "20 / 35 km/h".
-export function describePair(key: LimitKey, limit: LimitValues, units: UnitSettings): string {
-  if (limit.red === null) return formatMeasure(key, limit.yellow, units);
+// Both numbers with the unit once, such as "20" and "35 km/h".
+export function limitParts(key: LimitKey, limit: LimitValues, units: UnitSettings): [string, string | null] {
+  if (limit.red === null) return [formatMeasure(key, limit.yellow, units), null];
   const red = formatMeasure(key, limit.red, units);
   const yellow = key === 'tempLow' || key === 'tempHigh'
     ? formatTemperature(limit.yellow, units.temperature)
     : formatMeasure(key, limit.yellow, units).replace(/ ?[^\d.,-].*$/, '');
-  return `${yellow} / ${red}`;
+  return [yellow, red];
 }
+
+// Such as "20 / 35 km/h".
+export const describePair = (key: LimitKey, limit: LimitValues, units: UnitSettings) =>
+  limitParts(key, limit, units).filter((part) => part !== null).join(' / ');

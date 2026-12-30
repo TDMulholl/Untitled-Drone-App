@@ -10,6 +10,7 @@ import { describeAge } from './age';
 import { findNext } from './describe';
 import { IconButton } from './IconButton';
 import { SPACE } from './kit';
+import { useIsTall } from './MeasureTile';
 import { PlaceChanger } from './PlaceChanger';
 import { useLevelColors } from './theme';
 
@@ -43,7 +44,7 @@ export function SummaryCard({ placeName, forecast, assessment, isNow, loading, h
   const isNarrow = width / Math.max(1, fontScale) < NARROW_WIDTH;
   const age = <Text style={[styles.small, { color: text }]}>{loading ? strings.age.refreshing : describeAge(forecast.ageMinutes)}</Text>;
   return (
-    <View testID="main-card" style={[styles.card, { backgroundColor: back }]}>
+    <View testID="main-card" style={[styles.card, !useIsTall() && styles.shortCard, { backgroundColor: back }]}>
       <View style={styles.top}>
         <View style={styles.placeSpace}>
           <PlaceChanger name={placeName} color={text} />
@@ -77,6 +78,7 @@ export function SummaryCard({ placeName, forecast, assessment, isNow, loading, h
 
 const styles = StyleSheet.create({
   card: { flexGrow: 1, borderRadius: 14, paddingLeft: SPACE, paddingTop: 2, paddingBottom: SPACE / 2 },
+  shortCard: { paddingBottom: 4 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   placeSpace: { flex: 1 },
   small: { fontSize: 13, lineHeight: 17 },

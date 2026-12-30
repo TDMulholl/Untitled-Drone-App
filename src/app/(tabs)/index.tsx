@@ -23,7 +23,8 @@ import { HourPicker } from '../../ui/HourPicker';
 import { Button, Words } from '../../ui/kit';
 import { LightSheet } from '../../ui/LightSheet';
 import { MeasureSheet, type SheetName } from '../../ui/MeasureSheet';
-import { MeasureTiles, PAGE_SPACE, useIsTall } from '../../ui/MeasureTiles';
+import { useIsTall } from '../../ui/MeasureTile';
+import { MeasureTiles, PAGE_SPACE } from '../../ui/MeasureTiles';
 import { momentAt, timeAt } from '../../ui/moment';
 import { PlaceChanger } from '../../ui/PlaceChanger';
 import { shortPlace } from '../../ui/places';
@@ -52,10 +53,9 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const official = usePlaceAlerts(place);
   const { assessments, windows, availableWindows } = forecast;
   const { timezone } = forecast.weather;
-  const { index, position, assessment, weather: hour, isEstimate } = useMemo(
+  const { index, position, isNow, assessment, weather: hour, isEstimate } = useMemo(
     () => momentAt(place, forecast, settings, selectedTime), [place, forecast, settings, selectedTime],
   );
-  const isNow = position === 0;
   const { clock } = localTime(assessment.time, timezone);
   const dayTitle = days[findHour(days, index).dayIndex].title;
   const moment = describeTime(dayTitle, clock, null);
@@ -78,8 +78,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
     official.refresh();
   };
   const close = () => setOpenSheet(null);
-  const select = (selected: number) => setSelectedTime(timeAt(forecast, selected, Date.now()));
-  // Without the day names, the page still fits a short screen.
+  const select = (selected: number) => setSelectedTime(timeAt(forecast, selected));
   const isTall = useIsTall();
 
   return (
@@ -92,9 +91,9 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
       <AlertLine alerts={official.alerts} timezone={timezone} />
       {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning" style={styles.note}>{strings.now.legalShort}</Words>}
       {isLowSun && <Words kind="warning" style={styles.note}>{strings.now.lowSun}</Words>}
-      <HourPicker days={days} selectedIndex={index} isAtNow={isNow} onSelect={select} />
+      <HourPicker days={days} selectedIndex={index} nowLevel={forecast.steps[0].level} isAtNow={isNow} onSelect={select} />
       <TimeBar
-        hasDayNames={isTall} days={days} position={position} stepsPerHour={QUARTERS} moment={describeTime(dayTitle, clock, assessment.level)}
+        isShort={!isTall} days={days} position={position} stepsPerHour={QUARTERS} moment={describeTime(dayTitle, clock, assessment.level)}
         label={isNow ? strings.now.currentHour : clock} onSelect={select}
       />
       <MeasureTiles assessment={assessment} hour={hour} isDailyKp={forecast.kpDaily[index]} golden={golden} onOpen={setOpenSheet} />

@@ -4,7 +4,7 @@
 
 ## How it works
 
-- The app stores the next 24 hours of results in the widget, one per hour. The widget picks the hour itself each time Android draws it, so it moves on, and turns grey after 24 hours, without the app or the network.
+- The app stores the next 24 hours of results in the widget, in steps of 15 minutes, with equal neighbours stored once. The widget picks the step itself each time Android draws it, so it moves on, and turns grey after 24 hours, without the app or the network.
 - A background task fetches a new forecast about every 30 minutes. Android decides the exact time, and runs it only with a network connection.
 - `expo-widgets` tells Android never to redraw a widget by itself. `plugins/withWidgetRedraw.js` changes that to every 30 minutes, the shortest time Android allows. Without it, an offline phone would keep an old colour.
 

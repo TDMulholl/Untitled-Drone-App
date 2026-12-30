@@ -32,3 +32,10 @@
 - Added a rain and snow radar behind the rain cards, from Environment Canada: the last hour, and a projection of about an hour.
 - Added steps of 15 minutes on Preflight, with the time in a bubble on the time bar. Where the forecast has only hours, values in between are estimates, and the popups say so.
 - Changed the time bar: it shows 7 days and scrolls along to the last one. A slow drag moves in small steps, and a fast one follows the finger.
+- Changed "Next good" and "Good until" to steps of 15 minutes on Preflight, Places and the widget. A good time has to last 30 minutes, which can be set from 15 minutes to 2 hours.
+- Changed "Now" to the 15 minutes in progress.
+- Changed Settings: the limits are changed and turned off in the table of the drone card, and the separate list is gone.
+- Changed the summary popup: problems keep their detail, and good measures take one line.
+- Changed Places: a strip in the colour of the result on each card, and names without "Canada".
+- Added the time bubble on Forecast, and day letters under the time bar on short screens, where Preflight now fits completely.
+- Added colourblind mode to the first start.

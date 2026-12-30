@@ -15,6 +15,7 @@ jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 
+const bubble = () => within(screen.getByTestId('bar-bubble')).getByText(/./).props.children;
 const MIDNIGHT = '2027-01-02T05:00:00.000Z';
 
 async function show(options: Parameters<typeof makeForecast>[0] = {}, saved: Partial<SavedData> = {}) {
@@ -68,13 +69,13 @@ test('a quick tap on the bar moves the table to that time', async () => {
   const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
   await show({ change: (index) => (index === 38 ? { gust10Ms: 20 } : {}) });
   expect(screen.getByText('Today, Sat 2 Jan')).toBeTruthy();
-  expect(screen.getByText('0:00: Yes')).toBeTruthy();
+  expect(bubble()).toBe('Now');
   await layOut();
   await touch('responderGrant', 38.5);
   // Nothing moves until the finger is lifted.
-  expect(screen.getByText('0:00: Yes')).toBeTruthy();
+  expect(bubble()).toBe('Now');
   await touch('responderRelease', 38.5);
-  expect(screen.getByText('14:00: No')).toBeTruthy();
+  expect(bubble()).toBe('14:00');
   // One day title and 38 rows are above it, and the day title stays in view.
   expect(scroll).toHaveBeenLastCalledWith({ offset: TITLE + 38 * ROW, animated: false });
 });
@@ -143,7 +144,7 @@ test('scrolling the table moves the mark on the bar', async () => {
   await fireEvent(list, 'scrollBeginDrag');
   await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: TITLE + 30 * ROW }, contentSize: { width: 900, height: 14000 }, layoutMeasurement: { width: 900, height: 500 } } });
   expect(within(screen.getByTestId('day-selector')).getByText('Sun 3 Jan')).toBeTruthy();
-  expect(screen.getByText('6:00: Yes')).toBeTruthy();
+  expect(bubble()).toBe('6:00');
 });
 
 test('a screen reader can move the bar by a day', async () => {
@@ -278,4 +279,11 @@ test('the rain column says when it is snow, ice or a storm', async () => {
   expect(rain).toEqual([['0.1', 'Snow'], ['0.1', 'Ice'], ['0.1', 'Storm'], ['0.1'], ['0']]);
   expect(StyleSheet.flatten(screen.getAllByTestId('cell-rainAmount')[2].props.style).backgroundColor).toBe(getLevelColors(false).red.back);
   expect(screen.getByLabelText(/^1:00.*Freezing rain 0.1 mm\/h, Unsafe/)).toBeTruthy();
+});
+
+test('the bar has the time in a bubble, in full hours', async () => {
+  await show();
+  expect(bubble()).toBe('Now');
+  await fireEvent.press(screen.getByLabelText('Next day'));
+  expect(bubble()).toBe('0:00');
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { MIN_TEXT_LENGTH, searchPlaces, type Place } from '../data/placeSearch';
 import { strings } from '../strings/en';
+import { placeName } from './places';
 import { Button, Field, Words } from './kit';
 
 const text = strings.addPlace;
@@ -53,7 +54,7 @@ export function PlaceSearch({ onPick }: PlaceSearchProps) {
     <>
       <Field label={text.search} value={query} onChangeText={type} onSubmit={() => void searchNow()} />
       <Button label={text.searchButton} onPress={() => void searchNow()} />
-      {results.map((place) => <Button key={place.id} kind="plain" label={place.name} onPress={() => onPick(place)} />)}
+      {results.map((place) => <Button key={place.id} kind="plain" label={placeName(place.name)} onPress={() => onPick(place)} />)}
       {problem !== null && <Words kind="warning">{problem}</Words>}
     </>
   );

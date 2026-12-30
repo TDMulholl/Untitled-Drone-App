@@ -26,7 +26,7 @@ interface TimeBarProps {
   label?: string; // shown in a bubble above the mark
   stepsPerHour?: number;
   onSelect: (position: number) => void;
-  hasDayNames?: boolean; // false on short screens, where everything is a little lower
+  isShort?: boolean; // for short screens, where everything is a little lower and a day is one letter
 }
 
 const limit = (value: number, lowest: number, highest: number) => Math.min(highest, Math.max(lowest, value));
@@ -39,7 +39,7 @@ function dayColors(days: Day[], dayIndex: number, levelColors: LevelColors): [st
 }
 
 // Seven days of the forecast in one bar, which scrolls along with the mark. Its colour at any point is the result at that time.
-export function TimeBar({ days, position, moment, label, stepsPerHour = 1, onSelect, hasDayNames = true }: TimeBarProps) {
+export function TimeBar({ days, position, moment, label, stepsPerHour = 1, onSelect, isShort = false }: TimeBarProps) {
   const colors = useColors();
   const levelColors = useLevelColors();
   const [width, setWidth] = useState(0);
@@ -104,32 +104,34 @@ export function TimeBar({ days, position, moment, label, stepsPerHour = 1, onSel
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
       onResponderGrant={startTouch} onResponderMove={moveTouch} onResponderRelease={endTouch}
-      style={styles.touchArea}
+      style={[styles.touchArea, isShort && styles.shortTouchArea]}
     >
       {/* Touches must land on the area itself, because their position is counted from what was touched. */}
       <View pointerEvents="none">
         {label !== undefined && (
-          <View style={[styles.bubbleRow, !hasDayNames && styles.shortBubbleRow]}>
-            <View testID="bar-bubble" style={[styles.bubble, !hasDayNames && styles.shortBubble, { left: limit(markX - BUBBLE_WIDTH / 2, 0, Math.max(0, width - BUBBLE_WIDTH)), backgroundColor: colors.text }]}>
+          <View style={[styles.bubbleRow, isShort && styles.shortBubbleRow]}>
+            <View testID="bar-bubble" style={[styles.bubble, isShort && styles.shortBubble, { left: limit(markX - BUBBLE_WIDTH / 2, 0, Math.max(0, width - BUBBLE_WIDTH)), backgroundColor: colors.text }]}>
               <Text maxFontSizeMultiplier={1.2} style={[styles.bubbleText, { color: colors.page }]}>{label}</Text>
             </View>
           </View>
         )}
         <View style={styles.window}>
           <View testID="bar-track" style={{ width: `${(hourCount / visibleHours) * 100}%`, left: `${-(start / visibleHours) * 100}%` }}>
-            <View style={[styles.bar, !hasDayNames && styles.shortBar]}>{parts}</View>
-            {hasDayNames && <View style={styles.labels}>
+            <View style={[styles.bar, isShort && styles.shortBar]}>{parts}</View>
+            <View style={[styles.labels, isShort && styles.shortLabels]}>
               {days.map(({ dayKey, title, hours }) => (
                 <View key={dayKey} style={{ flex: hours.length }}>
                   {hours.length >= MIN_HOURS_FOR_LABEL && (
-                    <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.label, { color: colors.muted }]}>{title.split(' ').slice(0, 2).join(' ')}</Text>
+                    <Text testID={isShort ? 'day-letter' : undefined} numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.label, isShort && styles.shortLabel, { color: colors.muted }]}>
+                      {isShort ? title[0] : title.split(' ').slice(0, 2).join(' ')}
+                    </Text>
                   )}
                 </View>
               ))}
-            </View>}
+            </View>
           </View>
         </View>
-        <View style={[styles.mark, !hasDayNames && styles.shortMark, label !== undefined && (hasDayNames ? styles.markUnderBubble : styles.markUnderShortBubble), { left: markX, backgroundColor: colors.text, borderColor: colors.card }]} />
+        <View style={[styles.mark, isShort && styles.shortMark, label !== undefined && (isShort ? styles.markUnderShortBubble : styles.markUnderBubble), { left: markX, backgroundColor: colors.text, borderColor: colors.card }]} />
       </View>
     </View>
   );
@@ -137,6 +139,7 @@ export function TimeBar({ days, position, moment, label, stepsPerHour = 1, onSel
 
 const styles = StyleSheet.create({
   touchArea: { paddingVertical: SPACE / 3 },
+  shortTouchArea: { paddingVertical: 2 },
   bar: { flexDirection: 'row', height: 28 },
   nextDay: { borderLeftWidth: 1, borderColor: '#FFFFFF' },
   window: { borderRadius: 6, overflow: 'hidden' },
@@ -144,9 +147,11 @@ const styles = StyleSheet.create({
   label: { textAlign: 'center', fontSize: 11, lineHeight: 14 },
   mark: { position: 'absolute', top: -4, width: 8, height: 36, marginLeft: -4, borderRadius: 4, borderWidth: 2 },
   markUnderBubble: { top: 23 },
-  // Short screens have no day names either, so the whole page still fits.
-  shortBar: { height: 22 },
-  shortMark: { height: 30 },
+  // Lower, so the whole page still fits a short screen.
+  shortLabels: { paddingTop: 0 },
+  shortLabel: { fontWeight: '600', lineHeight: 13 },
+  shortBar: { height: 20 },
+  shortMark: { height: 28 },
   shortBubbleRow: { height: 23, marginTop: -6 },
   shortBubble: { height: 22 },
   markUnderShortBubble: { top: 13 },

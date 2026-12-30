@@ -68,15 +68,17 @@ interface ButtonProps {
   kind?: 'main' | 'plain';
   isSmall?: boolean;
   disabled?: boolean;
+  touchSpace?: number; // above and below, where a touch also counts
   spokenLabel?: string; // for screen readers, when the label alone is unclear
 }
 
-export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, spokenLabel = label }: ButtonProps) {
+export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, touchSpace = 0, spokenLabel = label }: ButtonProps) {
   const colors = useColors();
   const isMain = kind === 'main';
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      hitSlop={{ top: touchSpace, bottom: touchSpace }}
       style={({ pressed }) => [
         styles.button, { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : colors.control },
         isSmall && styles.smallButton, (pressed || disabled) && styles.faded,
@@ -120,13 +122,17 @@ interface FieldProps {
   onSubmit?: () => void;
   isNumber?: boolean;
   unit?: string;
+  action?: ReactNode; // a button beside the label
 }
 
-export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit }: FieldProps) {
+export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit, action }: FieldProps) {
   const colors = useColors();
   return (
     <View style={styles.field}>
-      <Words kind="muted">{unit ? `${label} (${unit})` : label}</Words>
+      <View style={styles.fieldTop}>
+        <Words kind="muted" style={styles.switchText}>{unit ? `${label} (${unit})` : label}</Words>
+        {action}
+      </View>
       <TextInput
         accessibilityLabel={label} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
         keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={onSubmit ? 'search' : 'done'}
@@ -189,5 +195,6 @@ const styles = StyleSheet.create({
   choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
   choiceText: { fontSize: 15, fontWeight: '600' },
   field: { gap: 4 },
+  fieldTop: { flexDirection: 'row', alignItems: 'center' },
   input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: 16 },
 });

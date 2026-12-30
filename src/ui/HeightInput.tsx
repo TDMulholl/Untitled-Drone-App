@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { formatHeight, METRES_PER_FOOT, parseHeight, type HeightUnit } from '../core/units';
 import { MAX_HEIGHT_M, MIN_HEIGHT_M } from '../data/backup';
 import { strings } from '../strings/en';
+import { IconButton } from './IconButton';
 import { Button, Card, Field, Words } from './kit';
 import { useColors } from './theme';
 
@@ -45,7 +46,10 @@ export function HeightInput({ heightM, unit, onChange }: HeightInputProps) {
 
   return (
     <Card>
-      <Field isNumber label={text.height} value={typed ?? showHeight(heightM, unit)} unit={text.unitLabels[unit]} onChangeText={setTyped} />
+      <Field
+        isNumber label={text.height} action={<IconButton icon="information-outline" label={text.heightInfo} color={colors.accent} onPress={() => setShowInfo(!showInfo)} />}
+        value={typed ?? showHeight(heightM, unit)} unit={text.unitLabels[unit]} onChangeText={setTyped}
+      />
       <Button kind="plain" label={text.set} spokenLabel={`${text.set} ${text.height}`} onPress={() => apply(parseHeight(typed ?? showHeight(heightM, unit), unit))} />
       <Slider
         testID="height-slider" accessibilityLabel={text.heightSlider} style={{ height: 48 }}
@@ -55,7 +59,6 @@ export function HeightInput({ heightM, unit, onChange }: HeightInputProps) {
         onSlidingComplete={(step) => apply(HEIGHTS[Math.round(step)])}
       />
       {isRefused && <Words kind="warning">{text.heightRange(formatHeight(MIN_HEIGHT_M, unit), formatHeight(MAX_HEIGHT_M, unit))}</Words>}
-      <Button kind="plain" label={text.heightInfo} onPress={() => setShowInfo(!showInfo)} />
       {(showInfo || heightM > LEGAL_HEIGHT_M) && <Words kind="warning">{strings.now.legalNote}</Words>}
     </Card>
   );

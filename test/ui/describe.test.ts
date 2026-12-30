@@ -1,6 +1,7 @@
 import { generalLimits, type LimitKey } from '../../src/core/limits';
 import { defaultData } from '../../src/data/backup';
 import { describeMargin, describeNext, describeReason, formatBare, unitName } from '../../src/ui/describe';
+import { steadyWind } from '../core/helpers';
 import { makeForecast } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -54,7 +55,7 @@ test('an hour that is not good shows the next good time', () => {
 });
 
 test('a good hour in the dark says so before the next good time', () => {
-  expect(nextAt(8, { change: gustyAt(11) })).toMatch(/^Good until Sat 23:00\nDark at this hour\. Next good: Sun \d:00 to 17:00$/);
+  expect(nextAt(8, { change: gustyAt(11) })).toMatch(/^Good until Sat 23:00\nDark at this hour\. Next good: Sun \d:\d\d to 17:00$/);
   // With "Any time" chosen, the dark doesn't matter.
   expect(nextAt(8, { change: gustyAt(11), settings: { daylightOnly: false } })).toBe('Good until Sat 23:00');
 });
@@ -79,23 +80,41 @@ test('a storm or freezing rain is a reason without numbers', () => {
   expect(describeReason({ ...reason, level: 'none', severe: 'unknown' }, units)).toBe('Storms and freezing rain: no data');
 });
 
-describe('a quarter inside an hour', () => {
-  const quarterAt = (level: 'green' | 'red', options: Parameters<typeof makeForecast>[0]) => {
+describe('steps of 15 minutes', () => {
+  const at = (minutes: number) => new Date(Date.parse('2027-01-02T17:00:00.000Z') + minutes * 60_000).toISOString();
+  const quarter = (minutes: number, gust10Ms: number) => ({
+    time: at(minutes), tempC: 15, dewPointC: 5, visibilityKm: 20, gust10Ms, rainMm: 0, winds: steadyWind(2),
+  });
+  const describeAt = (minutes: number, options: Parameters<typeof makeForecast>[0]) => {
+    const settings = { ...defaultData.settings, ...options?.settings };
     const forecast = makeForecast({ hourCount: 48, ...options });
-    // 12:15, inside the first hour.
-    return describeNext({ time: '2027-01-02T17:15:00.000Z', level }, forecast, defaultData.settings);
+    const { time, level } = forecast.steps.find((step) => step.time === at(minutes))!;
+    return describeNext({ time, level }, forecast, settings);
   };
 
-  test('a good quarter of a good hour lasts as long as the hours do', () => {
-    expect(quarterAt('green', { change: gustyAt(2) })).toBe('Good until Sat 14:00');
+  test('a good time ends on a quarter', () => {
+    expect(describeAt(0, { quarters: [quarter(45, 20)] })).toBe('Good until Sat 12:45');
+    expect(describeAt(15, { quarters: [quarter(45, 20)] })).toBe('Good until Sat 12:45');
   });
 
-  test('a bad quarter of a good hour points to the next hour', () => {
-    expect(quarterAt('red', { change: gustyAt(2) })).toBe('Next good: Sat 13:00 to 14:00');
-    expect(quarterAt('red', { change: gustyAt(1) })).toBe('Next good: Sat 14:00 to 17:00');
+  test('the next good time starts on a quarter', () => {
+    expect(describeAt(0, { change: gustyAt(0), quarters: [quarter(15, 20), quarter(30, 2), quarter(45, 2)] })).toBe('Next good: Sat 12:30 to 17:00');
   });
 
-  test('a good quarter of a bad hour promises nothing about the rest of it', () => {
-    expect(quarterAt('green', { change: gustyAt(0) })).toBe('Next good: Sat 13:00 to 17:00');
+  test('a good time that is too short says so and points to a longer one', () => {
+    const options = { quarters: [quarter(15, 20)] };
+    expect(describeAt(0, options)).toBe('Good only until Sat 12:15. Next good: Sat 12:30 to 17:00');
+    expect(describeAt(0, { ...options, settings: { shortestMinutes: 15 } })).toBe('Good until Sat 12:15');
+  });
+
+  test('a short good time inside the available times still says that the next one is outside them', () => {
+    const settings = { availableTimes: [{ days: [6], from: 12, to: 13 }], shortestMinutes: 60 };
+    expect(describeAt(0, { settings, change: gustyAt(1), quarters: [quarter(30, 20)] }))
+      .toBe('Good only until Sat 12:30.\nNone in your times. Next good: Sat 14:00 to 17:00');
+  });
+
+  test('a time after the forecast has moved on counts from now', () => {
+    const forecast = makeForecast({ hourCount: 48, now: at(40), quarters: [quarter(45, 20)] });
+    expect(describeNext(forecast.steps[0], forecast, defaultData.settings)).toBe('Good only until Sat 12:45. Next good: Sat 13:00 to 17:00');
   });
 });

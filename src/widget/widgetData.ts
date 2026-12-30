@@ -1,4 +1,6 @@
+import type { Assessment } from '../core/assess';
 import { localTime } from '../core/localTime';
+import { QUARTER_MS } from '../core/quarters';
 import type { Level } from '../core/types';
 import type { SavedData } from '../data/backup';
 import type { PlaceForecast } from '../data/forecastService';
@@ -8,8 +10,7 @@ import { describeNext, describeReason } from '../ui/describe';
 import { getLevelColors, type LevelColors } from '../ui/levelColors';
 
 const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const MAX_AGE_MS = 24 * HOUR_MS;
+const MAX_AGE_MS = 24 * 60 * MINUTE_MS;
 const APP_LINK = 'droneweather:///';
 
 export interface WidgetState {
@@ -29,7 +30,7 @@ interface DrawnState extends WidgetState {
 export interface WidgetStates {
   place: string;
   url: string; // opened by a tap
-  hours: (DrawnState & { until: number })[];
+  hours: (DrawnState & { until: number })[]; // each lasts 15 minutes or more
   after: DrawnState; // shown once the hours run out
 }
 
@@ -40,8 +41,7 @@ const withColors = (state: WidgetState, colors: LevelColors = getLevelColors(fal
 // The forecast's age was worked out when it was read, so it gives the time of the update.
 const fetchTime = (forecast: PlaceForecast, readAt: Date) => readAt.getTime() - forecast.ageMinutes * MINUTE_MS;
 
-function stateForHour(forecast: PlaceForecast, index: number, fetchedAt: number, saved: SavedData): WidgetState {
-  const assessment = forecast.assessments[index];
+function stateFor(forecast: PlaceForecast, assessment: Assessment, fetchedAt: number, saved: SavedData): WidgetState {
   const { timezone } = forecast.weather;
   const [reason] = assessment.reasons;
   const updated = localTime(new Date(fetchedAt).toISOString(), timezone);
@@ -54,24 +54,29 @@ function stateForHour(forecast: PlaceForecast, index: number, fetchedAt: number,
   };
 }
 
-const isInHour = (time: string, now: number) => Date.parse(time) <= now && now < Date.parse(time) + HOUR_MS;
+const isInStep = (time: string, now: number) => Date.parse(time) <= now && now < Date.parse(time) + QUARTER_MS;
 
 export function widgetState(forecast: PlaceForecast | null, now: Date, saved: SavedData): WidgetState {
-  const index = forecast?.assessments.findIndex(({ time }) => isInHour(time, now.getTime())) ?? -1;
-  if (!forecast || index < 0 || forecast.freshness === 'expired') return greyState(strings.widget.openToUpdate);
-  return stateForHour(forecast, index, fetchTime(forecast, now), saved);
+  const step = forecast?.steps.find(({ time }) => isInStep(time, now.getTime()));
+  if (!forecast || !step || forecast.freshness === 'expired') return greyState(strings.widget.openToUpdate);
+  return stateFor(forecast, step, fetchTime(forecast, now), saved);
 }
 
 export function widgetStates(place: Place, forecast: PlaceForecast | null, now: Date, saved: SavedData): WidgetStates {
   const fetchedAt = forecast ? fetchTime(forecast, now) : 0;
   const lastMoment = fetchedAt + MAX_AGE_MS;
   const colors = getLevelColors(saved.accessibility.colourblind);
-  const hours = (forecast?.assessments ?? [])
-    .map((assessment, index) => ({ start: Date.parse(assessment.time), index }))
-    .filter(({ start }) => start < lastMoment)
-    .map(({ start, index }) => ({
-      ...withColors(stateForHour(forecast!, index, fetchedAt, saved), colors), until: Math.min(start + HOUR_MS, lastMoment),
-    }));
+  const hours: WidgetStates['hours'] = [];
+  for (const step of forecast?.steps ?? []) {
+    const start = Date.parse(step.time);
+    if (start >= lastMoment) break;
+    const state = withColors(stateFor(forecast!, step, fetchedAt, saved), colors);
+    const until = Math.min(start + QUARTER_MS, lastMoment);
+    const last = hours[hours.length - 1];
+    // The same text for hours on end is kept once.
+    if (last && last.title === state.title && last.reason === state.reason && last.nextWindow === state.nextWindow) last.until = until;
+    else hours.push({ ...state, until });
+  }
   return {
     // The town alone fits on a small widget.
     place: place.name.split(',')[0],

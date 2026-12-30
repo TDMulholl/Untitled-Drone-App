@@ -7,6 +7,7 @@ import { SPACE, Words } from './kit';
 import { useColors } from './theme';
 
 const NARROW_WIDTH = 330;
+const TIGHT_WIDTH = 400;
 const SHORT_HEIGHT = 700;
 const text = strings.now;
 
@@ -30,6 +31,8 @@ export function DaySelector({ days, dayIndex, note, isAtNow, onDay, onNow }: Day
   // Between the arrows of a small screen, or with large text, the button goes under the date.
   const { width, height, fontScale } = useWindowDimensions();
   const isNarrow = width / Math.max(1, fontScale) < NARROW_WIDTH;
+  // Beside the button, a small phone has room for the date alone.
+  const isTight = !isAtNow && !isNarrow && width / Math.max(1, fontScale) < TIGHT_WIDTH;
   const nowButton = !isAtNow && (
     <Pressable
       accessibilityRole="button" accessibilityLabel={text.backToNow} hitSlop={6} onPress={onNow}
@@ -44,7 +47,7 @@ export function DaySelector({ days, dayIndex, note, isAtNow, onDay, onNow }: Day
       {arrow('chevron-left', text.days.previous, dayIndex - 1, dayIndex === 0)}
       <View style={styles.date} accessibilityLiveRegion="polite">
         <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.dayName, { color: colors.text }]}>
-          {dayIndex === 0 ? text.today(title) : title}
+          {dayIndex === 0 && !isTight ? text.today(title) : title}
         </Text>
         {note !== undefined && <Words kind="muted" style={styles.note}>{note}</Words>}
         {isNarrow && nowButton}

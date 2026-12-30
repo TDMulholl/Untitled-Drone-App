@@ -45,18 +45,14 @@ export function describeOrigin(key: LimitKey, settings: Settings, units: UnitSet
   return base === null ? moved : text.fromBoth(base, moved);
 }
 
-export function describeStyle(settings: Settings, units: UnitSettings): string[] {
+export function describeStyle(settings: Settings): string[] {
   const { drone, style, purpose, edits } = settings;
   if (!drone) return [text.styleNoDrone];
-  const { wind, gust } = droneLimits(drone, style);
-  const show = (speedMs: number) => formatWind(speedMs, units.wind);
-  const share = (speedMs: number) => percent(speedMs, drone.maxWindMs);
   const names = (keys: LimitKey[]) => keys.map((key) => text.names[key]).join(', ');
   const edited = (['wind', 'gust'] as const).filter((key) => edits[key]);
   const stricter = listPurposeChanges(settings).map(({ key }) => key).filter((key) => isWindKey(key) && !edits[key]);
   return [
     text.styleDetails[style],
-    text.styleEffect(show(wind!.red!), show(gust!.red!), share(wind!.red!), share(gust!.red!), show(drone.maxWindMs), show(wind!.yellow), show(gust!.yellow)),
     ...(stricter.length > 0 ? [text.stylePurpose(strings.purposes[purpose], names(stricter))] : []),
     ...(edited.length > 0 ? [text.styleEdited(names(edited))] : []),
   ];

@@ -1,8 +1,6 @@
 import { router } from 'expo-router';
 
-import { limitKeys } from '../../core/limits';
 import type { UnitSettings } from '../../core/units';
-import type { Accessibility } from '../../data/backup';
 import { newerNumbers } from '../../data/droneList';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { useSettings } from '../../data/useSettings';
@@ -10,11 +8,12 @@ import { useDroneList } from '../../data/useDroneList';
 import { strings } from '../../strings/en';
 import { AvailableTimesCard } from '../../ui/AvailableTimesCard';
 import { BackupCard } from '../../ui/BackupCard';
+import { ColourblindSwitch } from '../../ui/ColourblindSwitch';
+import { GoodTimesCard } from '../../ui/GoodTimesCard';
 import { HeightInput } from '../../ui/HeightInput';
 import { Button, Card, Choices, Page, SwitchRow, Words } from '../../ui/kit';
-import { LimitList } from '../../ui/LimitRow';
+import { placeName } from '../../ui/places';
 import { PurposeCard } from '../../ui/PurposeCard';
-import { SevereSwitch } from '../../ui/SevereSwitch';
 import { StyleCard } from '../../ui/StyleCard';
 import { ThresholdTable } from '../../ui/ThresholdTable';
 import { UnitChoice, unitOptions } from '../../ui/UnitChoice';
@@ -47,17 +46,14 @@ function DroneCard() {
 
 function AccessibilityCard() {
   const { saved, update } = useSavedData();
-  const { accessibility } = saved;
-  const change = (changes: Partial<Accessibility>) =>
-    update((current) => ({ ...current, accessibility: { ...current.accessibility, ...changes } }));
   return (
     <Card>
       <Words kind="heading">{text.accessibility}</Words>
+      <ColourblindSwitch />
       <SwitchRow
-        label={text.colourblind} detail={text.colourblindHelp} value={accessibility.colourblind}
-        onChange={(colourblind) => change({ colourblind })}
+        label={text.showMarks} detail={text.showMarksHelp} value={saved.accessibility.showMarks}
+        onChange={(showMarks) => update((current) => ({ ...current, accessibility: { ...current.accessibility, showMarks } }))}
       />
-      <SwitchRow label={text.showMarks} detail={text.showMarksHelp} value={accessibility.showMarks} onChange={(showMarks) => change({ showMarks })} />
     </Card>
   );
 }
@@ -65,7 +61,7 @@ function AccessibilityCard() {
 function WidgetCard() {
   const { saved, update } = useSavedData();
   // An empty value stands for no place.
-  const options = [...saved.places.map(({ id, name }) => ({ value: id, label: name })), { value: '', label: strings.widget.none }];
+  const options = [...saved.places.map(({ id, name }) => ({ value: id, label: placeName(name) })), { value: '', label: strings.widget.none }];
   return (
     <Card>
       <Words kind="heading">{strings.widget.title}</Words>
@@ -91,18 +87,9 @@ export default function SettingsScreen() {
       <StyleCard />
       <PurposeCard />
       <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />
-      <Card>
-        <Words kind="heading">{text.daylight}</Words>
-        <Choices
-          options={[{ value: 'day', label: text.daylightOnly }, { value: 'any', label: text.anyTime }]}
-          selected={settings.daylightOnly ? 'day' : 'any'} onSelect={(value) => change({ daylightOnly: value === 'day' })}
-        />
-      </Card>
+      <GoodTimesCard />
       <AvailableTimesCard />
       <WidgetCard />
-      <Words kind="title">{text.limits}</Words>
-      <Words kind="muted">{text.limitsHelp}</Words>
-      <LimitList limitKeys={limitKeys}><SevereSwitch /></LimitList>
       <Card>
         <Words kind="heading">{text.units}</Words>
         {(Object.keys(unitOptions) as (keyof UnitSettings)[]).map((name) => <UnitChoice key={name} name={name} />)}

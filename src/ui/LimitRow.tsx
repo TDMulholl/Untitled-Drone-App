@@ -14,11 +14,6 @@ import { useColors } from './theme';
 
 const text = strings.settings;
 
-interface LimitRowProps {
-  limitKey: LimitKey;
-  isInPopup?: boolean; // shows the fields at once
-}
-
 interface LimitEditorProps {
   limitKey: LimitKey;
   limit: LimitValues;
@@ -26,7 +21,11 @@ interface LimitEditorProps {
   onSave: (values: LimitValues) => void;
 }
 
-function LimitEditor({ limitKey, limit, units, onSave }: LimitEditorProps) {
+// A new limit or unit starts the fields again, so a typed number never changes its meaning.
+export const limitVersion = ({ yellow, red }: LimitValues, units: UnitSettings) => `${yellow} ${red} ${Object.values(units).join(' ')}`;
+
+// The two numbers of a limit, to be typed.
+export function LimitEditor({ limitKey, limit, units, onSave }: LimitEditorProps) {
   const field = limitField(limitKey, units);
   const [yellowText, setYellowText] = useState(field.show(limit.yellow));
   const [redText, setRedText] = useState(limit.red === null ? '' : field.show(limit.red));
@@ -54,12 +53,11 @@ function LimitEditor({ limitKey, limit, units, onSave }: LimitEditorProps) {
   );
 }
 
-// One limit on two or three short lines: the name, its numbers, and what changed them.
-export function LimitRow({ limitKey, isInPopup = false }: LimitRowProps) {
+// One limit with its numbers, what changed them, and the fields to change them.
+export function LimitRow({ limitKey }: { limitKey: LimitKey }) {
   const colors = useColors();
   const { units } = useSavedData().saved;
   const { settings, limits, setEdit, setLimitOn } = useSettings();
-  const [isOpen, setIsOpen] = useState(isInPopup);
   const limit = limits[limitKey];
   const isOn = !settings.limitsOff.includes(limitKey);
   const name = text.names[limitKey];
@@ -74,37 +72,22 @@ export function LimitRow({ limitKey, isInPopup = false }: LimitRowProps) {
         {isOn && limit.origin === 'edited' && (
           <IconButton icon="restore" label={text.reset(name)} color={colors.accent} onPress={() => setEdit(limitKey, null)} />
         )}
-        {isOn && !isInPopup && (
-          <IconButton icon={isOpen ? 'close' : 'pencil'} label={isOpen ? strings.cancel : text.edit(name)} color={colors.accent} onPress={() => setIsOpen(!isOpen)} />
-        )}
         <Toggle label={text.useLimit(name)} value={isOn} onChange={(value) => setLimitOn(limitKey, value)} />
       </View>
       {isOn && origin !== null && <Words testID="origin" kind="muted" style={styles.origin}>{origin}</Words>}
-      {isOn && isOpen && (
-        <LimitEditor
-          // A new limit or unit starts the fields again, so a typed number never changes its meaning.
-          key={`${limit.yellow} ${limit.red} ${Object.values(units).join(' ')}`} limitKey={limitKey} limit={limit} units={units}
-          onSave={(values) => {
-            setEdit(limitKey, values);
-            setIsOpen(isInPopup);
-          }}
-        />
+      {isOn && (
+        <LimitEditor key={limitVersion(limit, units)} limitKey={limitKey} limit={limit} units={units} onSave={(values) => setEdit(limitKey, values)} />
       )}
     </View>
   );
 }
 
 // Several limits in one card, with a line between them.
-export function LimitList({ limitKeys, isInPopup, children }: { limitKeys: LimitKey[]; isInPopup?: boolean; children?: ReactNode }) {
-  const colors = useColors();
-  const { units } = useSavedData().saved;
-  const line = { borderTopWidth: 1, borderColor: colors.border };
+export function LimitList({ limitKeys, children }: { limitKeys: LimitKey[]; children?: ReactNode }) {
+  const line = { borderTopWidth: 1, borderColor: useColors().border };
   return (
     <Card style={styles.list}>
-      {limitKeys.map((key, index) => (
-        // A new unit closes an open limit, so a typed number never changes its meaning.
-        <View key={isInPopup ? key : `${key} ${Object.values(units).join(' ')}`} style={index > 0 && line}><LimitRow limitKey={key} isInPopup={isInPopup} /></View>
-      ))}
+      {limitKeys.map((key, index) => <View key={key} style={index > 0 && line}><LimitRow limitKey={key} /></View>)}
       {children !== undefined && <View style={line}>{children}</View>}
     </Card>
   );

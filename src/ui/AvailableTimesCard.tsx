@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { hasAvailableTimes, type AvailableTime } from '../core/availableTimes';
 import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
-import { IconButton } from './IconButton';
 import { Button, Card, SPACE, Words } from './kit';
+import { Stepper } from './Stepper';
 import { useColors } from './theme';
 
 const text = strings.settings;
@@ -20,14 +20,11 @@ interface HourStepProps {
 }
 
 function HourStep({ name, hour, lowest, highest, onChange }: HourStepProps) {
-  const colors = useColors();
   return (
-    <View style={styles.step}>
-      <Words kind="muted">{name}</Words>
-      <IconButton icon="minus-circle" label={text.earlier(name)} color={colors.accent} disabled={hour <= lowest} onPress={() => onChange(hour - 1)} />
-      <Words kind="heading" style={styles.clock}>{`${hour}:00`}</Words>
-      <IconButton icon="plus-circle" label={text.later(name)} color={colors.accent} disabled={hour >= highest} onPress={() => onChange(hour + 1)} />
-    </View>
+    <Stepper
+      name={<Words kind="muted">{name}</Words>} value={`${hour}:00`} valueWidth={50} lessLabel={text.earlier(name)} moreLabel={text.later(name)}
+      isLowest={hour <= lowest} isHighest={hour >= highest} onLess={() => onChange(hour - 1)} onMore={() => onChange(hour + 1)}
+    />
   );
 }
 
@@ -92,6 +89,4 @@ const styles = StyleSheet.create({
   day: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   dayName: { fontSize: 13, fontWeight: '600' },
   steps: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  step: { flexDirection: 'row', alignItems: 'center' },
-  clock: { minWidth: 50, textAlign: 'center' },
 });

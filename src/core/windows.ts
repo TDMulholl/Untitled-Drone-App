@@ -1,45 +1,52 @@
 import { strings } from '../strings/en';
 import type { Assessment, Settings } from './assess';
-import { availableHours, hasAvailableTimes } from './availableTimes';
+import { availableSteps, hasAvailableTimes } from './availableTimes';
 import { localTime } from './localTime';
+import { QUARTER_MS } from './quarters';
 
 export interface FlyingWindow {
   start: string;
-  end: string; // the end of the last hour
+  end: string; // the end of the last 15 minutes
   level: 'green' | 'yellow';
 }
 
-const HOUR_MS = 3600_000;
-const WEEK_MS = 7 * 24 * HOUR_MS;
-const CLEAR_WEEKDAY_MS = 6 * 24 * HOUR_MS;
+type WindowSettings = Pick<Settings, 'daylightOnly' | 'shortestMinutes'>;
 
-function joinHours(hours: Assessment[], level: FlyingWindow['level'], daylightOnly: boolean): FlyingWindow[] {
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+const WEEK_MS = 7 * DAY_MS;
+const CLEAR_WEEKDAY_MS = 6 * DAY_MS;
+
+// Joins steps of 15 minutes, and leaves out what is shorter than the pilot wants.
+function joinSteps(steps: Assessment[], level: FlyingWindow['level'], { daylightOnly, shortestMinutes }: WindowSettings): FlyingWindow[] {
   const windows: FlyingWindow[] = [];
-  for (const hour of hours) {
-    if (hour.level !== level || (daylightOnly && !hour.isDaylight)) continue;
-    const end = new Date(Date.parse(hour.time) + HOUR_MS).toISOString();
+  for (const step of steps) {
+    // Good parts that are too short on their own still count as time with care.
+    const isRight = step.level === level || (level === 'yellow' && step.level === 'green');
+    if (!isRight || (daylightOnly && !step.isDaylight)) continue;
+    const end = new Date(Date.parse(step.time) + QUARTER_MS).toISOString();
     const last = windows[windows.length - 1];
-    if (last && Date.parse(last.end) === Date.parse(hour.time)) last.end = end;
-    else windows.push({ start: hour.time, end, level });
+    if (last?.end === step.time) last.end = end;
+    else windows.push({ start: step.time, end, level });
   }
-  return windows;
+  return windows.filter(({ start, end }) => Date.parse(end) - Date.parse(start) >= shortestMinutes * MINUTE_MS);
 }
 
 // Yellow windows are listed only when the first seven days have no green one.
-export function findWindows(hours: Assessment[], daylightOnly: boolean): FlyingWindow[] {
-  if (hours.length === 0) return [];
-  const weekEnd = Date.parse(hours[0].time) + WEEK_MS;
+export function findWindows(steps: Assessment[], settings: WindowSettings): FlyingWindow[] {
+  if (steps.length === 0) return [];
+  const weekEnd = Date.parse(steps[0].time) + WEEK_MS;
   const inFirstWeek = (window: FlyingWindow) => Date.parse(window.start) < weekEnd;
-  const green = joinHours(hours, 'green', daylightOnly);
+  const green = joinSteps(steps, 'green', settings);
   if (green.some(inFirstWeek)) return green;
-  return [...joinHours(hours, 'yellow', daylightOnly).filter(inFirstWeek), ...green];
+  return [...joinSteps(steps, 'yellow', settings).filter(inFirstWeek), ...green];
 }
 
 // Good windows inside the pilot's own times. Null when no times are set.
-export function findAvailableWindows(hours: Assessment[], settings: Settings, timezone: string): FlyingWindow[] | null {
-  const { availableTimes, daylightOnly } = settings;
+export function findAvailableWindows(steps: Assessment[], settings: Settings, timezone: string): FlyingWindow[] | null {
+  const { availableTimes } = settings;
   if (!hasAvailableTimes(availableTimes)) return null;
-  return joinHours(availableHours(hours, availableTimes, timezone), 'green', daylightOnly);
+  return joinSteps(availableSteps(steps, availableTimes, timezone), 'green', settings);
 }
 
 // With "from", a window six days or more later also gets its date, because the weekday alone is unclear.

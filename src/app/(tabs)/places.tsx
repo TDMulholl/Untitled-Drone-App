@@ -14,8 +14,9 @@ import { describeNext, describeReason } from '../../ui/describe';
 import { IconButton } from '../../ui/IconButton';
 import { Button, Card, Page, Words } from '../../ui/kit';
 import { LevelBadge } from '../../ui/LevelBadge';
+import { placeName } from '../../ui/places';
 import { Sheet } from '../../ui/Sheet';
-import { useColors } from '../../ui/theme';
+import { useColors, useLevelColors } from '../../ui/theme';
 
 const text = strings.places;
 
@@ -34,7 +35,7 @@ function PlaceDetails({ forecast, saved }: { forecast?: PlaceForecast | null; sa
   if (forecast === undefined) return <Words kind="muted">{text.loading}</Words>;
   if (forecast === null) return <Words kind="muted">{text.noForecast}</Words>;
   if (!isUsable(forecast)) return <Words kind="muted">{strings.now.expired}</Words>;
-  const [assessment] = forecast.assessments;
+  const [assessment] = forecast.steps;
   const [reason] = assessment.reasons;
   return (
     <>
@@ -44,6 +45,13 @@ function PlaceDetails({ forecast, saved }: { forecast?: PlaceForecast | null; sa
       {reason && <Words kind="muted">{describeReason(reason, saved.units)}</Words>}
     </>
   );
+}
+
+// The result as a colour along the left edge, so places are quick to compare.
+function ResultStrip({ placeId, forecast }: { placeId: string; forecast?: PlaceForecast | null }) {
+  const levelColors = useLevelColors();
+  if (!isUsable(forecast)) return null;
+  return <View testID={`strip-${placeId}`} style={[styles.strip, { backgroundColor: levelColors[forecast.steps[0].level].back }]} />;
 }
 
 // How old the forecasts are, with a button that updates all of them.
@@ -68,7 +76,7 @@ function LastUpdate({ forecasts, refreshing, onRefresh }: { forecasts: PlaceFore
 // Asks before a place is removed, because the X is easy to touch by accident.
 function RemoveSheet({ place, onRemove, onClose }: { place: Place; onRemove: () => void; onClose: () => void }) {
   return (
-    <Sheet title={text.askRemove(place.name)} onClose={onClose}>
+    <Sheet title={text.askRemove(placeName(place.name))} onClose={onClose}>
       <Button label={text.confirmRemove} onPress={onRemove} />
       <Button kind="plain" label={text.keep} onPress={onClose} />
     </Sheet>
@@ -101,13 +109,14 @@ export default function PlacesScreen() {
       {places.length === 0 && <Words>{text.none}</Words>}
       {places.length > 0 && <LastUpdate forecasts={loaded} refreshing={refreshing} onRefresh={refresh} />}
       {places.map((place) => (
-        <Card key={place.id}>
+        <Card key={place.id} style={styles.card}>
+          <ResultStrip placeId={place.id} forecast={forecasts[place.id]} />
           <Pressable accessibilityRole="button" onPress={() => open(place)} style={{ gap: 6 }}>
-            <View style={styles.name}><Words kind="heading" testID="place-name">{place.name}</Words></View>
+            <View style={styles.name}><Words kind="heading" testID="place-name">{placeName(place.name)}</Words></View>
             <PlaceDetails forecast={forecasts[place.id]} saved={saved} />
           </Pressable>
           <View style={styles.remove}>
-            <IconButton icon="close" label={text.remove(place.name)} color={colors.muted} onPress={() => setPlaceToRemove(place)} />
+            <IconButton icon="close" label={text.remove(placeName(place.name))} color={colors.muted} onPress={() => setPlaceToRemove(place)} />
           </View>
         </Card>
       ))}
@@ -117,6 +126,8 @@ export default function PlacesScreen() {
 }
 
 const styles = StyleSheet.create({
+  card: { overflow: 'hidden', paddingLeft: 20 },
+  strip: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 8 },
   update: { flexDirection: 'row', alignItems: 'center' },
   words: { flex: 1 },
   name: { paddingRight: 32 }, // room for the X
