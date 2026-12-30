@@ -174,8 +174,11 @@ test('the saved copy shows at once with its real age, while new data is on its w
     return answerAll(url);
   }) as typeof fetch;
   const shown: Service.PlaceForecast[] = [];
-  const answer = service.getPlaceForecast(place, defaultData, { now: later(7 * 60), onProgress: (forecast) => shown.push(forecast) });
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // Waits for the first forecast itself, because a slow computer needs more than a fixed time.
+  let answer: ReturnType<typeof service.getPlaceForecast> | undefined;
+  await new Promise<void>((resolve) => {
+    answer = service.getPlaceForecast(place, defaultData, { now: later(7 * 60), onProgress: (forecast) => { shown.push(forecast); resolve(); } });
+  });
   expect(shown).toHaveLength(1);
   expect(shown[0]).toMatchObject({ ageMinutes: 7 * 60, freshness: 'old', failures: [] });
   release();
@@ -191,8 +194,11 @@ test('slow satellites do not hold back the weather', async () => {
     return answerAll(url);
   }) as typeof fetch;
   const shown: Service.PlaceForecast[] = [];
-  const answer = service.getPlaceForecast(place, defaultData, { now: start, onProgress: (forecast) => shown.push(forecast) });
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // Waits for the first forecast itself, because a slow computer needs more than a fixed time.
+  let answer: ReturnType<typeof service.getPlaceForecast> | undefined;
+  await new Promise<void>((resolve) => {
+    answer = service.getPlaceForecast(place, defaultData, { now: start, onProgress: (forecast) => { shown.push(forecast); resolve(); } });
+  });
   expect(shown[0].assessments[0].measures.wind.value).not.toBeNull();
   release();
   expect((await answer)!.assessments[0].measures.satellites.value).not.toBeNull();
