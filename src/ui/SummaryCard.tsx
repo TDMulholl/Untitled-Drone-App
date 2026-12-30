@@ -20,7 +20,6 @@ interface SummaryCardProps {
   placeName: string;
   forecast: PlaceForecast;
   assessment: Assessment;
-  isNow: boolean;
   loading: boolean;
   hasWarning: boolean;
   onRefresh: () => void;
@@ -28,11 +27,8 @@ interface SummaryCardProps {
   onGoTo: (time: string) => void;
 }
 
-export const resultTitle = (assessment: Assessment, isNow: boolean) =>
-  (assessment.level === 'red' && !isNow ? strings.results.redLater : strings.results[assessment.level]);
-
 // Only the answer and what comes next. A tap shows everything behind it.
-export function SummaryCard({ placeName, forecast, assessment, isNow, loading, hasWarning, onRefresh, onOpen, onGoTo }: SummaryCardProps) {
+export function SummaryCard({ placeName, forecast, assessment, loading, hasWarning, onRefresh, onOpen, onGoTo }: SummaryCardProps) {
   const { settings } = useSavedData().saved;
   const { back, text } = useLevelColors()[assessment.level];
   const isAllOff = settings.limitsOff.length === limitKeys.length;
@@ -56,7 +52,7 @@ export function SummaryCard({ placeName, forecast, assessment, isNow, loading, h
       </View>
       <Tappable accessibilityRole="button" accessibilityHint={strings.now.openSummary} onPress={onOpen} style={styles.answer}>
         <View style={styles.words} accessibilityLiveRegion="polite">
-          <Text style={[styles.title, { color: text }]}>{resultTitle(assessment, isNow)}</Text>
+          <Text style={[styles.title, { color: text }]}>{strings.results[assessment.level]}</Text>
           {line !== '' && <Text style={[styles.line, { color: text }]}>{line}</Text>}
           {isNarrow && age}
         </View>

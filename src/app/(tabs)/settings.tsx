@@ -15,6 +15,7 @@ import { Button, Card, Choices, Page, SwitchRow, Words } from '../../ui/kit';
 import { placeName } from '../../ui/places';
 import { PurposeCard } from '../../ui/PurposeCard';
 import { ReportName } from '../../ui/ReportName';
+import { ResultColorsCard } from '../../ui/ResultColorsCard';
 import { StyleCard } from '../../ui/StyleCard';
 import { ThresholdTable } from '../../ui/ThresholdTable';
 import { UnitChoice, unitOptions } from '../../ui/UnitChoice';
@@ -100,6 +101,7 @@ export default function SettingsScreen() {
       <Card bar={{ title: text.theme, icon: 'theme-light-dark' }}>
         <Choices options={listChoices(text.themes)} selected={saved.theme} onSelect={(theme) => update((current) => ({ ...current, theme }))} />
       </Card>
+      <ResultColorsCard />
       <AccessibilityCard />
       <BackupCard />
       <Button kind="plain" label={strings.about.title} onPress={() => router.push('/about')} />

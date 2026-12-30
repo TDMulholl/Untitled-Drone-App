@@ -1,4 +1,5 @@
 import type { LimitKey, Purpose, Style } from '../core/limits';
+import type { ReadyName } from '../core/resultColors';
 
 // All visible text lives here, so other languages can be added later.
 export const strings = {
@@ -12,7 +13,7 @@ export const strings = {
 
   levels: { green: 'Good', yellow: 'Caution', red: 'Over limit', none: 'No data', off: 'Limit off' },
   marks: { green: '✓', yellow: '!', red: '!!', none: '?' }, // for small spaces
-  results: { green: 'Good conditions', yellow: 'Fly with care', red: 'Poor conditions right now', redLater: 'Poor conditions' },
+  results: { green: 'Good conditions', yellow: 'Fly with care', red: 'Poor conditions' },
 
   measures: {
     wind: 'Wind', gust: 'Gusts', rainChance: 'Rain chance', rainAmount: 'Rain', visibility: 'Visibility',
@@ -171,8 +172,9 @@ export const strings = {
     openToUpdate: 'Open to update',
     choosePlace: 'Choose a place in Settings',
     updated: (time: string) => `Updated ${time}`,
-    title: 'Home screen widget',
-    help: 'Hold an empty spot on the home screen and choose Widgets to add it. It shows one place:',
+    next: 'Next: ', // on the understated widget, which has less room
+    title: 'Home screen widgets',
+    help: 'Hold an empty spot on the home screen and choose Widgets to add one. There is a bright one and an understated one. Both show one place:',
     noPlaces: 'Add a place first.',
     none: 'None',
   },
@@ -253,14 +255,47 @@ export const strings = {
     noWindow: 'no flight window',
     noTime: 'no daylight or no time that suits you',
     open: 'Opens this time on Preflight',
-    help: (hasTimes: boolean) => `Start and length of the longest flight window each day${hasTimes ? ', in your Available Times' : ''}. Yellow is the longest time with care. Tap one to open it.`,
+    help: (hasTimes: boolean) => `Start and length of the longest flight window each day${hasTimes ? ', in your Available Times' : ''}. The caution colour is the longest time with care. Tap one to open it.`,
+  },
+
+  resultColors: {
+    title: 'Result colours',
+    help: 'Used on every result, the time bar and the widgets. Shared reports keep the standard colours.',
+    change: 'Change colours',
+    names: { standard: 'Standard', soft: 'Soft', ocean: 'Ocean', dusk: 'Dusk', vivid: 'Vivid', colourblind: 'Colourblind' } satisfies Record<ReadyName, string>,
+    make: 'Make your own',
+    edit: (name: string) => `Change ${name}`,
+    editorTitle: 'Your colours',
+    name: 'Name',
+    newName: 'My colours',
+    colorFor: (level: string) => `Colour for ${level}`,
+    // The names are for screen readers.
+    swatches: [
+      { color: '#14532D', name: 'Dark green' }, { color: '#1B7F3B', name: 'Green' }, { color: '#4A7758', name: 'Soft green' }, { color: '#22C55E', name: 'Bright green' },
+      { color: '#0F6F78', name: 'Dark teal' }, { color: '#2F6F62', name: 'Sea green' }, { color: '#14B8A6', name: 'Teal' }, { color: '#0B6FB8', name: 'Blue' },
+      { color: '#3B82F6', name: 'Bright blue' }, { color: '#6D4BC4', name: 'Violet' }, { color: '#A855F7', name: 'Purple' }, { color: '#D946A6', name: 'Pink' },
+      { color: '#7A2230', name: 'Dark red' }, { color: '#B3261E', name: 'Red' }, { color: '#EF4444', name: 'Bright red' }, { color: '#B0355A', name: 'Raspberry' },
+      { color: '#A63603', name: 'Dark orange' }, { color: '#F97316', name: 'Orange' }, { color: '#D9A441', name: 'Gold' }, { color: '#F2B84B', name: 'Amber' },
+      { color: '#FACC15', name: 'Bright yellow' }, { color: '#FFE066', name: 'Light yellow' }, { color: '#EBCB7E', name: 'Sand' }, { color: '#6B4423', name: 'Brown' },
+    ],
+    anyColor: 'Any colour',
+    lightness: 'Dark to light',
+    alike: (first: string, second: string) => `${first} and ${second} look too much alike. Pick a different colour to save.`,
+    likeNoData: (level: string) => `${level} looks too much like the grey for "No data". Pick a different colour to save.`,
+    save: 'Save',
+    remove: 'Delete these colours',
+    askRemove: (name: string) => `Delete ${name}?`,
+    confirmRemove: 'Delete',
+    keep: 'Keep',
   },
 
   report: {
     share: 'Share report',
     sharePdf: 'Share PDF',
-    making: 'Making the report',
-    failed: 'The report could not be made or shared. Try again.',
+    savePdf: 'Save PDF',
+    making: 'Making PDF',
+    saved: 'Report saved.',
+    failed: { share: 'The report could not be made or shared. Try again.', save: 'The report could not be made or saved. Try again.' },
     kinds: { client: 'For a client', records: 'For my records' },
     kindHelp: { client: 'A simple page with the result and what to expect.', records: 'Every measure against its limit, with your settings.' },
     job: 'Job name (optional)',
@@ -402,7 +437,7 @@ export const strings = {
     limitOff: 'Off. The value is still shown, but it does not change the result.',
     thresholds: { caution: 'Caution', limit: 'Over limit', off: 'Off', none: '–', always: 'Always' },
     severe: 'Freezing rain and thunderstorms',
-    severeHelp: 'Turn an hour red, whatever the amount.',
+    severeHelp: 'Put an hour over the limit, whatever the amount.',
     limitsHelp: 'Each measure turns to caution at the first number and over limit past the second.',
     names: {
       wind: 'Wind', gust: 'Gusts', rainChance: 'Rain chance', rainAmount: 'Rain', visibility: 'Lowest visibility',

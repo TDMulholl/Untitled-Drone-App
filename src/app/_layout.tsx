@@ -31,14 +31,14 @@ export default function RootLayout() {
   useEffect(() => clearReports(), []);
   return (
     <SavedDataProvider>
-      <WidgetUpdater />
-      <StorageNotice>
-        <DisclaimerGate>
-          <SelectedTimeProvider>
+      <SelectedTimeProvider>
+        <WidgetUpdater />
+        <StorageNotice>
+          <DisclaimerGate>
             <Screens />
-          </SelectedTimeProvider>
-        </DisclaimerGate>
-      </StorageNotice>
+          </DisclaimerGate>
+        </StorageNotice>
+      </SelectedTimeProvider>
     </SavedDataProvider>
   );
 }

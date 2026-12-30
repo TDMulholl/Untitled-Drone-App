@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { Dimensions, FlatList, Linking, StyleSheet } from 'react-native';
+import { Dimensions, FlatList, Linking, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 
 import PreflightScreen from '../../src/app/(tabs)/index';
@@ -8,12 +8,14 @@ import { defaultData, type SavedData } from '../../src/data/backup';
 import { searchPlaces } from '../../src/data/placeSearch';
 import type { WeatherAlert } from '../../src/data/alerts';
 import { usePlaceAlerts } from '../../src/data/usePlaceAlerts';
-import { shareReport } from '../../src/data/reportFiles';
+import { saveReport, shareReport } from '../../src/data/reportFiles';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
 import { loadData } from '../../src/data/store';
+import { readyColors } from '../../src/core/resultColors';
 import { getLevelColors } from '../../src/ui/levelColors';
 import { columnCount } from '../../src/ui/MeasureTiles';
+import { SelectedTimeProvider, useOpenSummary } from '../../src/ui/SelectedTime';
 import { openNavDrone } from '../../src/ui/navDrone';
 import { mini4Pro, steadyWind } from '../core/helpers';
 import { makeForecast, ottawa, renderWithData } from './helpers';
@@ -21,7 +23,7 @@ import { makeForecast, ottawa, renderWithData } from './helpers';
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
 jest.mock('../../src/data/usePlaceAlerts');
-jest.mock('../../src/data/reportFiles', () => ({ shareReport: jest.fn() }));
+jest.mock('../../src/data/reportFiles', () => ({ saveReport: jest.fn(), shareReport: jest.fn() }));
 jest.mock('../../src/data/placeSearch', () => ({ ...jest.requireActual('../../src/data/placeSearch'), searchPlaces: jest.fn() }));
 jest.mock('../../src/ui/navDrone', () => ({ openNavDrone: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
@@ -43,13 +45,13 @@ async function show(options: Options = {}, saved: Partial<SavedData> = {}) {
 test('the main card has only the result, the next flight window and the age', async () => {
   // Noon to 13:00 is gusty, and good hours follow until the evening.
   await show({ change: (index) => (index === 0 ? { gust10Ms: 44 / 3.6 } : {}) });
-  expect(screen.getByText('Poor conditions right now')).toBeTruthy();
+  expect(screen.getByText('Poor conditions')).toBeTruthy();
   expect(screen.getByText(/^Next flight window: Sat 13:00 to 17:00$/)).toBeTruthy();
   expect(screen.getByText('Updated 12 min ago')).toBeTruthy();
   // The reason is on its own card and in the summary.
   const card = within(screen.getByTestId('main-card'));
   expect(card.getAllByText(/./).map((node) => node.props.children)).toEqual([
-    'Ottawa', 'Updated 12 min ago', 'Poor conditions right now', 'Next flight window: Sat 13:00 to 17:00',
+    'Ottawa', 'Updated 12 min ago', 'Poor conditions', 'Next flight window: Sat 13:00 to 17:00',
   ]);
 });
 
@@ -62,7 +64,7 @@ test('a good hour says how long it lasts', async () => {
 test('an expired forecast shows no result', async () => {
   await show({ freshness: 'expired', ageMinutes: 1500 });
   expect(screen.getByText('Forecast too old. Connect to update.')).toBeTruthy();
-  for (const text of ['Good conditions', 'Poor conditions right now', 'Fly with care', 'Good']) expect(screen.queryByText(text)).toBeNull();
+  for (const text of ['Good conditions', 'Poor conditions', 'Fly with care', 'Good']) expect(screen.queryByText(text)).toBeNull();
 });
 
 test('an old forecast has a warning sign, explained in the summary', async () => {
@@ -163,11 +165,11 @@ const backOf = (label: RegExp) => StyleSheet.flatten(screen.getByLabelText(label
 test('the whole card has the colour of its result', async () => {
   const gusty: Options = { change: () => ({ gust10Ms: 20 }) };
   await show(gusty);
-  expect(backOf(/^Gusts, .*Over limit/)).toBe(getLevelColors(false).red.back);
-  expect(backOf(/^Wind, .*Good/)).toBe(getLevelColors(false).green.back);
+  expect(backOf(/^Gusts, .*Over limit/)).toBe(getLevelColors().red.back);
+  expect(backOf(/^Wind, .*Good/)).toBe(getLevelColors().green.back);
   await screen.unmount();
   await show(gusty, { accessibility: { showMarks: false, colourblind: true } });
-  expect(backOf(/^Gusts, .*Over limit/)).toBe(getLevelColors(true).red.back);
+  expect(backOf(/^Gusts, .*Over limit/)).toBe(getLevelColors(readyColors.colourblind).red.back);
 });
 
 test('the drone and its limits are at the top, with a way to switch', async () => {
@@ -242,17 +244,17 @@ test('the top of a popup has the colour of its card', async () => {
   const gusty: Options = { change: () => ({ gust10Ms: 20 }) };
   await show(gusty);
   await fireEvent.press(screen.getByLabelText(/^Gusts, /));
-  expect(topOfPopup()).toBe(getLevelColors(false).red.back);
+  expect(topOfPopup()).toBe(getLevelColors().red.back);
   expect(screen.getByText(strings.levels.red)).toBeTruthy();
   await screen.unmount();
   await show(gusty, { accessibility: { showMarks: false, colourblind: true } });
   await fireEvent.press(screen.getByLabelText(/^Gusts, /));
-  expect(topOfPopup()).toBe(getLevelColors(true).red.back);
+  expect(topOfPopup()).toBe(getLevelColors(readyColors.colourblind).red.back);
 });
 
 test('a popup without a limit, or with its limit off, has no result colour', async () => {
   await show({ settings: { limitsOff: ['kp'] } });
-  const levelBacks: unknown[] = Object.values(getLevelColors(false)).map(({ back }) => back);
+  const levelBacks: unknown[] = Object.values(getLevelColors()).map(({ back }) => back);
   for (const name of [/^Kp, /, /^Cloud, /]) {
     await fireEvent.press(screen.getByLabelText(name));
     expect(levelBacks).not.toContain(topOfPopup());
@@ -291,13 +293,13 @@ test('the place is a button that lists the saved places', async () => {
 
 test('the top of the summary has the colour of the result', async () => {
   await show({ change: () => ({ gust10Ms: 20 }) });
-  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
-  expect(topOfPopup()).toBe(getLevelColors(false).red.back);
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions/ }));
+  expect(topOfPopup()).toBe(getLevelColors().red.back);
 });
 
 test('the summary keeps flight windows inside and outside the available times apart', async () => {
   await show({ hourCount: 48, change: (index) => (index === 0 ? { gust10Ms: 20 } : {}), settings: { availableTimes: [{ days: [0], from: 10, to: 12 }] } });
-  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions/ }));
   expect(within(screen.getByTestId('times-available')).getByText('Sun 10:00 to 12:00')).toBeTruthy();
   expect(within(screen.getByTestId('times-other')).getByText('Sat 13:00 to 17:00')).toBeTruthy();
 });
@@ -354,7 +356,7 @@ test('the temperature popup shows the result of the limit that is still on', asy
 
 test('the summary lists every limit, worst first, with how far each is from it', async () => {
   await show({ settings: { limitsOff: ['kp'] }, change: () => ({ gust10Ms: 44 / 3.6 }) });
-  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions/ }));
   const rows = screen.getAllByTestId(/^summary-/);
   expect(rows).toHaveLength(9);
   expect(rows[0].props.testID).toBe('summary-gust');
@@ -496,13 +498,13 @@ test.each([
   ['thunderstorm', 'Thunderstorm', strings.severe.thunderstorm], ['freezingRain', 'Freezing rain', strings.severe.freezingRain],
 ] as const)('%s names the rain card, turns it red and is explained in the popups', async (condition, name, reason) => {
   await show({ change: () => ({ condition, rainMm: 0.1 }) });
-  expect(screen.getByText('Poor conditions right now')).toBeTruthy();
-  expect(backOf(new RegExp(`^${name}, 0.1 mm/h, Unsafe`))).toBe(getLevelColors(false).red.back);
+  expect(screen.getByText('Poor conditions')).toBeTruthy();
+  expect(backOf(new RegExp(`^${name}, 0.1 mm/h, Unsafe`))).toBe(getLevelColors().red.back);
   await fireEvent.press(screen.getByLabelText(new RegExp(`^${name}, `)));
   expect(screen.getByText(reason)).toBeTruthy();
-  expect(topOfPopup()).toBe(getLevelColors(false).red.back);
+  expect(topOfPopup()).toBe(getLevelColors().red.back);
   await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions/ }));
   const [first] = screen.getAllByTestId(/^summary-/);
   expect(first.props.testID).toBe('summary-rainAmount');
   expect(within(first).getByText(reason)).toBeTruthy();
@@ -665,7 +667,7 @@ describe('steps of 15 minutes', () => {
   test('now is the 15 minutes in progress, and quarters that have passed count as now', async () => {
     await show({ ...warming, now: '2027-01-02T17:40:00.000Z', quarters: [{ ...quarter, time: '2027-01-02T17:30:00.000Z' }] });
     // The hour is good and this quarter isn't. The result, the button and the bar agree.
-    expect(screen.getByText('Poor conditions right now')).toBeTruthy();
+    expect(screen.getByText('Poor conditions')).toBeTruthy();
     expect(screen.getByLabelText('Sat 2 Jan 12:00, Over limit')).toBeTruthy();
     expect(within(screen.getByTestId('bar-bubble')).getByText('Now')).toBeTruthy();
     await drag(2);
@@ -686,7 +688,7 @@ describe('steps of 15 minutes', () => {
 
 test('the summary keeps the detail for problems, and good measures take one line', async () => {
   await show({ change: () => ({ gust10Ms: 44 / 3.6 }) });
-  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions/ }));
   expect(within(screen.getByTestId('summary-gust')).getByText(/Caution 28 km\/h, over limit 40 km\/h/)).toBeTruthy();
   expect(within(screen.getByTestId('summary-wind')).getAllByText(/./).map((node) => node.props.children)).toEqual(['Wind', expect.any(String), 'Good']);
 });
@@ -746,6 +748,49 @@ test('a report that fails says so, and can be tried again', async () => {
   (shareReport as jest.Mock).mockRejectedValueOnce(new Error('full'));
   await openShare();
   await fireEvent.press(screen.getByRole('button', { name: 'Share PDF' }));
-  expect(await screen.findByText(strings.report.failed)).toBeTruthy();
+  expect(await screen.findByText(strings.report.failed.share)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Share PDF' }).props.accessibilityState).toEqual({ disabled: false });
+});
+
+test('a report can be saved on the phone, and the popup says so', async () => {
+  (saveReport as jest.Mock).mockResolvedValueOnce(false).mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('full'));
+  await openShare({ accessibility: { showMarks: false, colourblind: true } });
+  const save = () => fireEvent.press(screen.getByRole('button', { name: 'Save PDF' }));
+  await save();
+  expect(screen.queryByText(strings.report.saved)).toBeNull();
+  await save();
+  expect(await screen.findByText(strings.report.saved)).toBeTruthy();
+  const [page, fileName] = (saveReport as jest.Mock).mock.lastCall as [string, string];
+  expect(fileName).toBe('flight-conditions-ottawa-2027-01-02.pdf');
+  // Others know the standard colours, so a report never follows the pilot's own.
+  expect(page).toContain(readyColors.standard.green);
+  expect(page).not.toContain(readyColors.colourblind.green);
+  await save();
+  expect(await screen.findByText(strings.report.failed.save)).toBeTruthy();
+});
+
+function WidgetTap({ placeId }: { placeId: string }) {
+  const openSummary = useOpenSummary();
+  return <Text onPress={() => openSummary(placeId)}>tap the widget</Text>;
+}
+
+test('a tap on the widget opens the summary for now, each time', async () => {
+  (usePlaceForecast as jest.Mock).mockReturnValue({ data: makeForecast(), loading: false, refresh });
+  await renderWithData(<SelectedTimeProvider><WidgetTap placeId={ottawa.id} /><PreflightScreen /></SelectedTimeProvider>);
+  await screen.findByText('Ottawa');
+  await fireEvent.press(screen.getByLabelText(/Sat 2 Jan 14:00/));
+  for (let tap = 0; tap < 2; tap++) {
+    await fireEvent.press(screen.getByText('tap the widget'));
+    expect(screen.getByText('Ottawa, Ontario, Sat 2 Jan, 12:00')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('Ottawa, Ontario, Sat 2 Jan, 12:00')).toBeNull();
+  }
+});
+
+test('a widget tap for another place opens nothing here', async () => {
+  (usePlaceForecast as jest.Mock).mockReturnValue({ data: makeForecast(), loading: false, refresh });
+  await renderWithData(<SelectedTimeProvider><WidgetTap placeId="elsewhere" /><PreflightScreen /></SelectedTimeProvider>);
+  await screen.findByText('Ottawa');
+  await fireEvent.press(screen.getByText('tap the widget'));
+  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
 });

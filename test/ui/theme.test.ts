@@ -1,21 +1,11 @@
-import { themes } from '../../src/ui/theme';
+import { contrast, readyColors } from '../../src/core/resultColors';
+import { getColors } from '../../src/ui/theme';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 
-// The contrast between two colours, as defined by WCAG.
-function contrast(first: string, second: string): number {
-  const brightness = (color: string) => {
-    const [red, green, blue] = [1, 3, 5].map((start) => {
-      const part = parseInt(color.slice(start, start + 2), 16) / 255;
-      return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-  };
-  const [darker, lighter] = [brightness(first), brightness(second)].sort((one, other) => one - other);
-  return (lighter + 0.05) / (darker + 0.05);
-}
+const themes = Object.entries(readyColors).flatMap(([name, colors]) => [[name, 'light', getColors(false, colors)], [name, 'dark', getColors(true, colors)]] as const);
 
-test.each(Object.entries(themes))('buttons and switches stand out in the %s theme', (_name, colors) => {
+test.each(themes)('buttons and switches stand out with %s colours in %s mode', (_name, _mode, colors) => {
   // 3 to 1 for shapes and 4.5 to 1 for text.
   for (const behind of [colors.card, colors.page]) {
     expect(contrast(colors.controlBorder, behind)).toBeGreaterThanOrEqual(3);
@@ -30,4 +20,10 @@ test.each(Object.entries(themes))('buttons and switches stand out in the %s them
     expect(contrast('#FFFFFF', track)).toBeGreaterThanOrEqual(3);
     expect(contrast(track, colors.card)).toBeGreaterThanOrEqual(3);
   }
+});
+
+test('buttons are blue, unless a result is', () => {
+  expect(getColors(false, readyColors.standard).accent).toBe('#0B5CAD');
+  expect(getColors(false, readyColors.colourblind).accent).toBe('#3D4A57');
+  expect(getColors(true, { ...readyColors.dusk, red: '#3B82F6' }).accent).toBe('#C3CED8');
 });

@@ -4,9 +4,10 @@ The shared parts of the app. Check this list before adding a new one. `test/ui/d
 
 ## Rules
 
-- Text sizes come from `TEXT` in `src/ui/textSizes.ts`*. There are six, and the home screen widget has its own.
-- Colours come from `useColors()` in `src/ui/theme.ts`, and result colours from `useLevelColors()`. Every colour needs a light, a dark and a colourblind version. Maps, the white lines on the time bar and the radar's rain scale are the exceptions.
-- Red, yellow and green (blue in Colourblind mode) only ever mean a result, never decoration.
+- Text sizes come from `TEXT` in `src/ui/textSizes.ts`*. There are six, and the home screen widgets have their own.
+- Colours come from `useColors()` in `src/ui/theme.ts`, and result colours from `useLevelColors()`. Every colour needs a light and a dark version, and a grey one where it is blue. Maps, the white lines on the time bar and the radar's rain scale are the exceptions.
+- The result colours only ever mean a result, never decoration. Pilots choose them in Settings, so never write "red" or "green" in the app or put these colours in a component. `src/core/resultColors.ts` has the themes, finds text that can be read on any of them, and refuses colours that look alike.
+- Buttons are blue. They turn grey when a result is blue, as in Colourblind mode.
 - Screen sizes come from `useScreenSize()` in `src/ui/screenSize.ts`*. A short screen is under 760 points high.
 - Spacing starts from `SPACE` (12) in `src/ui/kit.tsx`.
 - All visible text is in `src/strings/en.ts`. A time worth offering is always called a "flight window".
@@ -20,7 +21,7 @@ The shared parts of the app. Check this list before adding a new one. `test/ui/d
 | `heading` | 18 | Card titles and measured values |
 | `title` | 22 | Popup titles and the main answer |
 
-Shared reports are PDF pages of their own (`src/ui/report.ts`). They use the result colours, but not the text sizes above.
+Shared reports are PDF pages of their own (`src/ui/report.ts`). They always use the standard result colours, because others know those, and not the text sizes above.
 
 ## Parts
 
@@ -42,5 +43,6 @@ Shared reports are PDF pages of their own (`src/ui/report.ts`). They use the res
 | `TimeBar` | The coloured forecast bar | Tap to jump, drag to move |
 | `OpenHourBar` | The picked hour on Forecast | Dark in light mode and light in dark mode, so it stands out from the table |
 | `Planner` | The best time of each day for every place | Grey squares are days in the dark or outside the pilot's times |
+| `ResultColorsCard`, `ColorEditor` | The result colours in Settings | A theme is used as soon as it is tapped |
 | `ReportName` | The name for shared reports | Used in Settings and in the report popup |
 | `MapPin` | The chosen place on a map | Dark on every map, because red means "do not fly" |

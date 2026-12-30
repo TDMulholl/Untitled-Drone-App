@@ -28,8 +28,8 @@ import { momentAt, timeAt } from '../../ui/moment';
 import { PlaceChanger } from '../../ui/PlaceChanger';
 import { shortPlace } from '../../ui/places';
 import { useScreenSize } from '../../ui/screenSize';
-import { useSelectedTime } from '../../ui/SelectedTime';
-import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
+import { useSelectedTime, useSummaryRequest } from '../../ui/SelectedTime';
+import { SummaryCard } from '../../ui/SummaryCard';
 import { ShareSheet } from '../../ui/ShareSheet';
 import { SummarySheet } from '../../ui/SummarySheet';
 import { TEXT } from '../../ui/textSizes';
@@ -39,6 +39,8 @@ import { TimeBar } from '../../ui/TimeBar';
 const LEGAL_HEIGHT_M = 122;
 const LOW_SUN_DEG = 30;
 const HOUR_MS = 3600_000;
+
+type OpenSheet = SheetName | 'summary' | 'share' | 'height' | 'light' | null;
 
 interface PreflightProps {
   place: Place;
@@ -53,7 +55,14 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const [selectedTime, setSelectedTime] = useSelectedTime(place.id);
   // Another place starts at now again.
   useEffect(() => () => setSelectedTime(null), [setSelectedTime]);
-  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'share' | 'height' | 'light' | null>(null);
+  const [chosenSheet, setChosenSheet] = useState<OpenSheet>(null);
+  // A tap on the widget opens the summary, whatever was open before.
+  const summaryRequest = useSummaryRequest(place.id);
+  const openSheet = summaryRequest.isAsked ? 'summary' : chosenSheet;
+  const setOpenSheet = (sheet: OpenSheet) => {
+    summaryRequest.clear();
+    setChosenSheet(sheet);
+  };
   const days = useMemo(() => groupDays(forecast), [forecast]);
   const official = usePlaceAlerts(place);
   const { assessments, windows, availableWindows } = forecast;
@@ -90,7 +99,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   return (
     <>
       <SummaryCard
-        placeName={place.name} forecast={forecast} assessment={assessment} isNow={isNow} loading={loading}
+        placeName={place.name} forecast={forecast} assessment={assessment} loading={loading}
         hasWarning={forecast.freshness === 'old' || failures.length > 0} onRefresh={refreshAll}
         onOpen={() => setOpenSheet('summary')} onGoTo={setSelectedTime}
       />
@@ -109,7 +118,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
       )}
       {openSheet === 'summary' && (
         <SummarySheet
-          title={resultTitle(assessment, isNow)} moment={`${shortPlace(place.name)}, ${moment}`} assessment={assessment}
+          title={strings.results[assessment.level]} moment={`${shortPlace(place.name)}, ${moment}`} assessment={assessment}
           note={quarter?.isEstimate ? strings.quarter.estimate(quarter.from, quarter.to) : undefined} warnings={warnings} windows={windows} availableWindows={availableWindows}
           timezone={timezone} onOpen={setOpenSheet} onShare={() => setOpenSheet('share')} onClose={close}
         />

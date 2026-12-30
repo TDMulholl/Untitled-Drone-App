@@ -26,7 +26,7 @@ function data({ forecast: options = {}, time = null, ...rest }: Options = {}): R
   return {
     kind: 'client', place: ottawa, forecast, moment: momentAt(ottawa, forecast, settings, time), settings, limits: resolveLimits(drone, style, purpose, edits),
     units: defaultData.units, name: '', job: '', notes: '', official: { alerts: [], hasFailed: false, checkedAt: '2027-01-02T16:55:00.000Z' },
-    isLowConfidence: false, isColourblind: false, notices: [], now: '2027-01-02T17:05:00.000Z', ...rest,
+    isLowConfidence: false, notices: [], now: '2027-01-02T17:05:00.000Z', ...rest,
   };
 }
 // The words on the page, with one space between the parts.

@@ -297,7 +297,7 @@ test('Canada is left out of names, and other countries are not', async () => {
 test('each card has a strip in the colour of its result', async () => {
   await renderWithData(<PlacesScreen />, manyPlaces);
   await screen.findByText('Good until Sat 17:00');
-  const colors = getLevelColors(false);
+  const colors = getLevelColors();
   const strip = (id: string) => StyleSheet.flatten(screen.getByTestId(`strip-${id}`).props.style).backgroundColor;
   expect([strip(soon.id), strip(windy.id)]).toEqual([colors.green.back, colors.red.back]);
 });

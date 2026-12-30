@@ -65,3 +65,16 @@ test('a file from before reports has no name for them', () => {
   const result = readImport(changed((copy) => { delete copy.reportName; }));
   expect(result).toMatchObject({ ok: true, data: { reportName: '' } });
 });
+
+test('a file from before result colours gets the standard ones', () => {
+  const { resultColors: _resultColors, ownColors: _ownColors, ...older } = defaultData;
+  expect(readImport(JSON.stringify(older))).toMatchObject({ ok: true, data: { resultColors: 'standard', ownColors: [] } });
+});
+
+test('own colours are kept in an export, and anything that is not a colour is refused', () => {
+  const own = { id: 'own-1', name: 'Sunset', colors: { green: '#2F6F62', yellow: '#F2B84B', red: '#9B2C4D' } };
+  const data = { ...defaultData, resultColors: 'own-1', ownColors: [own] };
+  expect(readImport(exportData(data))).toEqual({ ok: true, data });
+  const broken = { ...data, ownColors: [{ ...own, colors: { ...own.colors, red: 'red' } }] };
+  expect(readImport(JSON.stringify(broken))).toEqual({ ok: false, reason: 'invalid' });
+});

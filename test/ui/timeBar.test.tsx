@@ -118,7 +118,7 @@ test('on short screens a day is one letter', async () => {
 
 test('the colours come from the results of every 15 minutes', async () => {
   await show();
-  const { green, red } = getLevelColors(false);
+  const { green, red } = getLevelColors();
   // Good at 12:00, over the limit at 13:00. Between them the wind rises evenly, so 12:45 is over the limit as well.
   const windy = groupDays(makeForecast({ hourCount: 3, change: (index) => ({ winds: steadyWind(index === 0 ? 2 : 13) }) }));
   expect(windy[0].hours[0].quarters).toEqual(['green', 'green', 'yellow', 'red']);

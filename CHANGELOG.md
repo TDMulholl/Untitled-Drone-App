@@ -52,3 +52,9 @@
 - Changed the titles in Settings to coloured bars with an icon.
 - Changed the temperature at the flying height: it comes from the forecast instead of a fixed rule, and the colder of the ground and the flying height counts.
 - Fixed the time bar, which used one colour for a whole hour. It now has the results of every 15 minutes.
+- Changed "Poor conditions right now" to "Poor conditions" everywhere.
+- Changed the home screen widget to follow the main card: the place and update time at the top, then the result and the next flight window. A tap opens the summary of its place.
+- Added a second, understated widget: a plain card in light or dark, with the colour of the result on its edge.
+- Added result colours in Settings: six themes to choose from, and own ones with a name. Colours that could be mistaken for each other cannot be saved. Colourblind mode is one of the themes.
+- Changed shared reports to always use the standard colours.
+- Added "Save PDF" beside "Share PDF".

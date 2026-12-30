@@ -1,3 +1,4 @@
+import { errorCodes, isErrorWithCode, saveDocuments } from '@react-native-documents/picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { printToFileAsync } from 'expo-print';
 import { shareAsync } from 'expo-sharing';
@@ -17,9 +18,9 @@ export function clearReports(): void {
   }
 }
 
-// Turns a page into a PDF and opens the phone's share menu. A report before it is deleted here and not after
-// sharing, because the other app may still be reading it.
-export async function shareReport(html: string, fileName: string, title: string): Promise<void> {
+// Turns a page into a PDF with its own name. A report before it is deleted here and not after sharing, because the
+// other app may still be reading it.
+async function makePdf(html: string, fileName: string): Promise<File> {
   clearReports();
   // Text on the page keeps its size when the phone uses large text, so it stays one page.
   const { uri } = await printToFileAsync({ html, ...PAGE, textZoom: 100 });
@@ -27,5 +28,25 @@ export async function shareReport(html: string, fileName: string, title: string)
   folder.create({ idempotent: true, intermediates: true });
   const file = new File(folder, fileName);
   await new File(uri).move(file);
+  return file;
+}
+
+export async function shareReport(html: string, fileName: string, title: string): Promise<void> {
+  const file = await makePdf(html, fileName);
   await shareAsync(file.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
+}
+
+// Opens Android's own save screen, where the pilot picks the folder. False means the pilot went back without saving.
+export async function saveReport(html: string, fileName: string): Promise<boolean> {
+  const file = await makePdf(html, fileName);
+  try {
+    const [{ error }] = await saveDocuments({ sourceUris: [file.uri], mimeType: 'application/pdf', fileName, copy: true });
+    if (error !== null) throw new Error(error);
+    return true;
+  } catch (error) {
+    if (isErrorWithCode(error) && error.code === errorCodes.OPERATION_CANCELED) return false;
+    throw error;
+  } finally {
+    clearReports();
+  }
 }
