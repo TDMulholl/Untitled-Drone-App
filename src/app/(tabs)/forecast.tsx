@@ -9,7 +9,7 @@ import { strings } from '../../strings/en';
 import { describeAge } from '../../ui/age';
 import { DayTable, type DayTableHandle } from '../../ui/DayTable';
 import { DaySelector } from '../../ui/DaySelector';
-import { findHour, groupDays, sameTimeOn } from '../../ui/days';
+import { describeMoment, findHour, groupDays, sameTimeOn } from '../../ui/days';
 import { IconButton } from '../../ui/IconButton';
 import { Button, Page, SPACE, Words } from '../../ui/kit';
 import { PlaceChanger } from '../../ui/PlaceChanger';
@@ -34,7 +34,7 @@ function Days({ forecast }: { forecast: PlaceForecast }) {
           days={days} dayIndex={dayIndex} note={strings.forecast.hourWithAnswer(hour.clock, strings.forecast.answers[hour.assessment.level])}
           isAtNow={shownIndex === 0} onDay={(target) => select(sameTimeOn(days, shownIndex, target))} onNow={() => select(0)}
         />
-        <TimeBar days={days} hourIndex={shownIndex} onSelect={select} />
+        <TimeBar days={days} position={shownIndex} moment={describeMoment(days, shownIndex)} onSelect={select} />
       </View>
       <DayTable ref={table} days={days} units={saved.units} onTopHour={setHourIndex} />
     </>

@@ -593,3 +593,68 @@ test('refresh also asks for alerts', async () => {
   expect(refresh).toHaveBeenCalled();
   expect(refreshAlerts).toHaveBeenCalled();
 });
+
+describe('steps of 15 minutes', () => {
+  // Noon to 13:00 is 10 degrees, and it warms by 4 degrees an hour.
+  const warming = { change: (index: number) => ({ tempC: 10 + index * 4, visibilityKm: 20 }) };
+  const quarter = { time: '2027-01-02T18:30:00.000Z', tempC: 9, dewPointC: 1, visibilityKm: 3, gust10Ms: 20, rainMm: 0, winds: steadyWind(3).slice(0, 2) };
+
+  // Moves the mark slowly by a number of steps.
+  async function drag(steps: number) {
+    const bar = screen.getByTestId('time-bar');
+    await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 400, height: 28, x: 0, y: 0 } } });
+    const at = (x: number) => ({ nativeEvent: { pageX: x, pageY: 5, locationX: x, timestamp: x * 50 } });
+    await fireEvent(bar, 'responderGrant', at(0));
+    for (let x = 5; x <= steps * 5; x += 5) await fireEvent(bar, 'responderMove', at(x));
+    await fireEvent(bar, 'responderRelease', at(steps * 5));
+  }
+
+  test('the bubble shows the time, and a slow drag moves it by 15 minutes', async () => {
+    await show(warming);
+    const bubble = () => within(screen.getByTestId('bar-bubble')).getByText(/./).props.children;
+    expect(bubble()).toBe('Now');
+    await fireEvent.press(screen.getByLabelText(/^Sat 2 Jan 13:00/));
+    expect(bubble()).toBe('13:00');
+    await drag(2);
+    expect(bubble()).toBe('13:30');
+    expect(barTime()).toBe('Sat 2 Jan, 13:30: Yes');
+    // The hour it is in stays marked.
+    expect(screen.getByLabelText(/^Sat 2 Jan 13:00/).props.accessibilityState.selected).toBe(true);
+  });
+
+  test('a card between two hours says that it is an estimate', async () => {
+    await show(warming, { settings: { ...defaultData.settings, heightM: 10 } });
+    await fireEvent.press(screen.getByLabelText(/^Sat 2 Jan 13:00/));
+    await drag(2);
+    await fireEvent.press(screen.getByLabelText(/^Temperature, /));
+    expect(screen.getByText(/^At 13:30: 16°C/)).toBeTruthy();
+    expect(screen.getByText('Estimated from the forecasts for 13:00 and 14:00.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(screen.getByLabelText(/^Rain chance, /));
+    expect(screen.getByText('This hour: 0%')).toBeTruthy();
+    expect(screen.getByText('The forecast gives one value for 13:00 to 14:00.')).toBeTruthy();
+  });
+
+  test('a real 15-minute forecast decides the result, without the word estimate', async () => {
+    await show({ ...warming, quarters: [quarter] });
+    await fireEvent.press(screen.getByLabelText(/^Sat 2 Jan 13:00/));
+    expect(screen.getByText('Good to fly')).toBeTruthy();
+    await drag(2);
+    expect(screen.getByText('Not good to fly')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^Visibility, /));
+    expect(screen.getByText(/^At 13:30: 3/)).toBeTruthy();
+    expect(screen.queryByText(/Estimated/)).toBeNull();
+  });
+
+  test('quarters that have passed count as now', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-01-02T17:40:00.000Z'));
+    await show(warming);
+    await drag(2);
+    expect(within(screen.getByTestId('bar-bubble')).getByText('Now')).toBeTruthy();
+    await drag(3);
+    expect(within(screen.getByTestId('bar-bubble')).getByText('12:45')).toBeTruthy();
+    // Away from now, so the button back shows.
+    expect(screen.getByRole('button', { name: strings.now.backToNow })).toBeTruthy();
+    jest.restoreAllMocks();
+  });
+});

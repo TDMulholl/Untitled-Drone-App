@@ -27,3 +27,8 @@
 - Added every limit to the drone card in Settings, and what the chosen flying style and purpose change. Limits take less space, and each one says what changed it.
 - Checked the storm and freezing rain warnings against a year of airport reports. The forecast misses most of them, and the app says so.
 - Checked the fog note against a year of airport reports. "Possible" was wrong too often and was left out.
+- Changed Places: "Add a place" is at the top, and an X on each card removes a place after a question.
+- Added a little space between the bottom buttons and the navigation bar of the phone.
+- Added a rain and snow radar behind the rain cards, from Environment Canada: the last hour, and a projection of about an hour.
+- Added steps of 15 minutes on Preflight, with the time in a bubble on the time bar. Where the forecast has only hours, values in between are estimates, and the popups say so.
+- Changed the time bar: it shows 7 days and scrolls along to the last one. A slow drag moves in small steps, and a fast one follows the finger.

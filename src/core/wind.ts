@@ -9,15 +9,14 @@ const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 const toDegrees = (radians: number) => (radians * 180) / Math.PI;
 
 // Mixes two winds by their east and north parts, because averaging angles fails around north.
-function mixWinds(lower: WindAtHeight, upper: WindAtHeight, heightM: number): WindAtHeight {
-  const upperShare = (heightM - lower.heightM) / (upper.heightM - lower.heightM);
+export function blendWinds(first: WindAtHeight, second: WindAtHeight, secondShare: number): Pick<WindAtHeight, 'speedMs' | 'directionDeg'> {
   const mix = (part: (angle: number) => number) =>
-    lower.speedMs * part(toRadians(lower.directionDeg)) * (1 - upperShare) +
-    upper.speedMs * part(toRadians(upper.directionDeg)) * upperShare;
+    first.speedMs * part(toRadians(first.directionDeg)) * (1 - secondShare) +
+    second.speedMs * part(toRadians(second.directionDeg)) * secondShare;
   const east = mix(Math.sin);
   const north = mix(Math.cos);
   const directionDeg = (toDegrees(Math.atan2(east, north)) + 360) % 360;
-  return { heightM, speedMs: Math.hypot(east, north), directionDeg };
+  return { speedMs: Math.hypot(east, north), directionDeg };
 }
 
 export function windAt(winds: WindAtHeight[], heightM: number): WindAtHeight | null {
@@ -29,7 +28,8 @@ export function windAt(winds: WindAtHeight[], heightM: number): WindAtHeight | n
   }
   const upperIndex = winds.findIndex((wind) => wind.heightM >= heightM);
   if (upperIndex < 1) return null;
-  return mixWinds(winds[upperIndex - 1], winds[upperIndex], heightM);
+  const [lower, upper] = [winds[upperIndex - 1], winds[upperIndex]];
+  return { heightM, ...blendWinds(lower, upper, (heightM - lower.heightM) / (upper.heightM - lower.heightM)) };
 }
 
 // Heights to compare with the flying height, which comes last. One that is almost the same is left out.

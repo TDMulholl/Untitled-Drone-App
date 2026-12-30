@@ -12,6 +12,7 @@ import { useColors, useLevelColors } from './theme';
 interface HourPickerProps {
   days: Day[];
   selectedIndex: number; // counted from the start of the forecast
+  isAtNow: boolean;
   onSelect: (hourIndex: number) => void;
 }
 
@@ -24,7 +25,7 @@ const HOUR_WIDTH = 54;
 const text = strings.now;
 
 // All hours in one row. The date above follows the hours in view, and the arrows move the choice by a day.
-export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
+export function HourPicker({ days, selectedIndex, isAtNow, onSelect }: HourPickerProps) {
   const colors = useColors();
   const levelColors = useLevelColors();
   const { showMarks } = useSavedData().saved.accessibility;
@@ -66,7 +67,7 @@ export function HourPicker({ days, selectedIndex, onSelect }: HourPickerProps) {
     <View>
       <DaySelector
         days={days} dayIndex={dayIndex} note={days[dayIndex].isLowConfidence ? strings.forecast.lowConfidence : undefined}
-        isAtNow={selectedIndex === 0 && dayIndex === 0} onDay={(target) => goTo(sameTimeOn(days, selectedIndex, target))} onNow={() => goTo(0)}
+        isAtNow={isAtNow && dayIndex === 0} onDay={(target) => goTo(sameTimeOn(days, selectedIndex, target))} onNow={() => goTo(0)}
       />
       <FlatList
         ref={list} testID="hour-buttons" horizontal data={hours} extraData={`${selectedIndex} ${colors.page} ${showMarks}`}

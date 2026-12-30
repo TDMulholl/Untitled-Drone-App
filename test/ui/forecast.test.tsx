@@ -50,9 +50,9 @@ const TITLE = 40 * 2;
 const ROW = 38 * 2;
 
 const bar = () => screen.getByTestId('time-bar');
-const touch = (event: string, x: number, y = 10) => fireEvent(bar(), event, { nativeEvent: { locationX: x, pageX: x, pageY: y } });
-// Fourteen days of 24 hours, so one point is one hour.
-const layOut = () => fireEvent(bar(), 'layout', { nativeEvent: { layout: { width: 336, height: 28, x: 0, y: 0 } } });
+const touch = (event: string, x: number, y = 10) => fireEvent(bar(), event, { nativeEvent: { locationX: x, pageX: x, pageY: y, timestamp: 0 } });
+// Seven days are in view, so one point is one hour.
+const layOut = () => fireEvent(bar(), 'layout', { nativeEvent: { layout: { width: 168, height: 28, x: 0, y: 0 } } });
 
 test('one bar holds all days, and its colours follow the hours', async () => {
   await show({ change: (index) => (index === 1 ? { gust10Ms: 20 } : {}) });

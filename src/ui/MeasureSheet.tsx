@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+
 import type { Assessment } from '../core/assess';
 import { fogRisk } from '../core/fog';
 import type { LimitKey } from '../core/limits';
@@ -10,9 +12,10 @@ import { strings } from '../strings/en';
 import { levelLabel, measureName, shownLevel } from './condition';
 import { describeMargin, directionName, formatHeightText, formatMeasure } from './describe';
 import { HeightInput } from './HeightInput';
-import { Card, Words } from './kit';
+import { Button, Card, Words } from './kit';
 import { hasColor } from './levelColors';
 import { LimitList } from './LimitRow';
+import { quarterSource, type QuarterTime } from './moment';
 import { SevereSwitch } from './SevereSwitch';
 import { Sheet } from './Sheet';
 import { StyleCard } from './StyleCard';
@@ -46,15 +49,20 @@ interface MeasureSheetProps {
   name: SheetName;
   assessment: Assessment;
   hour: HourWeather;
+  quarter?: QuarterTime | null; // null for a full hour
   onClose: () => void;
 }
 
 // One measure, with its limits and every setting that changes it.
-export function MeasureSheet({ name, assessment, hour, onClose }: MeasureSheetProps) {
+export function MeasureSheet({ name, assessment, hour, quarter = null, onClose }: MeasureSheetProps) {
   const { units } = useSavedData().saved;
   const colors = useColors();
   const levelColors = useLevelColors();
   const { settings, limits: limitValues, change } = useSettings();
+  const openRadar = () => {
+    onClose();
+    router.push('/radar');
+  };
   const { title, limits, units: unitNames, hasHeight, hasStyle } = contents[name];
   const wind = windAt(hour.winds, settings.heightM);
   const [mainLimit] = limits;
@@ -70,21 +78,25 @@ export function MeasureSheet({ name, assessment, hour, onClose }: MeasureSheetPr
   const level = shownLimit && levelOf(shownLimit);
   const severe = name === 'rainAmount' ? assessment.severe : null;
   const topColors = hasColor(level) ? levelColors[level] : { back: colors.card, text: colors.text };
+  const source = quarter && quarterSource(name, quarter.isEstimate, settings.heightM);
+  const current = quarter && source !== 'wholeHour' ? strings.quarter.at(quarter.clock, shown) : strings.current(shown);
   const inTop = { color: topColors.text };
   const top = (
     <>
-      <Words kind="heading" style={inTop}>{[strings.current(shown), ...where].join(', ')}</Words>
+      <Words kind="heading" style={inTop}>{[current, ...where].join(', ')}</Words>
       {level && <Words kind="heading" style={inTop}>{levelLabel(shownLimit, assessment)}</Words>}
       {severe && <Words style={inTop}>{strings.severe[severe]}</Words>}
       {shownLimit && assessment.measures[shownLimit].level !== 'off' && value !== null && (
         <Words style={inTop}>{describeMargin(shownLimit, value, limitValues[shownLimit], units)}</Words>
       )}
       {name === 'visibility' && fogRisk(hour) === 'likely' && <Words kind="warning" style={inTop}>{strings.now.fogLikely}</Words>}
+      {quarter && source && <Words kind="muted" style={inTop}>{strings.quarter[source](quarter.from, quarter.to)}</Words>}
       <Words kind="muted" style={inTop}>{strings.measureHelp[name]}</Words>
     </>
   );
   return (
     <Sheet title={mainLimit && mainLimit !== 'tempLow' ? measureName(mainLimit, assessment) : title} onClose={onClose} top={top} topColors={topColors}>
+      {(name === 'rainChance' || name === 'rainAmount') && <Button label={strings.radar.open} onPress={openRadar} />}
       {limits.length > 0 && (
         <LimitList limitKeys={limits} isInPopup>{name === 'rainAmount' ? <SevereSwitch /> : undefined}</LimitList>
       )}

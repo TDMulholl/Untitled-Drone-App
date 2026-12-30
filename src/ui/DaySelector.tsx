@@ -7,6 +7,7 @@ import { SPACE, Words } from './kit';
 import { useColors } from './theme';
 
 const NARROW_WIDTH = 330;
+const SHORT_HEIGHT = 700;
 const text = strings.now;
 
 interface DaySelectorProps {
@@ -27,7 +28,7 @@ export function DaySelector({ days, dayIndex, note, isAtNow, onDay, onNow }: Day
     <IconButton icon={icon} label={label} color={colors.accent} disabled={isOff} onPress={() => onDay(target)} />
   );
   // Between the arrows of a small screen, or with large text, the button goes under the date.
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const isNarrow = width / Math.max(1, fontScale) < NARROW_WIDTH;
   const nowButton = !isAtNow && (
     <Pressable
@@ -38,7 +39,7 @@ export function DaySelector({ days, dayIndex, note, isAtNow, onDay, onNow }: Day
     </Pressable>
   );
   return (
-    <View testID="day-selector" style={styles.row}>
+    <View testID="day-selector" style={[styles.row, height < SHORT_HEIGHT && styles.shortRow]}>
       {arrow('page-first', text.days.first, 0, dayIndex === 0)}
       {arrow('chevron-left', text.days.previous, dayIndex - 1, dayIndex === 0)}
       <View style={styles.date} accessibilityLiveRegion="polite">
@@ -57,6 +58,7 @@ export function DaySelector({ days, dayIndex, note, isAtNow, onDay, onNow }: Day
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
+  shortRow: { marginVertical: -3 },
   date: { flex: 1, alignItems: 'center' },
   dayName: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   note: { fontSize: 12, lineHeight: 14 },

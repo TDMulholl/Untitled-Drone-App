@@ -10,6 +10,7 @@ This is the same text as in the app, under About.
 
 - Open-Meteo gets the coordinates of your saved places, rounded to about 100 m, to send back a forecast. It also gets what you type in the place search, while you type.
 - Environment and Climate Change Canada gets the same rounded coordinates of the place on Preflight, if it is in or near Canada, to send back its weather alerts.
+- When you open the radar, Environment and Climate Change Canada also gets the area around the place, about 400 km wide, to send back the images.
 - OpenFreeMap gets the area of the map you look at.
 - NOAA, CelesTrak and GitHub send files that are the same for everyone: Kp forecasts, satellite orbits and the drone list. They get nothing about your places.
 - As with any website, each of these services can see your internet address.

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { strings } from '../strings/en';
 
-const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const CANADA = { center: [-95, 56] as [number, number], zoom: 2.5 };
 
 export interface Pin {

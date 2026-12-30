@@ -4,6 +4,8 @@ import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fogRisk } from '../../core/fog';
+import { localTime } from '../../core/localTime';
+import { QUARTERS } from '../../core/quarters';
 import { sunHeightDeg } from '../../core/sun';
 import type { PlaceForecast } from '../../data/forecastService';
 import type { Place } from '../../data/placeSearch';
@@ -13,7 +15,7 @@ import { usePlaceForecast } from '../../data/usePlaceForecast';
 import { strings } from '../../strings/en';
 import { describeAge } from '../../ui/age';
 import { AlertLine } from '../../ui/AlertLine';
-import { describeMoment, groupDays } from '../../ui/days';
+import { describeTime, findHour, groupDays } from '../../ui/days';
 import { DroneRow } from '../../ui/DroneRow';
 import { goldenHours } from '../../ui/goldenHour';
 import { HeightSheet } from '../../ui/HeightSheet';
@@ -22,6 +24,7 @@ import { Button, Words } from '../../ui/kit';
 import { LightSheet } from '../../ui/LightSheet';
 import { MeasureSheet, type SheetName } from '../../ui/MeasureSheet';
 import { MeasureTiles, PAGE_SPACE, useIsTall } from '../../ui/MeasureTiles';
+import { momentAt, timeAt } from '../../ui/moment';
 import { PlaceChanger } from '../../ui/PlaceChanger';
 import { shortPlace } from '../../ui/places';
 import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
@@ -31,6 +34,7 @@ import { TimeBar } from '../../ui/TimeBar';
 
 const LEGAL_HEIGHT_M = 122;
 const LOW_SUN_DEG = 30;
+const HOUR_MS = 3600_000;
 
 interface PreflightProps {
   place: Place;
@@ -46,12 +50,17 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'height' | 'light' | null>(null);
   const days = useMemo(() => groupDays(forecast), [forecast]);
   const official = usePlaceAlerts(place);
-  const { assessments, weather, windows, availableWindows } = forecast;
-  const { timezone } = weather;
-  const index = Math.max(0, assessments.findIndex(({ time }) => time === selectedTime));
-  const assessment = assessments[index];
-  const hour = weather.hours[index];
-  const isNow = index === 0;
+  const { assessments, windows, availableWindows } = forecast;
+  const { timezone } = forecast.weather;
+  const { index, position, assessment, weather: hour, isEstimate } = useMemo(
+    () => momentAt(place, forecast, settings, selectedTime), [place, forecast, settings, selectedTime],
+  );
+  const isNow = position === 0;
+  const { clock } = localTime(assessment.time, timezone);
+  const dayTitle = days[findHour(days, index).dayIndex].title;
+  const moment = describeTime(dayTitle, clock, null);
+  const hourClocks = [index, index + 1].map((hours) => localTime(new Date(Date.parse(assessments[0].time) + hours * HOUR_MS).toISOString(), timezone).clock);
+  const quarter = position === index ? null : { clock, from: hourClocks[0], to: hourClocks[1], isEstimate };
   const golden = goldenHours(place, assessment.time, timezone);
   const isLowSun = settings.purpose === 'mapping' && assessment.isDaylight &&
     sunHeightDeg(place.latitude, place.longitude, assessment.time) < LOW_SUN_DEG;
@@ -69,7 +78,7 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
     official.refresh();
   };
   const close = () => setOpenSheet(null);
-  const select = (selected: number) => setSelectedTime(selected === 0 ? null : assessments[selected].time);
+  const select = (selected: number) => setSelectedTime(timeAt(forecast, selected, Date.now()));
   // Without the day names, the page still fits a short screen.
   const isTall = useIsTall();
 
@@ -83,21 +92,24 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
       <AlertLine alerts={official.alerts} timezone={timezone} />
       {settings.heightM > LEGAL_HEIGHT_M && <Words kind="warning" style={styles.note}>{strings.now.legalShort}</Words>}
       {isLowSun && <Words kind="warning" style={styles.note}>{strings.now.lowSun}</Words>}
-      <HourPicker days={days} selectedIndex={index} onSelect={select} />
-      <TimeBar hasDayNames={isTall} days={days} hourIndex={index} onSelect={select} />
+      <HourPicker days={days} selectedIndex={index} isAtNow={isNow} onSelect={select} />
+      <TimeBar
+        hasDayNames={isTall} days={days} position={position} stepsPerHour={QUARTERS} moment={describeTime(dayTitle, clock, assessment.level)}
+        label={isNow ? strings.now.currentHour : clock} onSelect={select}
+      />
       <MeasureTiles assessment={assessment} hour={hour} isDailyKp={forecast.kpDaily[index]} golden={golden} onOpen={setOpenSheet} />
       {openSheet === 'height' && <HeightSheet onClose={close} />}
       {openSheet === 'light' && (
-        <LightSheet place={place} time={assessment.time} moment={describeMoment(days, index, false)} timezone={timezone} golden={golden} onClose={close} />
+        <LightSheet place={place} time={assessment.time} moment={moment} timezone={timezone} golden={golden} onClose={close} />
       )}
       {openSheet === 'summary' && (
         <SummarySheet
-          title={resultTitle(assessment, isNow)} moment={`${shortPlace(place.name)}, ${describeMoment(days, index, false)}`} assessment={assessment}
-          warnings={warnings} windows={windows} availableWindows={availableWindows} timezone={timezone} onOpen={setOpenSheet} onClose={close}
+          title={resultTitle(assessment, isNow)} moment={`${shortPlace(place.name)}, ${moment}`} assessment={assessment}
+          note={quarter?.isEstimate ? strings.quarter.estimate(quarter.from, quarter.to) : undefined} warnings={warnings} windows={windows} availableWindows={availableWindows} timezone={timezone} onOpen={setOpenSheet} onClose={close}
         />
       )}
       {openSheet !== null && openSheet !== 'summary' && openSheet !== 'height' && openSheet !== 'light' && (
-        <MeasureSheet name={openSheet} assessment={assessment} hour={hour} onClose={close} />
+        <MeasureSheet name={openSheet} assessment={assessment} hour={hour} quarter={quarter} onClose={close} />
       )}
     </>
   );

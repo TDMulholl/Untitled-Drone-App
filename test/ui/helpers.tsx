@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 
 import { assessHour, type Settings } from '../../src/core/assess';
 import { isDaylightHour } from '../../src/core/sun';
-import type { HourWeather } from '../../src/core/types';
+import type { HourWeather, QuarterWeather } from '../../src/core/types';
 import { findAvailableWindows, findWindows } from '../../src/core/windows';
 import { defaultData, type SavedData } from '../../src/data/backup';
 import type { PlaceForecast } from '../../src/data/forecastService';
@@ -19,12 +19,13 @@ interface ForecastOptions extends Partial<Omit<PlaceForecast, 'weather' | 'asses
   hourCount?: number;
   startTime?: string;
   kp?: number | null;
+  quarters?: QuarterWeather[];
   // Changes the weather of single hours.
   change?: (index: number) => Partial<HourWeather>;
 }
 
 export function makeForecast(options: ForecastOptions = {}): PlaceForecast {
-  const { settings, hourCount = 24, startTime = '2027-01-02T17:00:00.000Z', kp = 2, change = () => ({}), ...rest } = options;
+  const { settings, hourCount = 24, startTime = '2027-01-02T17:00:00.000Z', kp = 2, change = () => ({}), quarters, ...rest } = options;
   const allSettings = { ...defaultData.settings, ...settings };
   const hours = Array.from({ length: hourCount }, (_unused, index) => makeHour({
     time: new Date(Date.parse(startTime) + index * HOUR_MS).toISOString(), ...change(index),
@@ -34,7 +35,8 @@ export function makeForecast(options: ForecastOptions = {}): PlaceForecast {
   }, allSettings));
   return {
     assessments,
-    weather: { placeId: ottawa.id, fetchedAt: startTime, elevationM: 70, timezone: 'America/Toronto', hours },
+    satellitesAt: () => 30,
+    weather: { placeId: ottawa.id, fetchedAt: startTime, elevationM: 70, timezone: 'America/Toronto', hours, quarters },
     kpDaily: hours.map(() => false), windows: findWindows(assessments, allSettings.daylightOnly),
     availableWindows: findAvailableWindows(assessments, allSettings, 'America/Toronto'),
     ageMinutes: 12, freshness: 'fresh', failures: [], ...rest,

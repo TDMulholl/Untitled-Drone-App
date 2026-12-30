@@ -1,5 +1,5 @@
 import { isLowerWorse, levelFor, type LimitKey, type LimitValues } from '../core/limits';
-import type { Reason, Settings } from '../core/assess';
+import type { Assessment, Reason, Settings } from '../core/assess';
 import { localTime } from '../core/localTime';
 import {
   formatDistance, formatHeight, formatRain, formatTemperature, formatWind, type UnitSettings,
@@ -109,27 +109,33 @@ export interface NextTime {
   start: string | null; // set when the next good time is later, so the page can go there
 }
 
-// Says how long a good hour lasts, or else when the next good time is.
-export function findNext(time: string, forecast: PlaceForecast, { daylightOnly }: Settings): NextTime {
+type Moment = Pick<Assessment, 'time' | 'level'>;
+
+// Says how long a good time lasts, or else when the next good time is. The time is an hour or a quarter inside one.
+export function findNext({ time, level }: Moment, forecast: PlaceForecast, { daylightOnly }: Settings): NextTime {
   const { assessments, windows, availableWindows } = forecast;
   const { timezone } = forecast.weather;
   const text = strings.now;
-  const index = assessments.findIndex((assessment) => assessment.time === time);
+  const index = assessments.findLastIndex((assessment) => assessment.time <= time);
   const hour = assessments[index];
+  const hourEnd = new Date(Date.parse(hour.time) + HOUR_MS).toISOString();
   const isInside = ({ start, end }: FlyingWindow) => start <= time && time < end;
   const goodUntil = (end: string) => {
     const { weekday, clock } = localTime(end, timezone);
     return text.goodUntil(`${weekday} ${clock}`);
   };
-  const isGood = hour.level === 'green';
+  const isGood = hour.level === 'green' && level === 'green';
   const current = isGood && (availableWindows ?? windows).find((window) => window.level === 'green' && isInside(window));
   if (current) return { lead: goodUntil(current.end), next: null, start: null };
 
   const isComing = (window: FlyingWindow) => window.end > time && !(isGood && isInside(window));
+  // When this quarter isn't good but its hour is, the good time goes on from the next hour.
+  const goOn = (list: FlyingWindow[]) => list.filter(isComing).map((window) =>
+    (time > hour.time && isInside(window) ? { ...window, start: hourEnd } : window)).filter(({ start, end }) => start < end);
   const format = (window: FlyingWindow) => formatWindow(window, timezone, time);
-  const available = availableWindows?.find(isComing);
+  const available = goOn(availableWindows ?? [])[0];
   const isNoneAvailable = availableWindows !== null && !available;
-  const following = available ?? windows.find(isComing);
+  const following = available ?? goOn(windows)[0];
   const next = !following ? (isGood ? text.noOtherWindow : text.noWindow)
     : following.level === 'yellow' ? text.nextCareful(format(following)) : text.nextGood(format(following));
   const start = following && following.start > time ? following.start : null;
@@ -143,7 +149,7 @@ export function findNext(time: string, forecast: PlaceForecast, { daylightOnly }
 }
 
 // The same in one text, for places without room for a button.
-export function describeNext(time: string, forecast: PlaceForecast, settings: Settings): string {
-  const { lead, next } = findNext(time, forecast, settings);
+export function describeNext(moment: Moment, forecast: PlaceForecast, settings: Settings): string {
+  const { lead, next } = findNext(moment, forecast, settings);
   return [lead, next].filter((part) => part !== null).join(' ');
 }

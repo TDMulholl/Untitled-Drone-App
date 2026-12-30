@@ -16,6 +16,7 @@ export type Source = 'weather' | 'kp' | 'orbits';
 export interface PlaceForecast {
   assessments: Assessment[]; // from the hour in progress onwards
   weather: Forecast; // the same hours as assessments
+  satellitesAt: (time: string) => number | null; // for times between the hours
   kpDaily: boolean[]; // true where Kp is one value for the whole day
   windows: FlyingWindow[];
   availableWindows: FlyingWindow[] | null; // inside the pilot's own times, or null when none are set
@@ -115,6 +116,7 @@ async function buildForecast(place: Place, saved: SavedData, now: number, failur
   return {
     assessments,
     weather: current,
+    satellitesAt: (time) => (orbits ? countSatellites(orbits, place.latitude, place.longitude, current.elevationM, time) : null),
     kpDaily: kpValues.map((value) => value?.daily ?? false),
     windows: findWindows(assessments, saved.settings.daylightOnly),
     availableWindows: findAvailableWindows(assessments, saved.settings, weather.data.timezone),

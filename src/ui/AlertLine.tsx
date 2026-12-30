@@ -10,7 +10,7 @@ import { Sheet } from './Sheet';
 import { useColors } from './theme';
 
 const text = strings.alerts;
-const LICENCE = 'https://eccc-msc.github.io/open-data/licence/readme_en/';
+export const LICENCE = 'https://eccc-msc.github.io/open-data/licence/readme_en/';
 
 function AlertCard({ alert, timezone }: { alert: WeatherAlert; timezone: string }) {
   const show = (time: string) => {

@@ -25,6 +25,7 @@ interface SummarySheetProps {
   title: string;
   moment: string; // the day and time of the hour
   assessment: Assessment;
+  note?: string; // how sure the values are
   warnings: string[];
   windows: FlyingWindow[];
   availableWindows: FlyingWindow[] | null;
@@ -34,7 +35,7 @@ interface SummarySheetProps {
 }
 
 // Every limit with its value, worst first.
-export function SummarySheet({ title, moment, assessment, warnings, windows, availableWindows, timezone, onOpen, onClose }: SummarySheetProps) {
+export function SummarySheet({ title, moment, assessment, note, warnings, windows, availableWindows, timezone, onOpen, onClose }: SummarySheetProps) {
   const colors = useColors();
   const topColors = useLevelColors()[assessment.level];
   const { units } = useSavedData().saved;
@@ -55,6 +56,7 @@ export function SummarySheet({ title, moment, assessment, warnings, windows, ava
   ));
   return (
     <Sheet title={title} onClose={onClose} top={<Words style={{ color: topColors.text }}>{moment}</Words>} topColors={topColors}>
+      {note !== undefined && <Words kind="muted">{note}</Words>}
       {warnings.map((warning) => <Words key={warning} kind="warning">{warning}</Words>)}
       <Card>
         {keys.map((key, index) => {
