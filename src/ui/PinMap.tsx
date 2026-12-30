@@ -1,7 +1,8 @@
 import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { strings } from '../strings/en';
+import { MapPin } from './MapPin';
 
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const CANADA = { center: [-95, 56] as [number, number], zoom: 2.5 };
@@ -27,12 +28,11 @@ export function PinMap({ pin, onDrop }: PinMapProps) {
       }}
     >
       <Camera initialViewState={CANADA} />
-      {pin && <Marker lngLat={[pin.longitude, pin.latitude]}><View style={styles.pin} /></Marker>}
+      {pin && <Marker lngLat={[pin.longitude, pin.latitude]}><MapPin /></Marker>}
     </Map>
   );
 }
 
 const styles = StyleSheet.create({
   map: { height: 340, borderRadius: 14, overflow: 'hidden' },
-  pin: { width: 22, height: 22, borderRadius: 11, borderWidth: 4, borderColor: '#FFFFFF', backgroundColor: '#B3261E' },
 });

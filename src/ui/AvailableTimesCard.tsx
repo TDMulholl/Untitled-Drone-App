@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { hasAvailableTimes, type AvailableTime } from '../core/availableTimes';
 import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
-import { IconButton } from './IconButton';
 import { Button, Card, SPACE, Words } from './kit';
+import { Stepper } from './Stepper';
+import { Tappable } from './Tappable';
+import { TEXT } from './textSizes';
 import { useColors } from './theme';
 
 const text = strings.settings;
@@ -20,14 +22,11 @@ interface HourStepProps {
 }
 
 function HourStep({ name, hour, lowest, highest, onChange }: HourStepProps) {
-  const colors = useColors();
   return (
-    <View style={styles.step}>
-      <Words kind="muted">{name}</Words>
-      <IconButton icon="minus-circle" label={text.earlier(name)} color={colors.accent} disabled={hour <= lowest} onPress={() => onChange(hour - 1)} />
-      <Words kind="heading" style={styles.clock}>{`${hour}:00`}</Words>
-      <IconButton icon="plus-circle" label={text.later(name)} color={colors.accent} disabled={hour >= highest} onPress={() => onChange(hour + 1)} />
-    </View>
+    <Stepper
+      name={<Words kind="muted">{name}</Words>} value={`${hour}:00`} valueWidth={50} lessLabel={text.earlier(name)} moreLabel={text.later(name)}
+      isLowest={hour <= lowest} isHighest={hour >= highest} onLess={() => onChange(hour - 1)} onMore={() => onChange(hour + 1)}
+    />
   );
 }
 
@@ -46,13 +45,13 @@ function TimeEditor({ time, onChange, onRemove }: TimeEditorProps) {
         {MONDAY_FIRST.map((day) => {
           const isOn = days.includes(day);
           return (
-            <Pressable
+            <Tappable
               key={day} accessibilityRole="checkbox" accessibilityState={{ checked: isOn }} accessibilityLabel={text.weekdays[day]}
               onPress={() => onChange({ days: isOn ? days.filter((other) => other !== day) : [...days, day] })}
               style={[styles.day, { borderColor: isOn ? colors.accent : colors.controlBorder, backgroundColor: isOn ? colors.accent : colors.control }]}
             >
               <Text maxFontSizeMultiplier={1.2} style={[styles.dayName, { color: isOn ? colors.onAccent : colors.text }]}>{text.weekdays[day]}</Text>
-            </Pressable>
+            </Tappable>
           );
         })}
       </View>
@@ -90,8 +89,6 @@ const styles = StyleSheet.create({
   time: { gap: SPACE - 2, paddingVertical: SPACE - 2, borderTopWidth: 1 },
   days: { flexDirection: 'row', gap: 4 },
   day: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  dayName: { fontSize: 13, fontWeight: '600' },
+  dayName: { ...TEXT.note, fontWeight: '600' },
   steps: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  step: { flexDirection: 'row', alignItems: 'center' },
-  clock: { minWidth: 50, textAlign: 'center' },
 });

@@ -7,7 +7,7 @@ const settings = (changes: Partial<Settings> = {}): Settings => ({ ...defaultSet
 
 test('default settings', () => {
   expect(defaultSettings).toEqual({
-    drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, availableTimes: [], severeOn: true,
+    drone: null, style: 'average', purpose: 'general', edits: {}, limitsOff: [], heightM: 122, daylightOnly: true, shortestMinutes: 30, availableTimes: [], severeOn: true,
   });
 });
 

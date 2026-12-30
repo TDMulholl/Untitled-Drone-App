@@ -8,6 +8,7 @@ import { directionName } from './describe';
 import type { GoldenHours } from './goldenHour';
 import { Card, SPACE, Words } from './kit';
 import { Sheet } from './Sheet';
+import { TEXT } from './textSizes';
 import { useColors } from './theme';
 
 const text = strings.light;
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 4 },
   compass: { alignItems: 'center', gap: 8, paddingBottom: DOT_SIZE / 2 },
   circle: { width: COMPASS_SIZE, height: COMPASS_SIZE, borderRadius: COMPASS_SIZE / 2, borderWidth: 2, alignItems: 'center' },
-  north: { fontSize: 12, lineHeight: 14 },
+  north: TEXT.small,
   needle: { position: 'absolute', top: -2, bottom: -2, width: DOT_SIZE, alignItems: 'center' },
   sun: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2, marginTop: -DOT_SIZE / 2 },
   shadow: { position: 'absolute', top: '50%', width: 4, height: '36%', borderRadius: 2 },

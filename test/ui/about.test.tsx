@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { readFileSync } from 'fs';
 import { openApplication } from 'expo-intent-launcher';
-import { Linking, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 
 import AboutScreen from '../../src/app/about';
 import LicencesScreen from '../../src/app/licences';
@@ -11,6 +11,7 @@ import { loadData } from '../../src/data/store';
 import { credits } from '../../src/strings/credits';
 import { strings } from '../../src/strings/en';
 import { DisclaimerGate } from '../../src/ui/DisclaimerGate';
+import { getLevelColors } from '../../src/ui/levelColors';
 import { openNavDrone } from '../../src/ui/navDrone';
 import { renderWithData } from './helpers';
 
@@ -83,4 +84,16 @@ test('without NAV Drone, its Play Store page opens', () => {
 test('the policy in docs matches the one in the app', () => {
   const policy = readFileSync('docs/privacy-policy.md', 'utf8');
   for (const { title, lines } of strings.privacy.sections) for (const line of [title, ...lines]) expect(policy).toContain(line);
+});
+
+test('the first start offers colourblind mode, which stays on', async () => {
+  await renderWithData(<DisclaimerGate><Text>The app</Text></DisclaimerGate>, { disclaimerAcceptedAt: null });
+  const colourOf = () => StyleSheet.flatten(screen.getByText(strings.levels.green).props.style).backgroundColor;
+  expect(await screen.findByText(strings.settings.colourblind)).toBeTruthy();
+  expect(colourOf()).toBe(getLevelColors(false).green.back);
+  await fireEvent(screen.getByRole('switch', { name: strings.settings.colourblind }), 'valueChange', true);
+  expect(colourOf()).toBe(getLevelColors(true).green.back);
+  await fireEvent.press(screen.getByRole('button', { name: strings.disclaimer.accept }));
+  expect(screen.getByText('The app')).toBeTruthy();
+  await waitFor(async () => expect((await loadData()).accessibility.colourblind).toBe(true));
 });

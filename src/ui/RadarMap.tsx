@@ -1,9 +1,10 @@
 import { Camera, ImageSource, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import type { Place } from '../data/placeSearch';
 import type { RadarArea } from '../data/radar';
 import { strings } from '../strings/en';
+import { MapPin } from './MapPin';
 import { MAP_STYLE } from './PinMap';
 
 interface RadarMapProps {
@@ -30,12 +31,11 @@ export function RadarMap({ place, area, image, noCoverage }: RadarMapProps) {
           <Layer id="radar" type="raster" paint={{ 'raster-opacity': 0.75, 'raster-fade-duration': 0 }} />
         </ImageSource>
       )}
-      <Marker lngLat={center}><View style={styles.place} /></Marker>
+      <Marker lngLat={center}><MapPin /></Marker>
     </Map>
   );
 }
 
 const styles = StyleSheet.create({
   map: { flex: 1 },
-  place: { width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#14202B' },
 });

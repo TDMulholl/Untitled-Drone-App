@@ -12,13 +12,12 @@ const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const hasAvailableTimes = (times: AvailableTime[]) => times.some(({ days }) => days.length > 0);
 
-// Keeps the hours that fit completely inside one of the times.
-export function availableHours(hours: Assessment[], times: AvailableTime[], timezone: string): Assessment[] {
-  return hours.filter(({ time }) => {
-    const { weekday, hour, clock } = localTime(time, timezone);
-    const day = weekdays.indexOf(weekday);
-    // Some places are half an hour off, so their hours start at half past.
-    const start = hour + Number(clock.split(':')[1]) / 60;
-    return times.some(({ days, from, to }) => days.includes(day) && start >= from && start + 1 <= to);
-  });
+// The times are whole hours, so the 15 minutes from a time inside them fit completely.
+export function isAvailable(time: string, times: AvailableTime[], timezone: string): boolean {
+  const { weekday, hour } = localTime(time, timezone);
+  const day = weekdays.indexOf(weekday);
+  return times.some(({ days, from, to }) => days.includes(day) && hour >= from && hour < to);
 }
+
+export const availableSteps = (steps: Assessment[], times: AvailableTime[], timezone: string) =>
+  steps.filter(({ time }) => isAvailable(time, times, timezone));

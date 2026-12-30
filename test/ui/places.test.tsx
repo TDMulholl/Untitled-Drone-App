@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { getCurrentPositionAsync, requestForegroundPermissionsAsync } from 'expo-location';
 import { router } from 'expo-router';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 
 import PlacesScreen from '../../src/app/(tabs)/places';
 import AddPlaceScreen from '../../src/app/add-place';
@@ -11,6 +11,7 @@ import { addPlace, removePlace } from '../../src/data/places';
 import { defaultData } from '../../src/data/backup';
 import { loadData } from '../../src/data/store';
 import { strings } from '../../src/strings/en';
+import { getLevelColors } from '../../src/ui/levelColors';
 import { makeForecast, ottawa, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -44,9 +45,9 @@ beforeEach(() => {
 
 const manyPlaces = { places: [windy, late, soon], selectedPlaceId: windy.id, widgetPlaceId: windy.id };
 
-test('places are sorted by next good window, and ones without a window come last', async () => {
+test('places are sorted by next flight window, and ones without a window come last', async () => {
   await renderWithData(<PlacesScreen />, manyPlaces);
-  await screen.findByText('Next good: Sat 14:00 to 17:00');
+  await screen.findByText('Next flight window: Sat 14:00 to 17:00');
   // A place that is good now says until when.
   expect(screen.getByText('Good until Sat 17:00')).toBeTruthy();
   const names = screen.getAllByTestId('place-name').map((node) => node.props.children);
@@ -55,14 +56,14 @@ test('places are sorted by next good window, and ones without a window come last
   expect(screen.getByText(strings.now.noWindow)).toBeTruthy();
 });
 
-test('places with a good time inside the available times come first', async () => {
+test('places with a flight window inside the available times come first', async () => {
   // Late is good from 14:00. Soon is good until 14:00.
   const availableTimes = [{ days: [6], from: 14, to: 16 }];
   getForecast.mockImplementation(async ({ name }: Place) => makeForecast({
     settings: { availableTimes }, change: (index) => ((name === 'Soon') === (index >= 2) ? redHour : {}),
   }));
   await renderWithData(<PlacesScreen />, { places: [soon, late], selectedPlaceId: soon.id, settings: { ...defaultData.settings, availableTimes } });
-  await screen.findByText('Next good: Sat 14:00 to 16:00');
+  await screen.findByText('Next flight window: Sat 14:00 to 16:00');
   expect(screen.getAllByTestId('place-name').map((node) => node.props.children)).toEqual(['Late', 'Soon']);
   expect(screen.getByText(/None in your times/)).toBeTruthy();
 });
@@ -151,7 +152,7 @@ test('refusing location still allows a search', async () => {
   expect(await screen.findByText(strings.addPlace.locationRefused)).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText(strings.addPlace.search), 'Ottawa');
   await fireEvent.press(screen.getByText(strings.addPlace.searchButton));
-  await fireEvent.press(await screen.findByText('Ottawa, Ontario, Canada'));
+  await fireEvent.press(await screen.findByText('Ottawa, Ontario'));
   await waitFor(async () => expect((await loadData()).places).toEqual([ottawa]));
   expect(router.back).toHaveBeenCalled();
 });
@@ -165,7 +166,7 @@ describe('search while typing', () => {
     search.mockResolvedValue([ottawa]);
     await renderWithData(<AddPlaceScreen />);
     for (const typed of ['O', 'Ot', 'Ott']) await type(typed);
-    expect(await screen.findByText('Ottawa, Ontario, Canada')).toBeTruthy();
+    expect(await screen.findByText('Ottawa, Ontario')).toBeTruthy();
     expect(search.mock.calls.map(([typed]) => typed)).toEqual(['Ott']);
   });
 
@@ -176,7 +177,7 @@ describe('search while typing', () => {
     await type('Lat');
     await wait(400);
     await type('Ott');
-    expect(await screen.findByText('Ottawa, Ontario, Canada')).toBeTruthy();
+    expect(await screen.findByText('Ottawa, Ontario')).toBeTruthy();
     await act(async () => answerOld([late]));
     expect(screen.queryByText('Late')).toBeNull();
   });
@@ -185,9 +186,9 @@ describe('search while typing', () => {
     search.mockResolvedValue([ottawa]);
     await renderWithData(<AddPlaceScreen />);
     await type('Ott');
-    await screen.findByText('Ottawa, Ontario, Canada');
+    await screen.findByText('Ottawa, Ontario');
     await type('');
-    expect(screen.queryByText('Ottawa, Ontario, Canada')).toBeNull();
+    expect(screen.queryByText('Ottawa, Ontario')).toBeNull();
     await wait(400);
     expect(screen.queryByText(strings.addPlace.noMatch)).toBeNull();
   });
@@ -220,7 +221,7 @@ test('a failed search says so', async () => {
 test('coming back to the app loads the places again', async () => {
   const listen = AppState.addEventListener as jest.Mock; // already a mock in the test setup
   await renderWithData(<PlacesScreen />, manyPlaces);
-  await screen.findByText('Next good: Sat 14:00 to 17:00');
+  await screen.findByText('Next flight window: Sat 14:00 to 17:00');
   const before = getForecast.mock.calls.length;
   await act(async () => { for (const [, listener] of listen.mock.calls) listener('active'); });
   expect(getForecast.mock.calls.length).toBe(before + 3);
@@ -281,4 +282,28 @@ describe('the last update', () => {
     await renderWithData(<PlacesScreen />, { places: [], selectedPlaceId: null });
     expect(screen.queryByRole('button', { name: strings.places.refresh })).toBeNull();
   });
+});
+
+test('Canada is left out of names, and other countries are not', async () => {
+  const portland = place('Portland, Maine, United States', 43);
+  await renderWithData(<PlacesScreen />, { places: [ottawa, portland], selectedPlaceId: ottawa.id });
+  expect(await screen.findByText('Ottawa, Ontario')).toBeTruthy();
+  expect(screen.getByText('Portland, Maine, United States')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove Ottawa, Ontario' }));
+  expect(screen.getByText('Remove Ottawa, Ontario?')).toBeTruthy();
+});
+
+test('each card has a strip in the colour of its result', async () => {
+  await renderWithData(<PlacesScreen />, manyPlaces);
+  await screen.findByText('Good until Sat 17:00');
+  const colors = getLevelColors(false);
+  const strip = (id: string) => StyleSheet.flatten(screen.getByTestId(`strip-${id}`).props.style).backgroundColor;
+  expect([strip(soon.id), strip(windy.id)]).toEqual([colors.green.back, colors.red.back]);
+});
+
+test('a place without a usable forecast has no strip', async () => {
+  getForecast.mockImplementation(async () => null);
+  await renderWithData(<PlacesScreen />, manyPlaces);
+  await screen.findAllByText(strings.places.noForecast);
+  expect(screen.queryByTestId(/^strip-/)).toBeNull();
 });

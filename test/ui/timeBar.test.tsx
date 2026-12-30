@@ -12,10 +12,10 @@ jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 const days = groupDays(makeForecast({ hourCount: 336 }));
 const picked = jest.fn();
 
-function Bar({ start = 0, stepsPerHour = 4 }: { start?: number; stepsPerHour?: number }) {
+function Bar({ start = 0, stepsPerHour = 4, isShort }: { start?: number; stepsPerHour?: number; isShort?: boolean }) {
   const [position, setPosition] = useState(start);
   const select = (next: number) => { picked(next); setPosition(next); };
-  return <TimeBar days={days} position={position} moment="now" label={String(position)} stepsPerHour={stepsPerHour} onSelect={select} />;
+  return <TimeBar days={days} position={position} moment="now" label={String(position)} stepsPerHour={stepsPerHour} onSelect={select} isShort={isShort} />;
 }
 
 const bar = () => screen.getByTestId('time-bar');
@@ -105,4 +105,10 @@ test('the bubble shows the time and stays inside the bar at both ends', async ()
 test('day names fit on one line', async () => {
   await show();
   expect(screen.getByText('Sun 3')).toBeTruthy();
+});
+
+test('on short screens a day is one letter', async () => {
+  await show({ isShort: true });
+  expect(screen.queryByText('Sun 3')).toBeNull();
+  expect(screen.getAllByTestId('day-letter').slice(0, 4).map((node) => node.props.children)).toEqual(['S', 'S', 'M', 'T']);
 });

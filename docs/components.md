@@ -1,0 +1,41 @@
+# Components
+
+The shared parts of the app. Check this list before adding a new one. `test/ui/designRules.test.ts` checks the rules marked with *.
+
+## Rules
+
+- Text sizes come from `TEXT` in `src/ui/textSizes.ts`*. There are six, and the home screen widget has its own.
+- Colours come from `useColors()` in `src/ui/theme.ts`, and result colours from `useLevelColors()`. Every colour needs a light, a dark and a colourblind version. Maps, the white lines on the time bar and the radar's rain scale are the exceptions.
+- Red, yellow and green (blue in Colourblind mode) only ever mean a result, never decoration.
+- Screen sizes come from `useScreenSize()` in `src/ui/screenSize.ts`*. A short screen is under 760 points high.
+- Spacing starts from `SPACE` (12) in `src/ui/kit.tsx`.
+- All visible text is in `src/strings/en.ts`. A time worth offering is always called a "flight window".
+
+| Text | Size | Used for |
+| --- | --- | --- |
+| `tiny` | 11 | Days under the time bar, units in table headings |
+| `small` | 12 | Second lines, names on tiles, badges |
+| `note` | 14 | Help texts, table values, chips, small buttons |
+| `body` | 16 | Normal text, warnings and buttons |
+| `heading` | 18 | Card titles and measured values |
+| `title` | 22 | Popup titles and the main answer |
+
+## Parts
+
+| Part | Use it for | Good to know |
+| --- | --- | --- |
+| `Tappable` | Anything that can be tapped* | Fades when touched. Give it a role and a label for screen readers |
+| `Button` | An action with words | `main` once per card, `plain` for the rest. Grey when `disabled` |
+| `IconButton` | An action with only an icon | The label is read out by screen readers. Paler when `disabled` |
+| `Choices` | Picking one of a few options | Chips, with the chosen one filled |
+| `Toggle`, `SwitchRow` | On or off | `SwitchRow` adds a name and a help text |
+| `Stepper` | A value that moves in steps | Minus and plus turn off at the ends |
+| `Field` | Typing a value | Put the unit in `unit`, not in the label |
+| `LinkText` | A web page | Opens outside the app |
+| `Words` | All normal text | `title` and `heading` count as headings for screen readers |
+| `Card`, `Page` | Boxes and scrolling pages | |
+| `Sheet` | A popup from the bottom | Closes with the back button, Close or a tap outside |
+| `LevelBadge` | A result in a list | Shows words as well as colour |
+| `MeasureTile` | One measure on Preflight | The whole tile has the colour of its result |
+| `TimeBar` | The coloured forecast bar | Tap to jump, drag to move |
+| `MapPin` | The chosen place on a map | Dark on every map, because red means "do not fly" |

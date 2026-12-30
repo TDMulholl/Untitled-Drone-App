@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
+import { Tappable } from './Tappable';
+import { TEXT } from './textSizes';
 import { useColors } from './theme';
 
 export const SPACE = 12;
@@ -55,10 +57,10 @@ interface LinkTextProps {
 export function LinkText({ label, detail, onPress }: LinkTextProps) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityHint={detail} onPress={onPress} style={styles.link}>
+    <Tappable accessibilityRole="link" accessibilityLabel={label} accessibilityHint={detail} onPress={onPress} style={styles.link}>
       <Text style={[styles.buttonText, styles.linkText, { color: colors.accent }]}>{label}</Text>
       <Words kind="muted">{detail}</Words>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -68,22 +70,24 @@ interface ButtonProps {
   kind?: 'main' | 'plain';
   isSmall?: boolean;
   disabled?: boolean;
+  touchSpace?: number; // above and below, where a touch also counts
   spokenLabel?: string; // for screen readers, when the label alone is unclear
 }
 
-export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, spokenLabel = label }: ButtonProps) {
+export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, touchSpace = 0, spokenLabel = label }: ButtonProps) {
   const colors = useColors();
   const isMain = kind === 'main';
+  // A button that cannot be used is grey, so it never looks like a touched one.
+  const look = disabled ? { borderColor: colors.border, backgroundColor: colors.page } : { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : colors.control };
+  const textColor = disabled ? colors.muted : isMain ? colors.onAccent : colors.accent;
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [
-        styles.button, { borderColor: colors.accent, backgroundColor: isMain ? colors.accent : colors.control },
-        isSmall && styles.smallButton, (pressed || disabled) && styles.faded,
-      ]}
+      hitSlop={{ top: touchSpace, bottom: touchSpace }}
+      style={[styles.button, look, isSmall && styles.smallButton]}
     >
-      <Text style={[styles.buttonText, isSmall && styles.smallText, { color: isMain ? colors.onAccent : colors.accent }]}>{label}</Text>
-    </Pressable>
+      <Text style={[styles.buttonText, isSmall && styles.smallText, { color: textColor }]}>{label}</Text>
+    </Tappable>
   );
 }
 
@@ -100,13 +104,13 @@ export function Choices<Value extends string>({ options, selected, onSelect }: C
       {options.map(({ value, label }) => {
         const isSelected = value === selected;
         return (
-          <Pressable
+          <Tappable
             key={value} accessibilityRole="radio" accessibilityState={{ checked: isSelected }} accessibilityLabel={label}
             onPress={() => onSelect(value)}
             style={[styles.choice, { borderColor: isSelected ? colors.accent : colors.controlBorder, backgroundColor: isSelected ? colors.accent : colors.control }]}
           >
             <Text style={[styles.choiceText, { color: isSelected ? colors.onAccent : colors.text }]}>{label}</Text>
-          </Pressable>
+          </Tappable>
         );
       })}
     </View>
@@ -120,13 +124,17 @@ interface FieldProps {
   onSubmit?: () => void;
   isNumber?: boolean;
   unit?: string;
+  action?: ReactNode; // a button beside the label
 }
 
-export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit }: FieldProps) {
+export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit, action }: FieldProps) {
   const colors = useColors();
   return (
     <View style={styles.field}>
-      <Words kind="muted">{unit ? `${label} (${unit})` : label}</Words>
+      <View style={styles.fieldTop}>
+        <Words kind="muted" style={styles.switchText}>{unit ? `${label} (${unit})` : label}</Words>
+        {action}
+      </View>
       <TextInput
         accessibilityLabel={label} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
         keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={onSubmit ? 'search' : 'done'}
@@ -168,26 +176,26 @@ export function SwitchRow({ label, detail, value, onChange }: ToggleProps) {
 const styles = StyleSheet.create({
   page: { padding: SPACE, gap: SPACE, paddingBottom: SPACE * 3 },
   card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: SPACE + 2, gap: SPACE / 2 },
-  title: { fontSize: 22, fontWeight: '700' },
-  heading: { fontSize: 17, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 22 },
-  muted: { fontSize: 14, lineHeight: 20 },
-  warning: { fontSize: 15, lineHeight: 21, fontWeight: '500' },
+  title: { ...TEXT.title, fontWeight: '700' },
+  heading: { ...TEXT.heading, fontWeight: '600' },
+  body: TEXT.body,
+  muted: TEXT.note,
+  warning: { ...TEXT.body, fontWeight: '500' },
   button: {
     minHeight: SMALLEST_TOUCH, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE + 4, paddingVertical: SPACE / 2,
     alignItems: 'center', justifyContent: 'center',
   },
   smallButton: { minHeight: 40, paddingHorizontal: SPACE },
-  smallText: { fontSize: 14 },
+  smallText: TEXT.note,
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE, minHeight: SMALLEST_TOUCH },
   switchText: { flex: 1 },
   link: { minHeight: SMALLEST_TOUCH, justifyContent: 'center' },
   linkText: { textDecorationLine: 'underline', textAlign: 'left' },
-  buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  faded: { opacity: 0.6 },
+  buttonText: { ...TEXT.body, fontWeight: '600', textAlign: 'center' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },
   choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
-  choiceText: { fontSize: 15, fontWeight: '600' },
+  choiceText: { ...TEXT.note, fontWeight: '600' },
   field: { gap: 4 },
-  input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: 16 },
+  fieldTop: { flexDirection: 'row', alignItems: 'center' },
+  input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: TEXT.body.fontSize },
 });

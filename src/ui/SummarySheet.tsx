@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Assessment, MeasureLevel } from '../core/assess';
 import { limitKeys, type LimitKey } from '../core/limits';
@@ -14,6 +14,7 @@ import { LevelBadge } from './LevelBadge';
 import { describeLimit } from './limitFields';
 import type { SheetName } from './MeasureSheet';
 import { Sheet } from './Sheet';
+import { Tappable } from './Tappable';
 import { useColors, useLevelColors } from './theme';
 
 const order: MeasureLevel[] = ['red', 'yellow', 'none', 'green', 'off'];
@@ -60,25 +61,28 @@ export function SummarySheet({ title, moment, assessment, note, warnings, window
       {warnings.map((warning) => <Words key={warning} kind="warning">{warning}</Words>)}
       <Card>
         {keys.map((key, index) => {
-          const { value, level } = measures[key];
+          const { value } = measures[key];
+          const level = shownLevel(key, assessment);
+          // What is good or off needs one line. A tap still shows its limits.
+          const isProblem = level !== 'green' && level !== 'off';
           const shown = value === null ? strings.levels.none : formatMeasure(key, value, units);
           return (
-            <Pressable
+            <Tappable
               key={key} testID={`summary-${key}`} accessibilityRole="button" accessibilityHint={strings.now.openMeasure} onPress={() => onOpen(sheetFor(key))}
-              style={[styles.row, index > 0 && { borderTopWidth: 1, borderColor: colors.line }]}
+              style={[styles.row, !isProblem && styles.shortRow, index > 0 && { borderTopWidth: 1, borderColor: colors.line }]}
             >
               <View style={styles.top}>
                 <Words style={styles.name}>{strings.settings.names[key]}</Words>
                 <Words kind="heading">{shown}</Words>
-                <LevelBadge level={shownLevel(key, assessment)} label={levelLabel(key, assessment)} />
+                <LevelBadge level={level} label={levelLabel(key, assessment)} />
               </View>
               {key === 'rainAmount' && severe && <Words>{strings.severe[severe]}</Words>}
-              {level !== 'off' && (
+              {isProblem && (
                 <Words kind="muted">
                   {[value !== null && describeMargin(key, value, limits[key], units), describeLimit(key, limits[key], units)].filter(Boolean).join('. ')}
                 </Words>
               )}
-            </Pressable>
+            </Tappable>
           );
         })}
       </Card>
@@ -100,6 +104,7 @@ export function SummarySheet({ title, moment, assessment, note, warnings, window
 
 const styles = StyleSheet.create({
   row: { paddingVertical: SPACE / 2, gap: 2 },
+  shortRow: { paddingVertical: 3 },
   top: { flexDirection: 'row', alignItems: 'center', gap: SPACE - 4 },
   name: { flex: 1 },
 });

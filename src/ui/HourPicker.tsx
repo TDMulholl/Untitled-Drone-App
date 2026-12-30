@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FlatList, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent,
+  FlatList, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 
+import type { Assessment } from '../core/assess';
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import { sameTimeOn, type Day, type DayHour } from './days';
 import { DaySelector } from './DaySelector';
+import { Tappable } from './Tappable';
+import { TEXT } from './textSizes';
 import { useColors, useLevelColors } from './theme';
 
 interface HourPickerProps {
   days: Day[];
   selectedIndex: number; // counted from the start of the forecast
+  nowLevel: Assessment['level']; // of the 15 minutes in progress, which can differ from the hour
   isAtNow: boolean;
   onSelect: (hourIndex: number) => void;
 }
@@ -25,7 +29,7 @@ const HOUR_WIDTH = 54;
 const text = strings.now;
 
 // All hours in one row. The date above follows the hours in view, and the arrows move the choice by a day.
-export function HourPicker({ days, selectedIndex, isAtNow, onSelect }: HourPickerProps) {
+export function HourPicker({ days, selectedIndex, nowLevel, isAtNow, onSelect }: HourPickerProps) {
   const colors = useColors();
   const levelColors = useLevelColors();
   const { showMarks } = useSavedData().saved.accessibility;
@@ -70,18 +74,19 @@ export function HourPicker({ days, selectedIndex, isAtNow, onSelect }: HourPicke
         isAtNow={isAtNow && dayIndex === 0} onDay={(target) => goTo(sameTimeOn(days, selectedIndex, target))} onNow={() => goTo(0)}
       />
       <FlatList
-        ref={list} testID="hour-buttons" horizontal data={hours} extraData={`${selectedIndex} ${colors.page} ${showMarks}`}
+        ref={list} testID="hour-buttons" horizontal data={hours} extraData={`${selectedIndex} ${nowLevel} ${colors.page} ${showMarks}`}
         keyExtractor={({ assessment }) => assessment.time} showsHorizontalScrollIndicator={false}
         initialScrollIndex={selectedIndex} initialNumToRender={16} scrollEventThrottle={32} onScroll={reportFirstHour}
         onScrollBeginDrag={() => { isScrolledByHand.current = true; }}
         getItemLayout={(_data, index) => ({ length: HOUR_WIDTH, offset: HOUR_WIDTH * index, index })}
         renderItem={({ item: { assessment, clock, title }, index }) => {
-          const { back, text: textColor } = levelColors[assessment.level];
+          const level = index === 0 ? nowLevel : assessment.level;
+          const { back, text: textColor } = levelColors[level];
           const isSelected = index === selectedIndex;
           return (
-            <Pressable
+            <Tappable
               accessibilityRole="button" accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`${title} ${clock}, ${strings.levels[assessment.level]}`}
+              accessibilityLabel={`${title} ${clock}, ${strings.levels[level]}`}
               onPress={() => {
                 tappedIndex.current = index;
                 onSelect(index);
@@ -89,8 +94,8 @@ export function HourPicker({ days, selectedIndex, isAtNow, onSelect }: HourPicke
               style={[styles.hour, { backgroundColor: back, borderColor: isSelected ? colors.text : back }]}
             >
               <Text style={[styles.clock, { color: textColor }]}>{index === 0 ? text.currentHour : clock}</Text>
-              {showMarks && <Text style={[styles.mark, { color: textColor }]}>{strings.marks[assessment.level]}</Text>}
-            </Pressable>
+              {showMarks && <Text style={[styles.mark, { color: textColor }]}>{strings.marks[level]}</Text>}
+            </Tappable>
           );
         }}
       />
@@ -100,6 +105,6 @@ export function HourPicker({ days, selectedIndex, isAtNow, onSelect }: HourPicke
 
 const styles = StyleSheet.create({
   hour: { width: HOUR_WIDTH - 6, marginRight: 6, minHeight: 44, borderRadius: 10, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  clock: { fontSize: 14, fontWeight: '700' },
-  mark: { fontSize: 12, lineHeight: 14, fontWeight: '800' },
+  clock: { ...TEXT.note, fontWeight: '700' },
+  mark: { ...TEXT.small, fontWeight: '800' },
 });

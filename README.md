@@ -7,7 +7,7 @@ Airspace checks stay in [NAV Drone](https://www.navcanada.ca/en/flight-planning/
 ## What it does
 
 - Colours each hour green, yellow or red from the limits of the pilot's own drone, and says why.
-- Lists the next good windows for up to 14 days, for several places.
+- Lists the next flight windows for up to 14 days, for several places.
 - Shows one place in a home screen widget.
 - Works offline with the last forecast. There are no accounts, ads or tracking. See the [privacy policy](docs/privacy-policy.md).
 
@@ -26,4 +26,4 @@ npm run lint
 
 The "Build APK" workflow on GitHub makes the Android file to install on a phone. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
 
-Run `npm run licences` after adding a package. The choices behind the [widget](docs/decisions/widget.md), [fog note](docs/decisions/fog.md) and [drone list](docs/drone-list.md) are written down in `docs`.
+Run `npm run licences` after adding a package. The [component guide](docs/components.md) lists the shared parts of the screens. The choices behind the [widget](docs/decisions/widget.md), [fog note](docs/decisions/fog.md) and [drone list](docs/drone-list.md) are written down in `docs`.

@@ -1,15 +1,19 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { MeasureLevel } from '../core/assess';
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import { hasColor } from './levelColors';
+import { useScreenSize } from './screenSize';
+import { Tappable } from './Tappable';
+import { TEXT } from './textSizes';
 import { useColors, useLevelColors } from './theme';
 
 const PADDING = 3;
-const NAME_AND_VALUE = 16 + 21;
-const NOTE = 16;
+const SHORT_PADDING = 1;
+const NAME_AND_VALUE = TEXT.small.lineHeight + TEXT.heading.lineHeight;
+const NOTE = TEXT.small.lineHeight;
 
 interface MeasureTileProps {
   name: string;
@@ -32,15 +36,16 @@ export function MeasureTile({ name, value, level, levelText, note, width, hasNot
   const borderColor = hasColor(level) ? back : isButton ? colors.accent : colors.line;
   // Every card with a result has room for a note, so they are all the same size.
   const lines = NAME_AND_VALUE + (hasNoteSpace ? NOTE : 0);
-  const minHeight = PADDING * 2 + 2 + lines * Math.max(1, useWindowDimensions().fontScale);
+  const padding = useScreenSize().isShort ? SHORT_PADDING : PADDING;
+  const minHeight = padding * 2 + 2 + lines * Math.max(1, useWindowDimensions().fontScale);
   const mark = showMarks && level !== undefined ? strings.forecast.marks[level] : '';
   const shownValue = value ?? strings.levels.none;
   const small = level === 'off' ? strings.levels.off : note;
   const label = [name, shownValue, levelText ?? (level && strings.levels[level]), note].filter(Boolean).join(', ');
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button" accessibilityLabel={label} accessibilityHint={strings.now.openMeasure} onPress={onPress}
-      style={({ pressed }) => [styles.tile, { width, minHeight, backgroundColor: back, borderColor }, pressed && styles.pressed]}
+      style={[styles.tile, { width, minHeight, paddingVertical: padding, backgroundColor: back, borderColor }]}
     >
       <View style={styles.name}>
         {isButton && <MaterialCommunityIcons name="pencil" size={14} color={text} />}
@@ -48,14 +53,13 @@ export function MeasureTile({ name, value, level, levelText, note, width, hasNot
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.value, { color: text }]}>{`${shownValue}${mark}`}</Text>
       {small !== undefined && <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.small, { color: text }]}>{small}</Text>}
-    </Pressable>
+    </Tappable>
   );
 }
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 5, paddingVertical: PADDING, alignItems: 'center', justifyContent: 'center' },
+  tile: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   name: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  pressed: { opacity: 0.7 },
-  value: { fontSize: 17, lineHeight: 21, fontWeight: '700', textAlign: 'center' },
-  small: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
+  value: { ...TEXT.heading, fontWeight: '700', textAlign: 'center' },
+  small: { ...TEXT.small, textAlign: 'center' },
 });

@@ -1,6 +1,7 @@
 import { defaultData } from '../../src/data/backup';
 import { strings } from '../../src/strings/en';
 import { noPlaceStates, pickState, widgetState, widgetStates } from '../../src/widget/widgetData';
+import { steadyWind } from '../core/helpers';
 import { makeForecast, ottawa } from '../ui/helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -23,7 +24,7 @@ test('it shows the place, reason, next window and time of the forecast', () => {
   const forecast = makeForecast({ hourCount: 48, ageMinutes: 5, change: (index) => (index === 0 ? { gust10Ms: 20 } : {}) });
   const state = widgetState(forecast, at(10), defaultData);
   expect(state.reason).toMatch(/^Gusts/);
-  expect(state.nextWindow).toMatch(/^Next good: Sat 13:00/);
+  expect(state.nextWindow).toMatch(/^Next flight window: Sat 13:00/);
   expect(state.age).toBe('Updated Sat 12:05');
   expect(widgetStates(ottawa, forecast, at(10), defaultData).place).toBe('Ottawa');
 });
@@ -44,4 +45,13 @@ test('an old or missing forecast is grey from the start', () => {
 
 test('without a place it says where to choose one', () => {
   expect(pickState(noPlaceStates, Date.now())).toMatchObject({ status: 'none', title: text.choosePlace });
+});
+
+test('it moves on inside an hour too, and does not repeat what stays the same', () => {
+  const quarters = [{ time: at(30).toISOString(), tempC: 15, dewPointC: 5, visibilityKm: 20, gust10Ms: 20, rainMm: 0, winds: steadyWind(2) }];
+  const forecast = makeForecast({ hourCount: 48, ageMinutes: 0, quarters });
+  const states = widgetStates(ottawa, forecast, at(0), defaultData);
+  expect([10, 35, 50].map((minutes) => pickState(states, at(minutes).getTime()).status)).toEqual(['green', 'red', 'green']);
+  expect(states.hours[0].until).toBe(at(30).getTime());
+  expect(states.hours.length).toBeLessThan(24);
 });

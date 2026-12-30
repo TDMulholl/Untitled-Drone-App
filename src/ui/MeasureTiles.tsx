@@ -15,10 +15,6 @@ import type { SheetName } from './MeasureSheet';
 
 export const PAGE_SPACE = 10;
 const GAP = 6;
-const TALL_SCREEN = 760;
-
-// Short screens get less text and spacing, so the whole page fits.
-export const useIsTall = () => useWindowDimensions().height >= TALL_SCREEN;
 
 // Nine cards fill three rows of three. With large text there is room for two in a row.
 export function columnCount(width: number, fontScale: number): number {

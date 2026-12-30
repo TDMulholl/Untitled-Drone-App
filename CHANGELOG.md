@@ -4,16 +4,16 @@
 
 - Added the design and build plan for the first release.
 - Added the Expo project, automatic checks and the Android build.
-- Added the Preflight screen, which fits one screen: the drone, a button to NAV Drone, good to fly or not, the next good window, the hours, a colour bar for the whole forecast, and a coloured card for each measure. Cards and the summary open popups with details, limits and settings.
-- Added Available Times: the days and hours a pilot can fly, which "Next good" looks at first. A good hour always says how long it lasts, and why when it is dark or outside those times.
+- Added the Preflight screen, which fits one screen: the drone, a button to NAV Drone, good to fly or not, the next flight window, the hours, a colour bar for the whole forecast, and a coloured card for each measure. Cards and the summary open popups with details, limits and settings.
+- Added Available Times: the days and hours a pilot can fly, which "Next flight window" looks at first. A good hour always says how long it lasts, and why when it is dark or outside those times.
 - Added a place button on Preflight, and hours that scroll through every day.
 - Added a flying height card on Preflight, the height on the wind and gust cards, and the wind at different heights in the wind popup.
 - Added a "Now" button beside the date, and the date, arrows and a refresh button at the top of Forecast.
-- Added a place button on Forecast, a search inside the place popup, and a "Next good" button that goes to that time.
+- Added a place button on Forecast, a search inside the place popup, and a "Next flight window" button that goes to that time.
 - Changed the cards on Preflight: all the same size, with centred text.
 - Changed the time bar: a quick tap jumps to a time, and a drag moves on from the time it was at.
 - Added the Forecast screen with every hour for 14 days: a time column that stays in place, a heading for each day, units in the column headings, and one colour bar to move through the forecast.
-- Added places, found by name while typing, by pin on a map or by location, and compared by next good window.
+- Added places, found by name while typing, by pin on a map or by location, and compared by next flight window.
 - Added settings: drone, flying style, purpose, height, limits that can be changed or turned off, units, theme, export and import.
 - Added accessibility settings: colourblind mode, and marks next to the colours.
 - Added a list of 114 drones. The app says so when a maker does not confirm all numbers of a drone.
@@ -32,3 +32,14 @@
 - Added a rain and snow radar behind the rain cards, from Environment Canada: the last hour, and a projection of about an hour.
 - Added steps of 15 minutes on Preflight, with the time in a bubble on the time bar. Where the forecast has only hours, values in between are estimates, and the popups say so.
 - Changed the time bar: it shows 7 days and scrolls along to the last one. A slow drag moves in small steps, and a fast one follows the finger.
+- Changed "Next flight window" and "Good until" to steps of 15 minutes on Preflight, Places and the widget. A flight window has to last 30 minutes, which can be set from 15 minutes to 2 hours.
+- Changed "Now" to the 15 minutes in progress.
+- Changed Settings: the limits are changed and turned off in the table of the drone card, and the separate list is gone.
+- Changed the summary popup: problems keep their detail, and good measures take one line.
+- Changed Places: a strip in the colour of the result on each card, and names without "Canada".
+- Added the time bubble on Forecast, and day letters under the time bar on short screens, where Preflight now fits completely.
+- Added colourblind mode to the first start.
+- Changed "good window" and "good time" to "flight window" everywhere.
+- Changed everything that can be tapped to fade when touched, and buttons that cannot be used to grey.
+- Changed the pin on "Add a place" to the dark one of the radar, because red means "do not fly".
+- Changed the text to six sizes, down from ten.

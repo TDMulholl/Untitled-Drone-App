@@ -47,47 +47,80 @@ test('new users get Average, General flying and 122 m', async () => {
   expect(screen.getByLabelText(text.height).props.value).toBe('122');
 });
 
-const originOf = (key: string) => within(screen.getByTestId(`limit-${key}`)).queryByTestId('origin')?.props.children;
+const row = (key: string) => within(screen.getByTestId(`threshold-${key}`));
+const threshold = (key: string) => row(key).getAllByTestId('cell').map((node) => node.props.children);
+// Opens a limit, reads what changed it and closes it again.
+async function originOf(key: keyof typeof text.names) {
+  await fireEvent.press(screen.getByRole('button', { name: text.edit(text.names[key]) }));
+  const origin = row(key).queryByTestId('origin')?.props.children;
+  await fireEvent.press(row(key).getByRole('button', { name: strings.cancel }));
+  return origin;
+}
 
-test('each limit says exactly what changed it, and nothing when nothing did', async () => {
+test('an open limit says exactly what changed it, and nothing when nothing did', async () => {
   await show(withDrone({ purpose: 'photo', edits: { kp: { yellow: 5, red: null } } }));
-  expect(originOf('wind')).toBe('75% of the 39 km/h your drone can handle');
-  expect(originOf('gust')).toBe('90% of the 39 km/h your drone can handle, then 20% less for Photo and video');
-  expect(originOf('tempLow')).toBe('The range of your drone');
-  expect(originOf('rainChance')).toBe('Limit moved from 50% to 30% for Photo and video');
-  expect(originOf('visibility')).toBe('Caution moved from 8.0 km to 10 km for Photo and video');
-  expect(originOf('kp')).toBe('Set by you');
-  expect(originOf('satellites')).toBeUndefined();
+  expect(await originOf('wind')).toBe('75% of the 39 km/h your drone can handle');
+  expect(await originOf('gust')).toBe('90% of the 39 km/h your drone can handle, then 20% less for Photo and video');
+  expect(await originOf('tempLow')).toBe('The range of your drone');
+  expect(await originOf('rainChance')).toBe('Limit moved from 50% to 30% for Photo and video');
+  expect(await originOf('visibility')).toBe('Caution moved from 8.0 km to 10 km for Photo and video');
+  expect(await originOf('kp')).toBe('Set by you');
+  expect(await originOf('satellites')).toBeUndefined();
 });
 
 test('without a drone, a purpose is the only thing that changes a limit', async () => {
   await show({ settings: { ...defaultData.settings, purpose: 'inspection' } });
-  expect(originOf('gust')).toBe('30% less for Inspection');
-  expect(originOf('wind')).toBeUndefined();
+  expect(await originOf('gust')).toBe('30% less for Inspection');
+  expect(await originOf('wind')).toBeUndefined();
 });
 
-const threshold = (key: string) => within(screen.getByTestId(`threshold-${key}`)).getAllByText(/./).map((node) => node.props.children);
-
-test('the first card has the drone and every threshold', async () => {
+test('the drone card has every limit once, with a pencil and a switch', async () => {
   await show(withDrone({ limitsOff: ['kp'], edits: { rainChance: { yellow: 10, red: 45 } } }));
   const card = within(screen.getByTestId('drone-card'));
   expect(card.getByText('DJI Mini 4 Pro')).toBeTruthy();
   expect(card.getAllByTestId(/^threshold-/)).toHaveLength(10);
-  expect(threshold('wind')).toEqual(['Wind', '22 km/h', '29 km/h']);
-  expect(threshold('rainChance')).toEqual(['Rain chance', '10%', '45%']);
+  expect(screen.getAllByRole('switch', { name: /^Use this limit/ })).toHaveLength(9);
+  expect(threshold('wind')).toEqual(['Wind', '22', '29 km/h']);
+  expect(threshold('rainChance')).toEqual(['Rain chance', '10', '45%']);
   expect(threshold('tempLow')).toEqual(['Lowest temperature', '0°C', '-10°C']);
   expect(threshold('satellites')).toEqual(['Fewest satellites', '12', '–']);
   expect(threshold('kp')).toEqual(['Kp', 'Off']);
-  expect(threshold('severe')).toEqual(['Freezing rain and thunderstorms', '–', 'Always']);
+  expect(threshold('severe')).toEqual(['Freezing rain and thunderstorms', 'Always']);
+  // An edited limit is marked, and one that is off has nothing to edit.
+  expect(row('rainChance').getByText(text.fromEdit)).toBeTruthy();
+  expect(row('wind').queryByText(text.fromEdit)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Change Kp' })).toBeNull();
+});
+
+test('a limit can be turned off in the table', async () => {
+  await show();
+  await fireEvent(screen.getByRole('switch', { name: text.useLimit('Wind') }), 'valueChange', false);
+  await waitFor(async () => expect((await loadData()).settings.limitsOff).toEqual(['wind']));
+  expect(threshold('wind')).toEqual(['Wind', 'Off']);
+});
+
+test('the shortest flight window moves in steps of 15 minutes, from 15 minutes to 2 hours', async () => {
+  await show();
+  const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+  expect(screen.getByText('30 min')).toBeTruthy();
+  await press(text.shorter);
+  expect(screen.getByText('15 min')).toBeTruthy();
+  expect(screen.getByRole('button', { name: text.shorter }).props.accessibilityState.disabled).toBe(true);
+  for (let step = 0; step < 7; step += 1) await press(text.longer);
+  expect(screen.getByText('2 h')).toBeTruthy();
+  expect(screen.getByRole('button', { name: text.longer }).props.accessibilityState.disabled).toBe(true);
+  await press(text.shorter);
+  expect(screen.getByText('1 h 45 min')).toBeTruthy();
+  await waitFor(async () => expect((await loadData()).settings.shortestMinutes).toBe(105));
 });
 
 test('the selected flying style says what it does for this drone', async () => {
   await show(withDrone());
   expect(screen.getByText(text.styleDetails.average)).toBeTruthy();
-  expect(screen.getByText('Over the limit at 29 km/h of wind or 35 km/h of gusts: 75% and 90% of the 39 km/h your drone can handle. Caution starts at 22 km/h and 26 km/h.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'Confident' }));
   expect(screen.getByText(text.styleDetails.confident)).toBeTruthy();
-  expect(screen.getByText(/35 km\/h of wind or 39 km\/h of gusts: 90% and 100%/)).toBeTruthy();
+  // The table above has the numbers already.
+  expect(screen.queryByText(/your drone can handle/)).toBeNull();
 });
 
 test('the style says when it has no effect', async () => {
@@ -124,10 +157,11 @@ test('a limit can be changed and reset', async () => {
   await fireEvent.changeText(screen.getByLabelText('Caution (km/h)'), '18');
   await fireEvent.changeText(screen.getByLabelText('Over limit (km/h)'), '36');
   await fireEvent.press(screen.getByText('Save'));
-  expect(screen.getByText('Caution 18 km/h, over limit 36 km/h')).toBeTruthy();
+  expect(threshold('gust')).toEqual(['Gusts', '18', '36 km/h']);
   await waitFor(async () => expect((await loadData()).settings.edits.gust?.red).toBeCloseTo(10));
+  await fireEvent.press(screen.getByRole('button', { name: 'Change Gusts' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Reset Gusts' }));
-  expect(screen.getByText('Caution 28 km/h, over limit 40 km/h')).toBeTruthy();
+  expect(threshold('gust')).toEqual(['Gusts', '28', '40 km/h']);
   await waitFor(async () => expect((await loadData()).settings.edits).toEqual({}));
 });
 
@@ -188,7 +222,7 @@ test.each(['1600', '5', 'high'])('height %s is refused', async (typed) => {
 
 test('the info button shows the legal height', async () => {
   await show();
-  await fireEvent.press(screen.getByText(text.heightInfo));
+  await fireEvent.press(screen.getByRole('button', { name: text.heightInfo }));
   expect(screen.getByText(strings.now.legalNote)).toBeTruthy();
 });
 
@@ -248,7 +282,7 @@ test('export shares a readable file', async () => {
 
 test('one saved place can be shown on the widget', async () => {
   await renderWithData(<SettingsScreen />);
-  await fireEvent.press(await screen.findByRole('radio', { name: 'Ottawa, Ontario, Canada' }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Ottawa, Ontario' }));
   await waitFor(async () => expect((await loadData()).widgetPlaceId).toBe('45.421,-75.691'));
 });
 

@@ -31,10 +31,10 @@ function Days({ forecast }: { forecast: PlaceForecast }) {
     <>
       <View style={styles.time}>
         <DaySelector
-          days={days} dayIndex={dayIndex} note={strings.forecast.hourWithAnswer(hour.clock, strings.forecast.answers[hour.assessment.level])}
+          days={days} dayIndex={dayIndex}
           isAtNow={shownIndex === 0} onDay={(target) => select(sameTimeOn(days, shownIndex, target))} onNow={() => select(0)}
         />
-        <TimeBar days={days} position={shownIndex} moment={describeMoment(days, shownIndex)} onSelect={select} />
+        <TimeBar days={days} position={shownIndex} moment={describeMoment(days, shownIndex)} label={shownIndex === 0 ? strings.now.currentHour : hour.clock} onSelect={select} />
       </View>
       <DayTable ref={table} days={days} units={saved.units} onTopHour={setHourIndex} />
     </>
