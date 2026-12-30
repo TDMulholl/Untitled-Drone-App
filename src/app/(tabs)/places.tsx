@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { SavedData } from '../../data/backup';
@@ -12,9 +12,11 @@ import { strings } from '../../strings/en';
 import { describeAge } from '../../ui/age';
 import { describeNext, describeReason } from '../../ui/describe';
 import { IconButton } from '../../ui/IconButton';
-import { Button, Card, Page, Words } from '../../ui/kit';
+import { Button, Card, Choices, Page, Words } from '../../ui/kit';
 import { LevelBadge } from '../../ui/LevelBadge';
 import { placeName } from '../../ui/places';
+import { Planner } from '../../ui/Planner';
+import { useOpenTime } from '../../ui/SelectedTime';
 import { Sheet } from '../../ui/Sheet';
 import { Tappable } from '../../ui/Tappable';
 import { useColors, useLevelColors } from '../../ui/theme';
@@ -90,13 +92,26 @@ export default function PlacesScreen() {
   const { forecasts, refreshing, refresh } = usePlaceForecasts();
   const [placeToRemove, setPlaceToRemove] = useState<Place | null>(null);
 
-  const places = [...saved.places].sort((first, second) => sortKey(forecasts[first.id]).localeCompare(sortKey(forecasts[second.id])));
+  const [view, setView] = useState<'list' | 'planner'>('list');
+  const openTime = useOpenTime();
+
+  const places = useMemo(
+    () => [...saved.places].sort((first, second) => sortKey(forecasts[first.id]).localeCompare(sortKey(forecasts[second.id]))), [saved.places, forecasts],
+  );
+  const planned = useMemo(() => places.map((place) => {
+    const forecast = forecasts[place.id];
+    return { place, forecast: forecast && !isUsable(forecast) ? null : forecast };
+  }), [places, forecasts]);
 
   const loaded = places.map(({ id }) => forecasts[id]).filter((forecast) => forecast !== null && forecast !== undefined);
 
   const open = (place: Place) => {
     update((current) => ({ ...current, selectedPlaceId: place.id }));
     router.navigate('/');
+  };
+  const openAt = (place: Place, time: string) => {
+    openTime({ placeId: place.id, time });
+    open(place);
   };
   const remove = (place: Place) => {
     update((current) => removePlace(current, place.id));
@@ -109,7 +124,14 @@ export default function PlacesScreen() {
       <Button label={text.add} onPress={() => router.push('/add-place')} />
       {places.length === 0 && <Words>{text.none}</Words>}
       {places.length > 0 && <LastUpdate forecasts={loaded} refreshing={refreshing} onRefresh={refresh} />}
-      {places.map((place) => (
+      {places.length > 0 && (
+        <Choices
+          options={[{ value: 'list', label: strings.planner.views.list }, { value: 'planner', label: strings.planner.views.planner }]}
+          selected={view} onSelect={setView}
+        />
+      )}
+      {places.length > 0 && view === 'planner' && <Planner places={planned} settings={saved.settings} onOpen={openAt} />}
+      {view === 'list' && places.map((place) => (
         <Card key={place.id} style={styles.card}>
           <ResultStrip placeId={place.id} forecast={forecasts[place.id]} />
           <Tappable accessibilityRole="button" onPress={() => open(place)} style={{ gap: 6 }}>

@@ -19,12 +19,12 @@ function draw(states: WidgetStates, colorScheme: 'light' | 'dark' = 'light'): st
   return JSON.stringify(engine.__expoWidgetRender(states, { colorScheme }));
 }
 
-const state = { status: 'green' as const, back: '#1B7F3B', text: '#FFFFFF', title: 'Good to fly', reason: 'All fine', nextWindow: 'Good until 3', age: 'Updated 1' };
+const state = { status: 'green' as const, back: '#1B7F3B', text: '#FFFFFF', title: 'Good conditions', reason: 'All fine', nextWindow: 'Good until 3', age: 'Updated 1' };
 const expired = { ...state, status: 'none' as const, back: '#5B6570', title: 'Open to update', reason: '', nextWindow: '', age: '' };
 
 test('the widget draws the state for this moment', () => {
   const drawing = draw({ place: 'Ottawa', url: 'droneweather:///', hours: [{ ...state, until: Date.now() + 60_000 }], after: expired });
-  for (const words of ['Ottawa', 'Good to fly', 'All fine', 'Good until 3', 'Updated 1', '#1B7F3B', 'droneweather:///']) {
+  for (const words of ['Ottawa', 'Good conditions', 'All fine', 'Good until 3', 'Updated 1', '#1B7F3B', 'droneweather:///']) {
     expect(drawing).toContain(words);
   }
 });
@@ -32,5 +32,5 @@ test('the widget draws the state for this moment', () => {
 test('the widget turns grey by itself when its data runs out', () => {
   const drawing = draw({ place: 'Ottawa', url: 'droneweather:///', hours: [{ ...state, until: Date.now() - 1 }], after: expired });
   expect(drawing).toContain('Open to update');
-  expect(drawing).not.toContain('Good to fly');
+  expect(drawing).not.toContain('Good conditions');
 });

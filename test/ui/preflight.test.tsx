@@ -8,6 +8,7 @@ import { defaultData, type SavedData } from '../../src/data/backup';
 import { searchPlaces } from '../../src/data/placeSearch';
 import type { WeatherAlert } from '../../src/data/alerts';
 import { usePlaceAlerts } from '../../src/data/usePlaceAlerts';
+import { shareReport } from '../../src/data/reportFiles';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
 import { loadData } from '../../src/data/store';
@@ -20,6 +21,7 @@ import { makeForecast, ottawa, renderWithData } from './helpers';
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
 jest.mock('../../src/data/usePlaceAlerts');
+jest.mock('../../src/data/reportFiles', () => ({ shareReport: jest.fn() }));
 jest.mock('../../src/data/placeSearch', () => ({ ...jest.requireActual('../../src/data/placeSearch'), searchPlaces: jest.fn() }));
 jest.mock('../../src/ui/navDrone', () => ({ openNavDrone: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
@@ -27,7 +29,7 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn()
 const refresh = jest.fn();
 const refreshAlerts = jest.fn();
 const setAlerts = (alerts: WeatherAlert[], hasFailed = false) =>
-  (usePlaceAlerts as jest.Mock).mockReturnValue({ alerts, hasFailed, refresh: refreshAlerts });
+  (usePlaceAlerts as jest.Mock).mockReturnValue({ alerts, hasFailed, checkedAt: '2027-01-02T16:55:00.000Z', refresh: refreshAlerts });
 beforeEach(() => setAlerts([]));
 type Options = Parameters<typeof makeForecast>[0];
 
@@ -41,33 +43,33 @@ async function show(options: Options = {}, saved: Partial<SavedData> = {}) {
 test('the main card has only the result, the next flight window and the age', async () => {
   // Noon to 13:00 is gusty, and good hours follow until the evening.
   await show({ change: (index) => (index === 0 ? { gust10Ms: 44 / 3.6 } : {}) });
-  expect(screen.getByText('Not now')).toBeTruthy();
+  expect(screen.getByText('Poor conditions right now')).toBeTruthy();
   expect(screen.getByText(/^Next flight window: Sat 13:00 to 17:00$/)).toBeTruthy();
   expect(screen.getByText('Updated 12 min ago')).toBeTruthy();
   // The reason is on its own card and in the summary.
   const card = within(screen.getByTestId('main-card'));
   expect(card.getAllByText(/./).map((node) => node.props.children)).toEqual([
-    'Ottawa', 'Updated 12 min ago', 'Not now', 'Next flight window: Sat 13:00 to 17:00',
+    'Ottawa', 'Updated 12 min ago', 'Poor conditions right now', 'Next flight window: Sat 13:00 to 17:00',
   ]);
 });
 
 test('a good hour says how long it lasts', async () => {
   await show();
-  expect(screen.getByText('Good to fly')).toBeTruthy();
+  expect(screen.getByText('Good conditions')).toBeTruthy();
   expect(screen.getByText('Good until Sat 17:00')).toBeTruthy();
 });
 
 test('an expired forecast shows no result', async () => {
   await show({ freshness: 'expired', ageMinutes: 1500 });
   expect(screen.getByText('Forecast too old. Connect to update.')).toBeTruthy();
-  for (const text of ['Good to fly', 'Not now', 'Fly with care', 'Good']) expect(screen.queryByText(text)).toBeNull();
+  for (const text of ['Good conditions', 'Poor conditions right now', 'Fly with care', 'Good']) expect(screen.queryByText(text)).toBeNull();
 });
 
 test('an old forecast has a warning sign, explained in the summary', async () => {
   await show({ freshness: 'old', ageMinutes: 400, failures: ['kp'] });
   expect(screen.getByLabelText(strings.age.warning)).toBeTruthy();
   expect(screen.queryByText(strings.age.old)).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: /^Good to fly/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Good conditions/ }));
   expect(screen.getByText(strings.age.old)).toBeTruthy();
   expect(screen.getByText(strings.age.failed(strings.age.sources.kp))).toBeTruthy();
 });
@@ -103,7 +105,7 @@ test('daily Kp and estimated gusts are labelled', async () => {
 test('picking a later hour shows that hour', async () => {
   await show({ change: (index) => (index === 1 ? { gust10Ms: 44 / 3.6 } : {}) });
   await fireEvent.press(screen.getByLabelText(/^Sat 2 Jan 13:00/));
-  expect(screen.getByText('Not good to fly')).toBeTruthy();
+  expect(screen.getByText('Poor conditions')).toBeTruthy();
 });
 
 test('mapping shows the low sun note', async () => {
@@ -172,8 +174,21 @@ test('the drone and its limits are at the top, with a way to switch', async () =
   await show({ settings: { drone: mini4Pro } });
   expect(screen.getByText('DJI Mini 4 Pro')).toBeTruthy();
   expect(screen.getByText(/^Max .* km\/h, -10 to 40°C, Average$/)).toBeTruthy();
+  (router.push as jest.Mock).mockClear();
   await fireEvent.press(screen.getByRole('button', { name: 'Switch drone' }));
+  expect(router.push).not.toHaveBeenCalled();
+  expect(screen.getByRole('radio', { name: /^DJI Mini 4 Pro, .*, in use$/ }).props.accessibilityState).toEqual({ checked: true });
+  await fireEvent.press(screen.getByText(strings.now.pickAnotherDrone));
   expect(router.push).toHaveBeenCalledWith('/drone/make');
+});
+
+test('a recent drone is back in use with two taps', async () => {
+  const avata = { ...mini4Pro, id: 'avata', model: 'Avata 2' };
+  await show({ settings: { drone: mini4Pro } }, { recentDrones: [{ drone: avata, edits: {} }] });
+  await fireEvent.press(screen.getByRole('button', { name: 'Switch drone' }));
+  await fireEvent.press(screen.getByRole('radio', { name: /^DJI Avata 2/ }));
+  expect(screen.queryByText(strings.now.pickAnotherDrone)).toBeNull();
+  await waitFor(async () => expect(await loadData()).toMatchObject({ settings: { drone: avata }, recentDrones: [{ drone: mini4Pro }] }));
 });
 
 test('NAV Drone opens from the top, with or without a drone', async () => {
@@ -186,7 +201,7 @@ test('NAV Drone opens from the top, with or without a drone', async () => {
 
 test('the summary says that airspace is not checked', async () => {
   await show();
-  await fireEvent.press(screen.getByRole('button', { name: /^Good to fly/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Good conditions/ }));
   expect(screen.getByText(strings.navDrone.note)).toBeTruthy();
 });
 
@@ -258,7 +273,7 @@ test('the hours run on through every day, and the date follows them', async () =
   expect(screen.getByText('Sun 3 Jan')).toBeTruthy();
   await scrollTo(11);
   expect(screen.getByText('Today, Sat 2 Jan')).toBeTruthy();
-  expect(screen.getByText('Good to fly')).toBeTruthy();
+  expect(screen.getByText('Good conditions')).toBeTruthy();
 });
 
 test('the place is a button that lists the saved places', async () => {
@@ -276,13 +291,13 @@ test('the place is a button that lists the saved places', async () => {
 
 test('the top of the summary has the colour of the result', async () => {
   await show({ change: () => ({ gust10Ms: 20 }) });
-  await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
   expect(topOfPopup()).toBe(getLevelColors(false).red.back);
 });
 
 test('the summary keeps flight windows inside and outside the available times apart', async () => {
   await show({ hourCount: 48, change: (index) => (index === 0 ? { gust10Ms: 20 } : {}), settings: { availableTimes: [{ days: [0], from: 10, to: 12 }] } });
-  await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
   expect(within(screen.getByTestId('times-available')).getByText('Sun 10:00 to 12:00')).toBeTruthy();
   expect(within(screen.getByTestId('times-other')).getByText('Sat 13:00 to 17:00')).toBeTruthy();
 });
@@ -339,7 +354,7 @@ test('the temperature popup shows the result of the limit that is still on', asy
 
 test('the summary lists every limit, worst first, with how far each is from it', async () => {
   await show({ settings: { limitsOff: ['kp'] }, change: () => ({ gust10Ms: 44 / 3.6 }) });
-  await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
   const rows = screen.getAllByTestId(/^summary-/);
   expect(rows).toHaveLength(9);
   expect(rows[0].props.testID).toBe('summary-gust');
@@ -364,7 +379,7 @@ test('the refresh button updates the forecast without opening the summary', asyn
 test('with every limit off, the app says that nothing is checked', async () => {
   await show({ settings: { limitsOff: [...limitKeys], severeOn: false } });
   expect(screen.getByText(strings.now.allLimitsOff)).toBeTruthy();
-  expect(screen.queryByText('Good to fly')).toBeNull();
+  expect(screen.queryByText('Good conditions')).toBeNull();
 });
 
 test('cards per row follow the width and the text size', () => {
@@ -461,16 +476,17 @@ test('the height card is left of the golden hour, and changes the height', async
   expect(screen.getByLabelText(/^Wind, .*at 50 m/, { includeHiddenElements: true })).toBeTruthy();
 });
 
-test('the wind popup lists the wind at heights up to the flying height', async () => {
+test('the wind popup lists the wind at different heights and up to where it is good', async () => {
   const winds = [{ heightM: 10, speedMs: 2, directionDeg: 270 }, { heightM: 130, speedMs: 14, directionDeg: 270 }];
   await show({ change: () => ({ winds }) });
   await fireEvent.press(screen.getByLabelText(/^Wind, /));
   const list = within(screen.getByTestId('wind-heights'));
   expect(list.getByText(strings.now.windHeights)).toBeTruthy();
   const rows = list.getAllByLabelText(/ m, /).map((row) => row.props.accessibilityLabel);
-  expect(rows).toHaveLength(4);
-  expect(rows[0]).toBe('10 m, 7 km/h, from the west, Good');
-  expect(rows[3]).toMatch(/^122 m, 48 km\/h, from the west, Over limit$/);
+  expect(rows).toEqual([
+    '122 m, 48 km/h, your height, Over limit', '60 m, 25 km/h, Caution', '45 m, highest good height', '30 m, 14 km/h, Good', '10 m, 7 km/h, Good',
+  ]);
+  expect(list.getByText('Good up to 45 m')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
   await fireEvent.press(screen.getByLabelText(/^Gusts, /));
   expect(screen.queryByTestId('wind-heights')).toBeNull();
@@ -480,13 +496,13 @@ test.each([
   ['thunderstorm', 'Thunderstorm', strings.severe.thunderstorm], ['freezingRain', 'Freezing rain', strings.severe.freezingRain],
 ] as const)('%s names the rain card, turns it red and is explained in the popups', async (condition, name, reason) => {
   await show({ change: () => ({ condition, rainMm: 0.1 }) });
-  expect(screen.getByText('Not now')).toBeTruthy();
+  expect(screen.getByText('Poor conditions right now')).toBeTruthy();
   expect(backOf(new RegExp(`^${name}, 0.1 mm/h, Unsafe`))).toBe(getLevelColors(false).red.back);
   await fireEvent.press(screen.getByLabelText(new RegExp(`^${name}, `)));
   expect(screen.getByText(reason)).toBeTruthy();
   expect(topOfPopup()).toBe(getLevelColors(false).red.back);
   await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-  await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
   const [first] = screen.getAllByTestId(/^summary-/);
   expect(first.props.testID).toBe('summary-rainAmount');
   expect(within(first).getByText(reason)).toBeTruthy();
@@ -576,14 +592,14 @@ test('more than one alert shows the first name and the number of others', async 
 test('an alert does not change the result', async () => {
   setAlerts([snowfall]);
   await show();
-  expect(screen.getByText('Good to fly')).toBeTruthy();
+  expect(screen.getByText('Good conditions')).toBeTruthy();
 });
 
 test('a failed alert check gets the warning sign, explained in the summary', async () => {
   setAlerts([], true);
   await show();
   expect(screen.getByLabelText(strings.age.warning)).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: /^Good to fly/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Good conditions/ }));
   expect(screen.getByText('Could not update: weather alerts')).toBeTruthy();
 });
 
@@ -638,9 +654,9 @@ describe('steps of 15 minutes', () => {
   test('a real 15-minute forecast decides the result, without the word estimate', async () => {
     await show({ ...warming, quarters: [quarter] });
     await fireEvent.press(screen.getByLabelText(/^Sat 2 Jan 13:00/));
-    expect(screen.getByText('Good to fly')).toBeTruthy();
+    expect(screen.getByText('Good conditions')).toBeTruthy();
     await drag(2);
-    expect(screen.getByText('Not good to fly')).toBeTruthy();
+    expect(screen.getByText('Poor conditions')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(/^Visibility, /));
     expect(screen.getByText(/^At 13:30: 3/)).toBeTruthy();
     expect(screen.queryByText(/Estimated/)).toBeNull();
@@ -649,7 +665,7 @@ describe('steps of 15 minutes', () => {
   test('now is the 15 minutes in progress, and quarters that have passed count as now', async () => {
     await show({ ...warming, now: '2027-01-02T17:40:00.000Z', quarters: [{ ...quarter, time: '2027-01-02T17:30:00.000Z' }] });
     // The hour is good and this quarter isn't. The result, the button and the bar agree.
-    expect(screen.getByText('Not now')).toBeTruthy();
+    expect(screen.getByText('Poor conditions right now')).toBeTruthy();
     expect(screen.getByLabelText('Sat 2 Jan 12:00, Over limit')).toBeTruthy();
     expect(within(screen.getByTestId('bar-bubble')).getByText('Now')).toBeTruthy();
     await drag(2);
@@ -664,13 +680,13 @@ describe('steps of 15 minutes', () => {
     await show({ change: (index) => (index === 0 ? { gust10Ms: 20 } : {}), quarters: early });
     await fireEvent.press(screen.getByText('Next flight window: Sat 12:30 to 17:00'));
     expect(within(screen.getByTestId('bar-bubble')).getByText('12:30')).toBeTruthy();
-    expect(screen.getByText('Good to fly')).toBeTruthy();
+    expect(screen.getByText('Good conditions')).toBeTruthy();
   });
 });
 
 test('the summary keeps the detail for problems, and good measures take one line', async () => {
   await show({ change: () => ({ gust10Ms: 44 / 3.6 }) });
-  await fireEvent.press(screen.getByRole('button', { name: /^Not now/ }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Poor conditions right now/ }));
   expect(within(screen.getByTestId('summary-gust')).getByText(/Caution 28 km\/h, over limit 40 km\/h/)).toBeTruthy();
   expect(within(screen.getByTestId('summary-wind')).getAllByText(/./).map((node) => node.props.children)).toEqual(['Wind', expect.any(String), 'Good']);
 });
@@ -685,4 +701,51 @@ test('on a small phone the date has room beside the Now button', async () => {
   } finally {
     size.mockRestore();
   }
+});
+
+test('air that is colder at the ground than above decides the temperature, and the popup shows both', async () => {
+  await show({ change: () => ({ tempC: 1, airDifferences: [{ heightM: 80, differenceC: 5 }, { heightM: 122, differenceC: 6 }] }) });
+  const tile = screen.getByLabelText('Temperature, 1°C, Caution, at the ground');
+  await fireEvent.press(tile);
+  expect(screen.getByText('Ground 1°C, at 122 m 7°C. The colder one counts.')).toBeTruthy();
+});
+
+async function openShare(saved: Partial<SavedData> = {}) {
+  await show({}, saved);
+  await fireEvent.press(screen.getByRole('button', { name: /^Good conditions/ }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Share report' }));
+}
+const newestReport = () => (shareReport as jest.Mock).mock.lastCall as [string, string, string];
+
+test('a client report covers the flight window and has the job and the saved name', async () => {
+  await openShare({ reportName: 'Example Aerial' });
+  expect(screen.getByText('Ottawa, Ontario, Sat 2 Jan, 12:00 to 17:00')).toBeTruthy();
+  expect(screen.queryByLabelText('Notes (optional)')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Job name (optional)'), 'Roof survey');
+  await fireEvent.press(screen.getByRole('button', { name: 'Share PDF' }));
+  const [page, fileName] = newestReport();
+  expect(fileName).toBe('flight-conditions-ottawa-2027-01-02.pdf');
+  for (const part of ['Flight conditions', 'Example Aerial', 'Roof survey', '12:00 to 17:00']) expect(page).toContain(part);
+});
+
+test('a record is for the shown time and has the notes, and a name can be added in place', async () => {
+  await openShare();
+  await fireEvent.press(screen.getByRole('radio', { name: 'For my records' }));
+  expect(screen.getByText('Ottawa, Ontario, Sat 2 Jan, 12:00')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Notes (optional)'), 'New propellers');
+  await fireEvent.press(screen.getByText('Add your name'));
+  await fireEvent.changeText(screen.getByLabelText(strings.report.name), 'Example Aerial');
+  await fireEvent.press(screen.getByRole('button', { name: 'Share PDF' }));
+  const [page, fileName] = newestReport();
+  expect(fileName).toBe('preflight-record-ottawa-2027-01-02.pdf');
+  for (const part of ['Preflight weather record', 'New propellers', 'Example Aerial']) expect(page).toContain(part);
+  await waitFor(async () => expect((await loadData()).reportName).toBe('Example Aerial'));
+});
+
+test('a report that fails says so, and can be tried again', async () => {
+  (shareReport as jest.Mock).mockRejectedValueOnce(new Error('full'));
+  await openShare();
+  await fireEvent.press(screen.getByRole('button', { name: 'Share PDF' }));
+  expect(await screen.findByText(strings.report.failed)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Share PDF' }).props.accessibilityState).toEqual({ disabled: false });
 });

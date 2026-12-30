@@ -1,10 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { formatTemperature, formatWind } from '../core/units';
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
+import { describeDrone, droneName } from './describe';
+import { DroneSheet } from './DroneSheet';
 import { Button, SPACE, Words } from './kit';
 import { openNavDrone } from './navDrone';
 import { useScreenSize } from './screenSize';
@@ -21,10 +23,9 @@ export function DroneRow() {
   const { drone, style } = settings;
   // The buttons get their own line on phones.
   const { isWide: isOneLine } = useScreenSize();
-  const name = drone ? `${drone.make} ${drone.model}`.trim() || strings.dronePicker.customTitle : text.noDrone;
-  const facts = drone
-    ? `${text.droneFacts(formatWind(drone.maxWindMs, units.wind), formatTemperature(drone.minTempC, units.temperature).replace(/°.*/, ''), formatTemperature(drone.maxTempC, units.temperature))}, ${strings.styles[style]}`
-    : text.generalLimits;
+  const [isOpen, setIsOpen] = useState(false);
+  const name = drone ? droneName(drone) : text.noDrone;
+  const facts = drone ? `${describeDrone(drone, units)}, ${strings.styles[style]}` : text.generalLimits;
   return (
     <View style={[styles.box, styles.touchSpace, isOneLine && styles.row]}>
       <View style={[styles.row, isOneLine && styles.grow]}>
@@ -37,13 +38,14 @@ export function DroneRow() {
       <View style={[styles.row, styles.buttons]}>
         <View style={!isOneLine && styles.grow}>
           <Button
-            isSmall touchSpace={TOUCH_SPACE} kind={drone ? 'plain' : 'main'} label={drone ? text.switchDrone : text.pickDrone} onPress={() => router.push('/drone/make')}
+            isSmall touchSpace={TOUCH_SPACE} kind={drone ? 'plain' : 'main'} label={drone ? text.switchDrone : text.pickDrone} onPress={() => (drone ? setIsOpen(true) : router.push('/drone/make'))}
           />
         </View>
         <View style={!isOneLine && styles.grow}>
           <Button isSmall touchSpace={TOUCH_SPACE} kind="plain" label={strings.navDrone.open} onPress={openNavDrone} />
         </View>
       </View>
+      {isOpen && <DroneSheet onClose={() => setIsOpen(false)} />}
     </View>
   );
 }

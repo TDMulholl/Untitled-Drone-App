@@ -1,5 +1,5 @@
 import type { WindAtHeight } from '../../src/core/types';
-import { gustAt, heightsUpTo, temperatureAt, windAt } from '../../src/core/wind';
+import { gustAt, heightsAround, highestGoodHeight, windAt } from '../../src/core/wind';
 import { makeHour } from './helpers';
 
 const wind = (heightM: number, speedMs: number, directionDeg = 270): WindAtHeight => ({ heightM, speedMs, directionDeg });
@@ -50,13 +50,31 @@ test('gust at height is missing when any part is missing', () => {
   expect(gustAt(makeHour(), 900)).toBeNull();
 });
 
-test('air is 6.5 degrees colder for each 1,000 m', () => {
-  expect(temperatureAt(20, 1000)).toBeCloseTo(13.5);
+test('the heights to compare go from high to low, with three above the flying height', () => {
+  expect(heightsAround(60)).toEqual([150, 120, 100, 60, 30, 10]);
+  expect(heightsAround(122)).toEqual([300, 200, 150, 122, 60, 30, 10]);
+  expect(heightsAround(10)).toEqual([100, 60, 30, 10]);
+  expect(heightsAround(1500)).toEqual([1500, 1000, 750, 500, 300, 200, 150, 120, 100, 60, 30, 10]);
 });
 
-test('the heights to compare stop below the flying height, which comes last', () => {
-  expect(heightsUpTo(122)).toEqual([10, 30, 60, 122]);
-  expect(heightsUpTo(60)).toEqual([10, 30, 60]);
-  expect(heightsUpTo(10)).toEqual([10]);
-  expect(heightsUpTo(1500)).toEqual([10, 30, 60, 100, 200, 500, 1000, 1500]);
+const rising = [wind(10, 2), wind(110, 12), wind(200, 3), wind(1600, 3)];
+const isUnder = (limit: number) => (speedMs: number) => speedMs < limit;
+
+test('the highest good height is where the wind first reaches caution', () => {
+  // 0.1 m/s more for each metre, so 7 m/s is reached at 60 m.
+  expect(highestGoodHeight(rising, isUnder(7.05))).toEqual({ heightM: 60, isTop: false });
+});
+
+test('good air above a layer of strong wind does not count', () => {
+  expect(highestGoodHeight(rising, isUnder(2.55))).toEqual({ heightM: 15, isTop: false });
+});
+
+test('there is no good height when the wind near the ground is too strong already', () => {
+  expect(highestGoodHeight(rising, isUnder(1))).toBeNull();
+  expect(highestGoodHeight([], isUnder(9))).toBeNull();
+});
+
+test('it says when every height with a forecast is good', () => {
+  expect(highestGoodHeight(rising, isUnder(20))).toEqual({ heightM: 1500, isTop: true });
+  expect(highestGoodHeight([wind(10, 2), wind(120, 3)], isUnder(20))).toEqual({ heightM: 120, isTop: true });
 });

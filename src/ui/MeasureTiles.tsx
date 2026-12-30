@@ -57,7 +57,7 @@ export function MeasureTiles({ assessment, hour, isDailyKp, golden, onOpen }: Me
         {tile('gust', strings.estimateAtHeight(height))}
         <MeasureTile
           name={strings.measures.tempLow} width={tileWidth} level={worstOf(measures.tempLow.level, measures.tempHigh.level)}
-          value={tempC === null ? null : formatMeasure('tempLow', tempC, units)} note={strings.atHeight(height)} onPress={() => onOpen('temperature')}
+          value={tempC === null ? null : formatMeasure('tempLow', tempC, units)} note={assessment.isTempAtGround ? strings.atGround : strings.atHeight(height)} onPress={() => onOpen('temperature')}
         />
         {tile('rainChance')}
         {tile('rainAmount', condition === 'snow' ? strings.melted : undefined)}

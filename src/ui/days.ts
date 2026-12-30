@@ -1,6 +1,7 @@
 import type { Assessment } from '../core/assess';
 import { localTime } from '../core/localTime';
-import type { HourWeather } from '../core/types';
+import { QUARTER_MS, QUARTERS } from '../core/quarters';
+import type { HourWeather, Level } from '../core/types';
 import type { PlaceForecast } from '../data/forecastService';
 import { strings } from '../strings/en';
 
@@ -8,6 +9,7 @@ export interface DayHour {
   assessment: Assessment;
   weather: HourWeather;
   clock: string;
+  quarters: Level[]; // the result of each 15 minutes
 }
 
 export interface Day {
@@ -20,15 +22,21 @@ export interface Day {
 const CONFIDENT_DAYS = 7;
 
 // Splits the forecast into days at the place, whatever the phone's time zone is.
-export function groupDays({ assessments, weather }: Pick<PlaceForecast, 'assessments' | 'weather'>): Day[] {
+export function groupDays({ assessments, steps, weather }: Pick<PlaceForecast, 'assessments' | 'steps' | 'weather'>): Day[] {
   const days: Day[] = [];
+  const levels = new Map(steps.map(({ time, level }) => [Date.parse(time), level]));
+  // The quarters of the hour in progress that have passed take the result of now.
+  const now = steps[0]?.level ?? 'none';
   assessments.forEach((assessment, index) => {
     const { dayKey, weekday, day, month, clock } = localTime(assessment.time, weather.timezone);
     if (days[days.length - 1]?.dayKey !== dayKey) {
       const title = `${weekday} ${day} ${strings.forecast.months[month - 1]}`;
       days.push({ dayKey, title, isLowConfidence: days.length >= CONFIDENT_DAYS, hours: [] });
     }
-    days[days.length - 1].hours.push({ assessment, weather: weather.hours[index], clock });
+    days[days.length - 1].hours.push({
+      assessment, weather: weather.hours[index], clock,
+      quarters: Array.from({ length: QUARTERS }, (_unused, quarter) => levels.get(Date.parse(assessment.time) + quarter * QUARTER_MS) ?? now),
+    });
   });
   return days;
 }

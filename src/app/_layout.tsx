@@ -1,9 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
+import { clearReports } from '../data/reportFiles';
 import { SavedDataProvider } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import { DisclaimerGate } from '../ui/DisclaimerGate';
+import { SelectedTimeProvider } from '../ui/SelectedTime';
 import { StorageNotice } from '../ui/StorageNotice';
 import { useTheme } from '../ui/theme';
 import { WidgetUpdater } from '../widget/WidgetUpdater';
@@ -25,12 +28,15 @@ function Screens() {
 }
 
 export default function RootLayout() {
+  useEffect(() => clearReports(), []);
   return (
     <SavedDataProvider>
       <WidgetUpdater />
       <StorageNotice>
         <DisclaimerGate>
-          <Screens />
+          <SelectedTimeProvider>
+            <Screens />
+          </SelectedTimeProvider>
         </DisclaimerGate>
       </StorageNotice>
     </SavedDataProvider>

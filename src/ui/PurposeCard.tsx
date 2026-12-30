@@ -13,8 +13,7 @@ export function PurposeCard() {
   const { units } = useSavedData().saved;
   const { settings, change } = useSettings();
   return (
-    <Card testID="purpose-card">
-      <Words kind="heading">{text.purpose}</Words>
+    <Card testID="purpose-card" bar={{ title: text.purpose, icon: 'camera-outline' }}>
       <Choices options={options} selected={settings.purpose} onSelect={(purpose) => change({ purpose })} />
       <Words>{text.purposeDetails[settings.purpose]}</Words>
       {describePurpose(settings, units).map((line) => <Words key={line} kind="muted">{line}</Words>)}

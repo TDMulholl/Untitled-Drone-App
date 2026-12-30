@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { readCondition } from '../core/condition';
 import { localTime, trustedTimezone } from '../core/localTime';
-import type { Forecast, HourWeather, QuarterWeather, WindAtHeight } from '../core/types';
+import type { AirDifference, Forecast, HourWeather, QuarterWeather, WindAtHeight } from '../core/types';
 import { requestJson, SourceError, type Fetcher } from './http';
 import { roundCoordinate, type Place } from './placeSearch';
 
@@ -130,6 +130,41 @@ export function parseForecast(placeId: string, json: unknown, fetchedAt: string)
   return { placeId, fetchedAt, elevationM: elevation, timezone, hours };
 }
 
+// The usual answer mixes models, and two models can differ by several degrees near the ground. So the air above is asked
+// for from one model, and only its difference with the ground is used. See docs/decisions/air-temperature.md.
+const AIR_MODEL = 'gfs_global';
+const AIR_HEIGHTS_M = [80, 120];
+const AIR_LEVELS = [975, 950, 925, 900, 850, 800, 750, 700, 650];
+const airNames = [
+  'temperature_2m', ...AIR_HEIGHTS_M.map((height) => `temperature_${height}m`),
+  ...AIR_LEVELS.flatMap((level) => [`temperature_${level}hPa`, `geopotential_height_${level}hPa`]),
+];
+
+// The differences for each hour, by its time.
+export function parseAir(json: unknown): Map<string, AirDifference[]> {
+  const answer = answerSchema.safeParse(json);
+  if (!answer.success) throw new SourceError('badData', answer.error.message);
+  const { elevation, hourly } = answer.data;
+  return new Map(hourly.time.flatMap((seconds, index): [string, AirDifference[]][] => {
+    const read = (name: string) => hourly[name]?.[index] ?? null;
+    const groundC = read('temperature_2m');
+    if (groundC === null) return [];
+    const differences: AirDifference[] = [];
+    const add = (heightM: number, tempC: number | null) => {
+      if (tempC !== null) differences.push({ heightM, differenceC: tempC - groundC });
+    };
+    for (const height of AIR_HEIGHTS_M) add(height, read(`temperature_${height}m`));
+    for (const level of AIR_LEVELS) {
+      const aboveSeaM = read(`geopotential_height_${level}hPa`);
+      if (aboveSeaM !== null && aboveSeaM - elevation >= LOWEST_LEVEL_M) add(aboveSeaM - elevation, read(`temperature_${level}hPa`));
+    }
+    differences.sort((first, second) => first.heightM - second.heightM);
+    const lastNeeded = differences.findIndex(({ heightM }) => heightM >= HIGHEST_NEEDED_M);
+    const needed = lastNeeded === -1 ? differences : differences.slice(0, lastNeeded + 1);
+    return needed.length === 0 ? [] : [[new Date(seconds * 1000).toISOString(), needed]];
+  }));
+}
+
 const ADDRESS = 'https://api.open-meteo.com/v1/forecast';
 
 const commonQuery = ({ latitude, longitude }: Place) => ({
@@ -146,10 +181,22 @@ async function fetchQuarters(place: Place, fetcher?: Fetcher): Promise<QuarterWe
   return requestJson(`${ADDRESS}?${query}`, fetcher).then(parseQuarters).catch(() => []);
 }
 
+// Without it, an average is used for the air above, so a failure is no problem.
+async function fetchAir(place: Place, fetcher?: Fetcher): Promise<Map<string, AirDifference[]>> {
+  const query = new URLSearchParams({
+    ...commonQuery(place), hourly: airNames.join(','), forecast_days: String(REQUESTED_DAYS), timezone: 'auto', models: AIR_MODEL,
+  });
+  return requestJson(`${ADDRESS}?${query}`, fetcher).then(parseAir).catch(() => new Map());
+}
+
 export async function fetchForecast(place: Place, fetcher?: Fetcher): Promise<Forecast> {
   const query = new URLSearchParams({
     ...commonQuery(place), hourly: hourlyNames.join(','), forecast_days: String(REQUESTED_DAYS), timezone: 'auto',
   });
-  const [json, quarters] = await Promise.all([requestJson(`${ADDRESS}?${query}`, fetcher), fetchQuarters(place, fetcher)]);
-  return { ...parseForecast(place.id, json, new Date().toISOString()), quarters };
+  const [json, quarters, air] = await Promise.all([
+    requestJson(`${ADDRESS}?${query}`, fetcher), fetchQuarters(place, fetcher), fetchAir(place, fetcher),
+  ]);
+  const forecast = parseForecast(place.id, json, new Date().toISOString());
+  const hours = forecast.hours.map((hour) => ({ ...hour, airDifferences: air.get(hour.time) }));
+  return { ...forecast, hours, quarters };
 }

@@ -13,6 +13,8 @@ import { levelLabel, measureName, shownLevel } from './condition';
 import { formatBare, formatMeasure, unitName } from './describe';
 import { Words } from './kit';
 import { hasColor } from './levelColors';
+import { PICKED_BAR_SPACE } from './OpenHourBar';
+import { Tappable } from './Tappable';
 import { TEXT } from './textSizes';
 import { useColors, useLevelColors } from './theme';
 
@@ -87,11 +89,11 @@ function makeCells({ assessment, weather }: DayHour, units: UnitSettings): Recor
 // Moves a cell along with sideways scrolling, so it stays at the left edge.
 const pinned = (sideways: Animated.Value) => ({ transform: [{ translateX: sideways }] });
 
-function TimeCell({ label, width, sideways }: { label: string; width: number; sideways: Animated.Value }) {
+function TimeCell({ label, width, sideways, isPicked = false }: { label: string; width: number; sideways: Animated.Value; isPicked?: boolean }) {
   const colors = useColors();
   return (
-    <Animated.View testID="time-cell" style={[styles.time, { width, backgroundColor: colors.timeColumn, borderColor: colors.accent }, pinned(sideways)]}>
-      <Text numberOfLines={1} style={[styles.timeText, { color: colors.text }]}>{label}</Text>
+    <Animated.View testID="time-cell" style={[styles.time, { width, backgroundColor: isPicked ? colors.text : colors.timeColumn, borderColor: isPicked ? colors.text : colors.accent }, pinned(sideways)]}>
+      <Text numberOfLines={1} style={[styles.timeText, { color: isPicked ? colors.page : colors.text }]}>{label}</Text>
     </Animated.View>
   );
 }
@@ -107,9 +109,11 @@ interface HourRowProps extends RowProps {
   hour: DayHour;
   units: UnitSettings;
   showMarks: boolean;
+  isPicked: boolean;
+  onPick: (time: string) => void;
 }
 
-const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidth, widths, sideways }: HourRowProps) {
+const HourRow = memo(function HourRow({ hour, units, showMarks, isPicked, onPick, height, timeWidth, widths, sideways }: HourRowProps) {
   const colors = useColors();
   const levelColors = useLevelColors();
   const cells = makeCells(hour, units);
@@ -123,11 +127,12 @@ const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidt
     }),
   ].join(', ');
   return (
-    <View
-      accessible accessibilityLabel={label}
+    <Tappable
+      accessibilityRole="button" accessibilityLabel={label} accessibilityHint={text.pickHour} accessibilityState={{ selected: isPicked }}
+      onPress={() => onPick(hour.assessment.time)}
       style={[styles.row, { height, borderColor: colors.line, backgroundColor: isNight ? colors.night : colors.card }]}
     >
-      <TimeCell label={hour.clock} width={timeWidth} sideways={sideways} />
+      <TimeCell label={hour.clock} width={timeWidth} sideways={sideways} isPicked={isPicked} />
       {columns.map(({ name }) => {
         const { value, level, note } = cells[name];
         // Good values stay plain, so problems stand out.
@@ -140,7 +145,8 @@ const HourRow = memo(function HourRow({ hour, units, showMarks, height, timeWidt
           </View>
         );
       })}
-    </View>
+      {isPicked && <View testID="picked-row" pointerEvents="none" style={[styles.picked, { borderColor: colors.text }]} />}
+    </Tappable>
   );
 });
 
@@ -160,11 +166,13 @@ interface DayTableProps {
   days: Day[];
   units: UnitSettings;
   onTopHour: (hourIndex: number) => void; // called when a finger scrolls the table
+  pickedTime: string | null; // the hour that is marked
+  onPick: (time: string) => void;
   ref?: Ref<DayTableHandle>;
 }
 
 // One long list for all days, so only the visible rows are drawn.
-export const DayTable = memo(function DayTable({ days, units, onTopHour, ref }: DayTableProps) {
+export const DayTable = memo(function DayTable({ days, units, onTopHour, pickedTime, onPick, ref }: DayTableProps) {
   const colors = useColors();
   const { showMarks } = useSavedData().saved.accessibility;
   const { width: tableWidth, fontScale } = useWindowDimensions();
@@ -230,14 +238,14 @@ export const DayTable = memo(function DayTable({ days, units, onTopHour, ref }: 
         </View>
         <FlatList
           ref={list} testID="hour-list" data={rows} keyExtractor={(row) => row.key} initialNumToRender={26} windowSize={7}
-          stickyHeaderIndices={titleRows} scrollEventThrottle={32} onScroll={reportTopHour}
+          extraData={pickedTime} contentContainerStyle={pickedTime !== null && { paddingBottom: PICKED_BAR_SPACE }} stickyHeaderIndices={titleRows} scrollEventThrottle={32} onScroll={reportTopHour}
           onScrollBeginDrag={() => { isScrolledByHand.current = true; }}
           getItemLayout={(_data, index) => ({
             index, offset: offsets[index], length: rows[index].kind === 'title' ? titleHeight : rowHeight,
           })}
           renderItem={({ item }) => (item.kind === 'title'
             ? <DayTitle day={item.day} height={titleHeight} sideways={sideways} />
-            : <HourRow hour={item.hour} units={units} showMarks={showMarks} height={rowHeight} timeWidth={timeWidth} widths={widths} sideways={sideways} />)}
+            : <HourRow hour={item.hour} units={units} showMarks={showMarks} isPicked={item.hour.assessment.time === pickedTime} onPick={onPick} height={rowHeight} timeWidth={timeWidth} widths={widths} sideways={sideways} />)}
         />
       </View>
     </Animated.ScrollView>
@@ -253,5 +261,6 @@ const styles = StyleSheet.create({
   cell: { textAlign: 'center', ...TEXT.note },
   columnName: { ...TEXT.small, fontWeight: '600' },
   unit: { textAlign: 'center', ...TEXT.tiny },
+  picked: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderTopWidth: 3, borderBottomWidth: 3 },
   title: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
 });

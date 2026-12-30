@@ -23,6 +23,8 @@ test.each(Object.entries(themes))('buttons and switches stand out in the %s them
   }
   expect(contrast(colors.text, colors.control)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(colors.accent, colors.control)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(colors.accent, colors.titleBar)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(colors.good, colors.card)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(4.5);
   for (const track of [colors.switchOn, colors.switchOff]) {
     expect(contrast('#FFFFFF', track)).toBeGreaterThanOrEqual(3);

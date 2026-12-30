@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Tappable } from './Tappable';
@@ -7,6 +8,8 @@ import { useColors } from './theme';
 
 export const SPACE = 12;
 const SMALLEST_TOUCH = 48;
+
+export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export function Page({ children }: { children: ReactNode }) {
   const colors = useColors();
@@ -21,11 +24,22 @@ interface CardProps {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  bar?: { title: string; icon: IconName }; // a coloured title across the top, for the sections of Settings
 }
 
-export function Card({ children, style, testID }: CardProps) {
+export function Card({ children, style, testID, bar }: CardProps) {
   const colors = useColors();
-  return <View testID={testID} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>{children}</View>;
+  return (
+    <View testID={testID} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, bar && styles.barCard, style]}>
+      {bar && (
+        <View style={[styles.bar, { backgroundColor: colors.titleBar }]}>
+          <MaterialCommunityIcons name={bar.icon} size={24} color={colors.accent} />
+          <Words kind="title" style={[styles.barTitle, { color: colors.accent }]}>{bar.title}</Words>
+        </View>
+      )}
+      {children}
+    </View>
+  );
 }
 
 type TextKind = 'title' | 'heading' | 'body' | 'muted' | 'warning';
@@ -72,9 +86,10 @@ interface ButtonProps {
   disabled?: boolean;
   touchSpace?: number; // above and below, where a touch also counts
   spokenLabel?: string; // for screen readers, when the label alone is unclear
+  icon?: IconName; // before the label
 }
 
-export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, touchSpace = 0, spokenLabel = label }: ButtonProps) {
+export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, touchSpace = 0, spokenLabel = label, icon }: ButtonProps) {
   const colors = useColors();
   const isMain = kind === 'main';
   // A button that cannot be used is grey, so it never looks like a touched one.
@@ -86,6 +101,7 @@ export function Button({ label, onPress, kind = 'main', isSmall = false, disable
       hitSlop={{ top: touchSpace, bottom: touchSpace }}
       style={[styles.button, look, isSmall && styles.smallButton]}
     >
+      {icon && <MaterialCommunityIcons name={icon} size={22} color={textColor} />}
       <Text style={[styles.buttonText, isSmall && styles.smallText, { color: textColor }]}>{label}</Text>
     </Tappable>
   );
@@ -125,9 +141,11 @@ interface FieldProps {
   isNumber?: boolean;
   unit?: string;
   action?: ReactNode; // a button beside the label
+  maxLength?: number;
+  isTall?: boolean; // room for a few lines
 }
 
-export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit, action }: FieldProps) {
+export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit, action, maxLength, isTall = false }: FieldProps) {
   const colors = useColors();
   return (
     <View style={styles.field}>
@@ -137,8 +155,9 @@ export function Field({ label, value, onChangeText, onSubmit, isNumber = false, 
       </View>
       <TextInput
         accessibilityLabel={label} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
-        keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={onSubmit ? 'search' : 'done'}
-        style={[styles.input, { color: colors.text, borderColor: colors.muted, backgroundColor: colors.card }]}
+        keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={isTall ? 'default' : onSubmit ? 'search' : 'done'}
+        maxLength={maxLength} multiline={isTall}
+        style={[styles.input, isTall && styles.tallInput, { color: colors.text, borderColor: colors.muted, backgroundColor: colors.card }]}
       />
     </View>
   );
@@ -176,6 +195,12 @@ export function SwitchRow({ label, detail, value, onChange }: ToggleProps) {
 const styles = StyleSheet.create({
   page: { padding: SPACE, gap: SPACE, paddingBottom: SPACE * 3 },
   card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: SPACE + 2, gap: SPACE / 2 },
+  barCard: { overflow: 'hidden', paddingTop: 0 },
+  bar: {
+    flexDirection: 'row', alignItems: 'center', gap: SPACE - 4, marginHorizontal: -(SPACE + 2), marginBottom: SPACE / 3,
+    paddingHorizontal: SPACE + 2, paddingVertical: SPACE - 3,
+  },
+  barTitle: { flex: 1 },
   title: { ...TEXT.title, fontWeight: '700' },
   heading: { ...TEXT.heading, fontWeight: '600' },
   body: TEXT.body,
@@ -183,7 +208,7 @@ const styles = StyleSheet.create({
   warning: { ...TEXT.body, fontWeight: '500' },
   button: {
     minHeight: SMALLEST_TOUCH, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE + 4, paddingVertical: SPACE / 2,
-    alignItems: 'center', justifyContent: 'center',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE - 4,
   },
   smallButton: { minHeight: 40, paddingHorizontal: SPACE },
   smallText: TEXT.note,
@@ -191,11 +216,12 @@ const styles = StyleSheet.create({
   switchText: { flex: 1 },
   link: { minHeight: SMALLEST_TOUCH, justifyContent: 'center' },
   linkText: { textDecorationLine: 'underline', textAlign: 'left' },
-  buttonText: { ...TEXT.body, fontWeight: '600', textAlign: 'center' },
+  buttonText: { ...TEXT.body, flexShrink: 1, fontWeight: '600', textAlign: 'center' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },
   choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
   choiceText: { ...TEXT.note, fontWeight: '600' },
   field: { gap: 4 },
   fieldTop: { flexDirection: 'row', alignItems: 'center' },
   input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: TEXT.body.fontSize },
+  tallInput: { minHeight: 80, maxHeight: 160, paddingVertical: SPACE - 2, textAlignVertical: 'top' },
 });

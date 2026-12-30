@@ -21,5 +21,6 @@ This is the same text as in the app, under About.
 
 ## Your data
 
-- An exported file goes only where you send it. It holds your places, drone and settings.
+- An exported file goes only where you send it. It holds your places, drone and settings, and the name for your reports.
+- A report goes only where you send it. It shows the place, and the name, job and notes you type. The app deletes its own copy when it starts again.
 - Uninstalling the app deletes what it stored. Android may keep a backup in your Google account, if backups are on.

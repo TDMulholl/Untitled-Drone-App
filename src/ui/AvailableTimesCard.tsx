@@ -70,8 +70,7 @@ export function AvailableTimesCard() {
   const { availableTimes: times, daylightOnly } = settings;
   const save = (availableTimes: AvailableTime[]) => change({ availableTimes });
   return (
-    <Card>
-      <Words kind="heading">{text.availableTimes}</Words>
+    <Card bar={{ title: text.availableTimes, icon: 'calendar-clock' }}>
       <Words kind="muted">{text.availableTimesHelp}</Words>
       {times.map((time, index) => (
         <TimeEditor

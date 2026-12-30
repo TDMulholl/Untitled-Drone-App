@@ -10,7 +10,7 @@ type Hour = [level: Assessment['level'], isDaylight?: boolean];
 const makeSteps = (steps: Hour[], startMs = start): Assessment[] =>
   steps.map(([level, isDaylight = true], index) => ({
     time: new Date(startMs + index * QUARTER_MS).toISOString(), level, isDaylight,
-    condition: 'dry', severe: null, reasons: [], measures: {} as Assessment['measures'],
+    isTempAtGround: false, condition: 'dry', severe: null, reasons: [], measures: {} as Assessment['measures'],
   }));
 // Four equal steps for every hour.
 const makeHours = (hours: Hour[], startMs = start) => makeSteps(hours.flatMap((hour) => [hour, hour, hour, hour]), startMs);

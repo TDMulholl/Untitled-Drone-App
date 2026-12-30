@@ -60,3 +60,8 @@ test('data saved with the old return trip distance can still be read', () => {
   const old = { ...defaultData, settings: { ...defaultData.settings, distanceM: 500 } };
   expect(readImport(JSON.stringify(old))).toEqual({ ok: true, data: defaultData });
 });
+
+test('a file from before reports has no name for them', () => {
+  const result = readImport(changed((copy) => { delete copy.reportName; }));
+  expect(result).toMatchObject({ ok: true, data: { reportName: '' } });
+});

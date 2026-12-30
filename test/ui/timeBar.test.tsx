@@ -1,9 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { processColor, StyleSheet } from 'react-native';
 
+import { SavedDataProvider } from '../../src/data/SavedDataProvider';
 import { groupDays } from '../../src/ui/days';
+import { getLevelColors } from '../../src/ui/levelColors';
 import { TimeBar } from '../../src/ui/TimeBar';
+import { steadyWind } from '../core/helpers';
 import { makeForecast, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -111,4 +114,23 @@ test('on short screens a day is one letter', async () => {
   await show({ isShort: true });
   expect(screen.queryByText('Sun 3')).toBeNull();
   expect(screen.getAllByTestId('day-letter').slice(0, 4).map((node) => node.props.children)).toEqual(['S', 'S', 'M', 'T']);
+});
+
+test('the colours come from the results of every 15 minutes', async () => {
+  await show();
+  const { green, red } = getLevelColors(false);
+  // Good at 12:00, over the limit at 13:00. Between them the wind rises evenly, so 12:45 is over the limit as well.
+  const windy = groupDays(makeForecast({ hourCount: 3, change: (index) => ({ winds: steadyWind(index === 0 ? 2 : 13) }) }));
+  expect(windy[0].hours[0].quarters).toEqual(['green', 'green', 'yellow', 'red']);
+  await screen.rerender(<SavedDataProvider><TimeBar days={windy} position={0} moment="now" onSelect={picked} /></SavedDataProvider>);
+  const { colors } = (await screen.findByTestId('bar-day')).props;
+  expect(colors).toHaveLength(13);
+  expect(colors[0]).toBe(processColor(green.back));
+  expect(colors[3]).toBe(processColor(red.back));
+});
+
+test('the quarters of an hour that have passed take the colour of now', () => {
+  const forecast = makeForecast({ hourCount: 2, now: '2027-01-02T17:35:00.000Z', change: (index) => ({ winds: steadyWind(index === 0 ? 2 : 8) }) });
+  const [{ hours }] = groupDays(forecast);
+  expect(hours[0].quarters.slice(0, 3)).toEqual(Array(3).fill(forecast.steps[0].level));
 });

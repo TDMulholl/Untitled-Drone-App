@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { defaultSettings, type Settings } from '../core/assess';
 import { limitKeys, type LimitKey } from '../core/limits';
+import type { RecentDrone } from '../core/recentDrones';
 import type { UnitSettings } from '../core/units';
 import type { Place } from './placeSearch';
 
@@ -18,6 +19,8 @@ export interface SavedData {
   selectedPlaceId: string | null;
   widgetPlaceId: string | null;
   settings: Settings;
+  recentDrones: RecentDrone[]; // the ones before the drone in use, newest first
+  reportName: string; // the pilot or business on shared reports, or empty
   units: UnitSettings;
   theme: Theme;
   accessibility: Accessibility;
@@ -32,6 +35,7 @@ export const MIN_HEIGHT_M = 10;
 export const MAX_HEIGHT_M = 1500;
 export const MIN_SHORTEST_MINUTES = 15;
 export const MAX_SHORTEST_MINUTES = 120;
+export const MAX_NAME_LENGTH = 60;
 
 export const defaultData: SavedData = {
   version: 1,
@@ -39,6 +43,8 @@ export const defaultData: SavedData = {
   selectedPlaceId: null,
   widgetPlaceId: null,
   settings: defaultSettings,
+  recentDrones: [],
+  reportName: '',
   units: { wind: 'kmh', temperature: 'c', distance: 'km', height: 'm', rain: 'mm' },
   theme: 'system',
   accessibility: { showMarks: false, colourblind: false },
@@ -61,6 +67,7 @@ export const droneSchema = z.object({
 });
 
 const limitSchema = z.object({ yellow: z.number(), red: z.number().nullable() });
+const editsSchema = z.partialRecord(z.enum(limitKeys as [string, ...string[]]), limitSchema);
 
 const savedDataSchema: z.ZodType<SavedData> = z.object({
   version: z.literal(1),
@@ -76,7 +83,7 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     drone: droneSchema.nullable(),
     style: z.enum(['cautious', 'average', 'confident']),
     purpose: z.enum(['general', 'photo', 'mapping', 'inspection', 'fpv']),
-    edits: z.partialRecord(z.enum(limitKeys as [string, ...string[]]), limitSchema),
+    edits: editsSchema,
     // Older files don't have the fields with a default.
     limitsOff: z.array(z.enum(limitKeys as [LimitKey, ...LimitKey[]])).default([]),
     heightM: z.number().min(MIN_HEIGHT_M).max(MAX_HEIGHT_M),
@@ -87,6 +94,8 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     }).refine(({ from, to }) => from < to)).default([]),
     severeOn: z.boolean().default(true),
   }),
+  recentDrones: z.array(z.object({ drone: droneSchema, edits: editsSchema })).default([]),
+  reportName: z.string().max(MAX_NAME_LENGTH).default(''),
   units: z.object({
     wind: z.enum(['kmh', 'ms', 'mph', 'kn']),
     temperature: z.enum(['c', 'f']),

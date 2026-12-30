@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -28,7 +28,9 @@ import { momentAt, timeAt } from '../../ui/moment';
 import { PlaceChanger } from '../../ui/PlaceChanger';
 import { shortPlace } from '../../ui/places';
 import { useScreenSize } from '../../ui/screenSize';
+import { useSelectedTime } from '../../ui/SelectedTime';
 import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
+import { ShareSheet } from '../../ui/ShareSheet';
 import { SummarySheet } from '../../ui/SummarySheet';
 import { TEXT } from '../../ui/textSizes';
 import { useColors } from '../../ui/theme';
@@ -48,15 +50,18 @@ interface PreflightProps {
 function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const { settings } = useSavedData().saved;
   // The time is kept rather than its position, because the list moves on every hour.
-  const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'height' | 'light' | null>(null);
+  const [selectedTime, setSelectedTime] = useSelectedTime(place.id);
+  // Another place starts at now again.
+  useEffect(() => () => setSelectedTime(null), [setSelectedTime]);
+  const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'share' | 'height' | 'light' | null>(null);
   const days = useMemo(() => groupDays(forecast), [forecast]);
   const official = usePlaceAlerts(place);
   const { assessments, windows, availableWindows } = forecast;
   const { timezone } = forecast.weather;
-  const { index, position, isNow, assessment, weather: hour, isEstimate } = useMemo(
+  const shownMoment = useMemo(
     () => momentAt(place, forecast, settings, selectedTime), [place, forecast, settings, selectedTime],
   );
+  const { index, position, isNow, assessment, weather: hour, isEstimate } = shownMoment;
   const { clock } = localTime(assessment.time, timezone);
   const dayTitle = days[findHour(days, index).dayIndex].title;
   const moment = describeTime(dayTitle, clock, null);
@@ -105,10 +110,18 @@ function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
       {openSheet === 'summary' && (
         <SummarySheet
           title={resultTitle(assessment, isNow)} moment={`${shortPlace(place.name)}, ${moment}`} assessment={assessment}
-          note={quarter?.isEstimate ? strings.quarter.estimate(quarter.from, quarter.to) : undefined} warnings={warnings} windows={windows} availableWindows={availableWindows} timezone={timezone} onOpen={setOpenSheet} onClose={close}
+          note={quarter?.isEstimate ? strings.quarter.estimate(quarter.from, quarter.to) : undefined} warnings={warnings} windows={windows} availableWindows={availableWindows}
+          timezone={timezone} onOpen={setOpenSheet} onShare={() => setOpenSheet('share')} onClose={close}
         />
       )}
-      {openSheet !== null && openSheet !== 'summary' && openSheet !== 'height' && openSheet !== 'light' && (
+      {openSheet === 'share' && (
+        <ShareSheet
+          place={place} forecast={forecast} moment={shownMoment} official={official} dayTitle={dayTitle}
+          isLowConfidence={days[findHour(days, index).dayIndex].isLowConfidence}
+          notices={[...(quarter?.isEstimate ? [strings.quarter.estimate(quarter.from, quarter.to)] : []), ...warnings]} onClose={close}
+        />
+      )}
+      {openSheet !== null && openSheet !== 'summary' && openSheet !== 'share' && openSheet !== 'height' && openSheet !== 'light' && (
         <MeasureSheet name={openSheet} assessment={assessment} hour={hour} quarter={quarter} onClose={close} />
       )}
     </>

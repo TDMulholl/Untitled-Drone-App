@@ -12,11 +12,13 @@ import { DaySelector } from '../../ui/DaySelector';
 import { describeMoment, findHour, groupDays, sameTimeOn } from '../../ui/days';
 import { IconButton } from '../../ui/IconButton';
 import { Button, Page, SPACE, Words } from '../../ui/kit';
+import { OpenHourBar } from '../../ui/OpenHourBar';
 import { PlaceChanger } from '../../ui/PlaceChanger';
+import { useOpenTime } from '../../ui/SelectedTime';
 import { useColors } from '../../ui/theme';
 import { TimeBar } from '../../ui/TimeBar';
 
-function Days({ forecast }: { forecast: PlaceForecast }) {
+function Days({ placeId, forecast }: { placeId: string; forecast: PlaceForecast }) {
   const { saved } = useSavedData();
   const table = useRef<DayTableHandle>(null);
   const days = useMemo(() => groupDays(forecast), [forecast]);
@@ -25,6 +27,16 @@ function Days({ forecast }: { forecast: PlaceForecast }) {
     setHourIndex(index);
     table.current?.scrollToHour(index);
   }, []);
+  // The hour that was tapped, which can be opened on Preflight.
+  const [pickedTime, setPickedTime] = useState<string | null>(null);
+  const openTime = useOpenTime();
+  const togglePicked = useCallback((time: string) => setPickedTime((current) => (current === time ? null : time)), []);
+  const pickedIndex = forecast.assessments.findIndex(({ time }) => time === pickedTime);
+  const open = (time: string) => {
+    openTime({ placeId, time });
+    setPickedTime(null);
+    router.navigate('/');
+  };
   const shownIndex = Math.min(hourIndex, forecast.assessments.length - 1);
   const { dayIndex, hour } = findHour(days, shownIndex);
   return (
@@ -36,7 +48,8 @@ function Days({ forecast }: { forecast: PlaceForecast }) {
         />
         <TimeBar days={days} position={shownIndex} moment={describeMoment(days, shownIndex)} label={shownIndex === 0 ? strings.now.currentHour : hour.clock} onSelect={select} />
       </View>
-      <DayTable ref={table} days={days} units={saved.units} onTopHour={setHourIndex} />
+      <DayTable ref={table} days={days} units={saved.units} onTopHour={setHourIndex} pickedTime={pickedIndex === -1 ? null : pickedTime} onPick={togglePicked} />
+      {pickedTime !== null && pickedIndex !== -1 && <OpenHourBar moment={describeMoment(days, pickedIndex, false)} onOpen={() => open(pickedTime)} />}
     </>
   );
 }
@@ -75,7 +88,7 @@ export default function ForecastScreen() {
         </View>
         <IconButton icon="refresh" label={strings.age.refresh} color={colors.accent} disabled={loading} onPress={refresh} />
       </View>
-      <Days key={place.id} forecast={data} />
+      <Days key={place.id} placeId={place.id} forecast={data} />
     </View>
   );
 }

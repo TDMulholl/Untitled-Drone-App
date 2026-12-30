@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import type { Assessment } from '../core/assess';
 import { fogRisk } from '../core/fog';
 import type { LimitKey } from '../core/limits';
+import { temperatureAt } from '../core/temperature';
 import type { HourWeather } from '../core/types';
 import type { UnitSettings } from '../core/units';
 import { windAt } from '../core/wind';
@@ -68,8 +69,11 @@ export function MeasureSheet({ name, assessment, hour, quarter = null, onClose }
   const [mainLimit] = limits;
   const value = name === 'cloud' ? hour.cloudPct : mainLimit ? assessment.measures[mainLimit].value : null;
   const shown = value === null ? strings.levels.none : mainLimit ? formatMeasure(mainLimit, value, units) : `${Math.round(value)}%`;
+  const height = formatHeightText(settings.heightM, units);
+  const isAtGround = name === 'temperature' && assessment.isTempAtGround;
+  const aboveC = name === 'temperature' ? temperatureAt(hour, settings.heightM) : null;
   const where = [
-    hasHeight && value !== null && strings.atHeight(formatHeightText(settings.heightM, units)),
+    hasHeight && value !== null && (isAtGround ? strings.atGround : strings.atHeight(height)),
     name === 'wind' && wind && strings.windFrom(directionName(wind.directionDeg)),
   ].filter(Boolean);
   // Low and high temperature share one value, so only one result shows: a passed limit, or else one that is on.
@@ -88,6 +92,9 @@ export function MeasureSheet({ name, assessment, hour, quarter = null, onClose }
       {severe && <Words style={inTop}>{strings.severe[severe]}</Words>}
       {shownLimit && assessment.measures[shownLimit].level !== 'off' && value !== null && (
         <Words style={inTop}>{describeMargin(shownLimit, value, limitValues[shownLimit], units)}</Words>
+      )}
+      {aboveC !== null && hour.tempC !== null && (
+        <Words style={inTop}>{strings.groundAndHeight(formatMeasure('tempLow', hour.tempC, units), height, formatMeasure('tempLow', aboveC, units))}</Words>
       )}
       {name === 'visibility' && fogRisk(hour) === 'likely' && <Words kind="warning" style={inTop}>{strings.now.fogLikely}</Words>}
       {quarter && source && <Words kind="muted" style={inTop}>{strings.quarter[source](quarter.from, quarter.to)}</Words>}

@@ -14,6 +14,7 @@ import { HeightInput } from '../../ui/HeightInput';
 import { Button, Card, Choices, Page, SwitchRow, Words } from '../../ui/kit';
 import { placeName } from '../../ui/places';
 import { PurposeCard } from '../../ui/PurposeCard';
+import { ReportName } from '../../ui/ReportName';
 import { StyleCard } from '../../ui/StyleCard';
 import { ThresholdTable } from '../../ui/ThresholdTable';
 import { UnitChoice, unitOptions } from '../../ui/UnitChoice';
@@ -29,8 +30,7 @@ function DroneCard() {
   const { drone } = saved.settings;
   const updated = drone && list ? newerNumbers(drone, list) : null;
   return (
-    <Card testID="drone-card">
-      <Words kind="heading">{text.drone}</Words>
+    <Card testID="drone-card" bar={{ title: text.drone, icon: 'quadcopter' }}>
       <Words>{drone ? `${drone.make} ${drone.model}`.trim() || strings.dronePicker.customTitle : text.noDrone}</Words>
       <ThresholdTable />
       {updated && (
@@ -47,8 +47,7 @@ function DroneCard() {
 function AccessibilityCard() {
   const { saved, update } = useSavedData();
   return (
-    <Card>
-      <Words kind="heading">{text.accessibility}</Words>
+    <Card bar={{ title: text.accessibility, icon: 'human' }}>
       <ColourblindSwitch />
       <SwitchRow
         label={text.showMarks} detail={text.showMarksHelp} value={saved.accessibility.showMarks}
@@ -63,8 +62,7 @@ function WidgetCard() {
   // An empty value stands for no place.
   const options = [...saved.places.map(({ id, name }) => ({ value: id, label: placeName(name) })), { value: '', label: strings.widget.none }];
   return (
-    <Card>
-      <Words kind="heading">{strings.widget.title}</Words>
+    <Card bar={{ title: strings.widget.title, icon: 'widgets-outline' }}>
       <Words kind="muted">{strings.widget.help}</Words>
       {saved.places.length === 0 ? <Words>{strings.widget.noPlaces}</Words> : (
         <Choices
@@ -84,18 +82,22 @@ export default function SettingsScreen() {
   return (
     <Page>
       <DroneCard />
-      <StyleCard />
+      <StyleCard hasBar />
       <PurposeCard />
-      <HeightInput key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })} />
+      <HeightInput
+        hasBar key={units.height} heightM={settings.heightM} unit={units.height} onChange={(heightM) => change({ heightM })}
+      />
       <FlightWindowsCard />
       <AvailableTimesCard />
       <WidgetCard />
-      <Card>
-        <Words kind="heading">{text.units}</Words>
+      <Card testID="reports-card" bar={{ title: strings.report.settings, icon: 'file-document-outline' }}>
+        <ReportName />
+        <Words kind="muted">{strings.report.nameHelp}</Words>
+      </Card>
+      <Card bar={{ title: text.units, icon: 'ruler' }}>
         {(Object.keys(unitOptions) as (keyof UnitSettings)[]).map((name) => <UnitChoice key={name} name={name} />)}
       </Card>
-      <Card>
-        <Words kind="heading">{text.theme}</Words>
+      <Card bar={{ title: text.theme, icon: 'theme-light-dark' }}>
         <Choices options={listChoices(text.themes)} selected={saved.theme} onSelect={(theme) => update((current) => ({ ...current, theme }))} />
       </Card>
       <AccessibilityCard />
