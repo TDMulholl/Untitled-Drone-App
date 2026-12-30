@@ -5,6 +5,7 @@ import { Linking } from 'react-native';
 import {
   applyDroneChange, resolveLimits, reviewDroneChange, type DroneSpec, type LimitKey, type Style,
 } from '../../core/limits';
+import { rememberDrone } from '../../core/recentDrones';
 import { droneSchema } from '../../data/backup';
 import { useSavedData } from '../../data/SavedDataProvider';
 import { strings } from '../../strings/en';
@@ -41,6 +42,7 @@ function Review({ drone }: { drone: DroneSpec }) {
     const ticked = changed.filter((key) => !unticked.includes(key));
     update((data) => ({
       ...data,
+      recentDrones: rememberDrone(data.recentDrones, data.settings, drone),
       settings: { ...data.settings, drone, style, edits: applyDroneChange(current, ticked, changed, data.settings.edits) },
     }));
     // Back to the tab the picker was opened from.

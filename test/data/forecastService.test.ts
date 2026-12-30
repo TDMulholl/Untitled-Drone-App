@@ -50,9 +50,9 @@ const get = (now = start, force = false) => service.getPlaceForecast(place, defa
 test('weather is asked for again after 30 minutes, Kp after 3 hours, orbits after 24', async () => {
   await get();
   await get(later(29));
-  expect(count('hourly=')).toBe(1);
+  expect(count('cape')).toBe(1);
   await get(later(31));
-  expect(count('hourly=')).toBe(2);
+  expect(count('cape')).toBe(2);
   expect(count('3-day')).toBe(1);
   await get(later(181));
   expect(count('3-day')).toBe(2);
@@ -63,14 +63,14 @@ test('weather is asked for again after 30 minutes, Kp after 3 hours, orbits afte
 
 test('two calls at once make one request, also when forced', async () => {
   await Promise.all([get(start, true), get(start, true)]);
-  expect(count('hourly=')).toBe(1);
+  expect(count('cape')).toBe(1);
   expect(count('celestrak')).toBe(4);
 });
 
 test('force asks for weather again', async () => {
   await get();
   await get(later(1), true);
-  expect(count('hourly=')).toBe(2);
+  expect(count('cape')).toBe(2);
   expect(count('celestrak')).toBe(4);
 });
 

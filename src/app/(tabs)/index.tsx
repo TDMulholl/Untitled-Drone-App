@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -28,6 +28,7 @@ import { momentAt, timeAt } from '../../ui/moment';
 import { PlaceChanger } from '../../ui/PlaceChanger';
 import { shortPlace } from '../../ui/places';
 import { useScreenSize } from '../../ui/screenSize';
+import { useSelectedTime } from '../../ui/SelectedTime';
 import { resultTitle, SummaryCard } from '../../ui/SummaryCard';
 import { SummarySheet } from '../../ui/SummarySheet';
 import { TEXT } from '../../ui/textSizes';
@@ -48,7 +49,9 @@ interface PreflightProps {
 function Preflight({ place, forecast, loading, onRefresh }: PreflightProps) {
   const { settings } = useSavedData().saved;
   // The time is kept rather than its position, because the list moves on every hour.
-  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [selectedTime, setSelectedTime] = useSelectedTime(place.id);
+  // Another place starts at now again.
+  useEffect(() => () => setSelectedTime(null), [setSelectedTime]);
   const [openSheet, setOpenSheet] = useState<SheetName | 'summary' | 'height' | 'light' | null>(null);
   const days = useMemo(() => groupDays(forecast), [forecast]);
   const official = usePlaceAlerts(place);

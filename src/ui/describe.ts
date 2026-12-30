@@ -1,4 +1,4 @@
-import { isLowerWorse, levelFor, type LimitKey, type LimitValues } from '../core/limits';
+import { isLowerWorse, levelFor, type DroneSpec, type LimitKey, type LimitValues } from '../core/limits';
 import type { Assessment, Reason, Settings } from '../core/assess';
 import { isAvailable } from '../core/availableTimes';
 import { localTime } from '../core/localTime';
@@ -101,6 +101,13 @@ export function describeReason(reason: Reason, units: UnitSettings): string {
   if (isLowerWorse(reason.key)) return strings.reasonMinimum(name, value, limit);
   return strings.reasonLimit(name, value, reason.key === 'tempHigh' ? limit : limit.replace(/ ?[^\d.,-].*$/, ''));
 }
+
+export const droneName = ({ make, model }: DroneSpec) => `${make} ${model}`.trim() || strings.dronePicker.customTitle;
+
+// The highest wind and the temperatures that a drone can handle.
+export const describeDrone = ({ maxWindMs, minTempC, maxTempC }: DroneSpec, units: UnitSettings) => strings.now.droneFacts(
+  formatWind(maxWindMs, units.wind), formatTemperature(minTempC, units.temperature).replace(/°.*/, ''), formatTemperature(maxTempC, units.temperature),
+);
 
 export const formatHeightText = (heightM: number, units: UnitSettings) => formatHeight(heightM, units.height);
 

@@ -1,4 +1,5 @@
-import type { HourWeather, QuarterWeather, WindAtHeight } from './types';
+import { differenceAt } from './temperature';
+import type { AirDifference, HourWeather, QuarterWeather, WindAtHeight } from './types';
 import { blendWinds, windAt } from './wind';
 
 // Steps of 15 minutes inside the hours of the forecast.
@@ -22,6 +23,9 @@ function windsBetween(from: WindAtHeight[], to: WindAtHeight[], share: number): 
   });
 }
 
+const differencesBetween = (from: AirDifference[], to: AirDifference[], share: number): AirDifference[] =>
+  from.map(({ heightM, differenceC }) => ({ heightM, differenceC: differenceC + (differenceAt(to, heightM) - differenceC) * share }));
+
 // The weather 0 to 3 quarters into an hour.
 export function quarterWeather(hours: HourWeather[], quarters: QuarterWeather[] | undefined, index: number, quarter: number): WeatherAtQuarter {
   const hour = hours[index];
@@ -38,6 +42,7 @@ export function quarterWeather(hours: HourWeather[], quarters: QuarterWeather[] 
     cloudPct: between(hour.cloudPct, next.cloudPct, share),
     visibilityKm: between(hour.visibilityKm, next.visibilityKm, share),
     winds: windsBetween(hour.winds, next.winds, share),
+    airDifferences: hour.airDifferences && next.airDifferences ? differencesBetween(hour.airDifferences, next.airDifferences, share) : hour.airDifferences,
   };
   const real = quarters?.find((candidate) => candidate.time === time);
   if (!real) return { weather: estimate, isEstimate: true };

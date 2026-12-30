@@ -27,9 +27,10 @@ interface HeightInputProps {
   heightM: number;
   unit: HeightUnit;
   onChange: (heightM: number) => void;
+  hasBar?: boolean; // a title bar, for Settings
 }
 
-export function HeightInput({ heightM, unit, onChange }: HeightInputProps) {
+export function HeightInput({ heightM, unit, onChange, hasBar = false }: HeightInputProps) {
   const colors = useColors();
   // Null while the field shows the saved height.
   const [typed, setTyped] = useState<string | null>(null);
@@ -45,9 +46,9 @@ export function HeightInput({ heightM, unit, onChange }: HeightInputProps) {
   };
 
   return (
-    <Card>
+    <Card bar={hasBar ? { title: text.heightTitle, icon: 'arrow-expand-vertical' } : undefined}>
       <Field
-        isNumber label={text.height} action={<IconButton icon="information-outline" label={text.heightInfo} color={colors.accent} onPress={() => setShowInfo(!showInfo)} />}
+        isNumber label={hasBar ? text.heightAbove : text.height} action={<IconButton icon="information-outline" label={text.heightInfo} color={colors.accent} onPress={() => setShowInfo(!showInfo)} />}
         value={typed ?? showHeight(heightM, unit)} unit={text.unitLabels[unit]} onChangeText={setTyped}
       />
       <Button kind="plain" label={text.set} spokenLabel={`${text.set} ${text.height}`} onPress={() => apply(parseHeight(typed ?? showHeight(heightM, unit), unit))} />

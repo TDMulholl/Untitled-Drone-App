@@ -33,7 +33,7 @@ const withDrone = (changes: Partial<SavedData['settings']> = {}): Partial<SavedD
 
 async function show(saved: Partial<SavedData> = {}) {
   await renderWithData(<SettingsScreen />, saved);
-  await screen.findByLabelText(text.height);
+  await screen.findByLabelText(text.heightAbove);
 }
 
 const isChosen = (label: string) => screen.getByLabelText(label).props.accessibilityState.checked;
@@ -44,7 +44,7 @@ test('new users get Average, General flying and 122 m', async () => {
   await show();
   expect(isChosen('Average')).toBe(true);
   expect(isChosen('General flying')).toBe(true);
-  expect(screen.getByLabelText(text.height).props.value).toBe('122');
+  expect(screen.getByLabelText(text.heightAbove).props.value).toBe('122');
 });
 
 const row = (key: string) => within(screen.getByTestId(`threshold-${key}`));
@@ -199,14 +199,14 @@ test('the end of an available time stays after its start', async () => {
 
 test.each([['10', 10], ['1500', 1500], ['1,500', 1500]])('height accepts %s', async (typed, expected) => {
   await show();
-  await fireEvent.changeText(screen.getByLabelText(text.height), typed);
+  await fireEvent.changeText(screen.getByLabelText(text.heightAbove), typed);
   await fireEvent.press(screen.getByLabelText(`${text.set} ${text.height}`));
   await waitFor(async () => expect((await loadData()).settings.heightM).toBe(expected));
 });
 
 test('400 ft is 121.92 m, with no legal note', async () => {
   await show({ units: { ...defaultData.units, height: 'ft' } });
-  await fireEvent.changeText(screen.getByLabelText(text.height), '400');
+  await fireEvent.changeText(screen.getByLabelText(text.heightAbove), '400');
   await fireEvent.press(screen.getByLabelText(`${text.set} ${text.height}`));
   await waitFor(async () => expect((await loadData()).settings.heightM).toBeCloseTo(121.92));
   expect(screen.queryByText(strings.now.legalNote)).toBeNull();
@@ -214,7 +214,7 @@ test('400 ft is 121.92 m, with no legal note', async () => {
 
 test.each(['1600', '5', 'high'])('height %s is refused', async (typed) => {
   await show();
-  await fireEvent.changeText(screen.getByLabelText(text.height), typed);
+  await fireEvent.changeText(screen.getByLabelText(text.heightAbove), typed);
   await fireEvent.press(screen.getByLabelText(`${text.set} ${text.height}`));
   expect(screen.getByText('Enter a height from 10 m to 1,500 m.')).toBeTruthy();
   expect((await loadData()).settings.heightM).toBe(122);
@@ -289,10 +289,10 @@ test('one saved place can be shown on the widget', async () => {
 test('changing the unit closes an open limit, so a number never changes its meaning', async () => {
   await renderWithData(<SettingsScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: text.edit(text.names.wind) }));
-  await fireEvent.changeText(screen.getByLabelText(text.height), '300');
+  await fireEvent.changeText(screen.getByLabelText(text.heightAbove), '300');
   await fireEvent.press(screen.getByRole('radio', { name: text.unitLabels.ms }));
   await fireEvent.press(screen.getByRole('radio', { name: text.unitLabels.ft }));
   expect(screen.queryByLabelText(text.yellowField(text.unitLabels.kmh))).toBeNull();
   expect(screen.queryByLabelText(text.yellowField(text.unitLabels.ms))).toBeNull();
-  expect(screen.getByLabelText(text.height).props.value).toBe('400');
+  expect(screen.getByLabelText(text.heightAbove).props.value).toBe('400');
 });

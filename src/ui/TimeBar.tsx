@@ -32,11 +32,12 @@ interface TimeBarProps {
 
 const limit = (value: number, lowest: number, highest: number) => Math.min(highest, Math.max(lowest, value));
 
-// The colours of one day, up to the first hour of the next day, so the days join without a step.
+// The colours of one day in steps of 15 minutes, up to the first one of the next day, so the days join without a step.
 function dayColors(days: Day[], dayIndex: number, levelColors: LevelColors): [string, string, ...string[]] {
   const { hours } = days[dayIndex];
-  const following = days[dayIndex + 1]?.hours[0] ?? hours[hours.length - 1];
-  return [...hours, following].map(({ assessment }) => levelColors[assessment.level].back) as [string, string, ...string[]];
+  const levels = hours.flatMap(({ quarters }) => quarters);
+  const following = days[dayIndex + 1]?.hours[0].quarters[0] ?? levels[levels.length - 1];
+  return [...levels, following].map((level) => levelColors[level].back) as [string, string, ...string[]];
 }
 
 // Seven days of the forecast in one bar, which scrolls along with the mark. Its colour at any point is the result at that time.

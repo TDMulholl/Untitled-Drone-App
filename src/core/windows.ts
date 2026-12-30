@@ -18,7 +18,7 @@ const WEEK_MS = 7 * DAY_MS;
 const CLEAR_WEEKDAY_MS = 6 * DAY_MS;
 
 // Joins steps of 15 minutes, and leaves out what is shorter than the pilot wants.
-function joinSteps(steps: Assessment[], level: FlyingWindow['level'], { daylightOnly, shortestMinutes }: WindowSettings): FlyingWindow[] {
+export function joinSteps(steps: Assessment[], level: FlyingWindow['level'], { daylightOnly, shortestMinutes }: WindowSettings): FlyingWindow[] {
   const windows: FlyingWindow[] = [];
   for (const step of steps) {
     // Good parts that are too short on their own still count as time with care.

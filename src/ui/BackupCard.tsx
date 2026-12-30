@@ -52,8 +52,7 @@ export function BackupCard() {
 
   const drone = waiting?.settings.drone;
   return (
-    <Card>
-      <Words kind="heading">{text.backup}</Words>
+    <Card bar={{ title: text.backup, icon: 'content-save-outline' }}>
       <Words kind="muted">{text.backupHelp}</Words>
       <Button kind="plain" label={text.export} onPress={() => void share()} />
       <Button kind="plain" label={text.import} onPress={() => void pick()} />

@@ -12,7 +12,7 @@ export const strings = {
 
   levels: { green: 'Good', yellow: 'Caution', red: 'Over limit', none: 'No data', off: 'Limit off' },
   marks: { green: '✓', yellow: '!', red: '!!', none: '?' }, // for small spaces
-  results: { green: 'Good to fly', yellow: 'Fly with care', red: 'Not now', redLater: 'Not good to fly' },
+  results: { green: 'Good conditions', yellow: 'Fly with care', red: 'Poor conditions right now', redLater: 'Poor conditions' },
 
   measures: {
     wind: 'Wind', gust: 'Gusts', rainChance: 'Rain chance', rainAmount: 'Rain', visibility: 'Visibility',
@@ -31,6 +31,8 @@ export const strings = {
   windFrom: (direction: string) => `from the ${direction}`,
   dailyValue: 'daily value',
   atHeight: (height: string) => `at ${height}`,
+  atGround: 'at the ground',
+  groundAndHeight: (ground: string, height: string, above: string) => `Ground ${ground}, at ${height} ${above}. The colder one counts.`,
   estimateAtHeight: (height: string) => `estimate at ${height}`,
   openSky: 'With an open sky. Trees and buildings reduce it.',
 
@@ -79,6 +81,8 @@ export const strings = {
     days: { first: 'First day', previous: 'Previous day', next: 'Next day', last: 'Last day' },
     pickDrone: 'Pick your drone',
     switchDrone: 'Switch drone',
+    pickAnotherDrone: 'Pick another drone',
+    inUse: 'in use',
     noDrone: 'No drone picked',
     generalLimits: 'Using general limits',
     droneFacts: (wind: string, low: string, high: string) => `Max ${wind}, ${low} to ${high}`,
@@ -90,8 +94,13 @@ export const strings = {
     legalShort: 'Above 122 m (400 ft), the usual legal limit in Canada.',
     legalNote: '122 m (400 ft) is the usual legal limit in Canada. Flying higher normally needs special permission.',
     height: 'Flying height',
-    heightHelp: 'Wind, gusts and temperature are for this height above ground.',
+    heightHelp: 'Wind and gusts are for this height above ground. Temperature is for this height or the ground, whichever is colder.',
     windHeights: 'Wind at different heights',
+    goodUpTo: (height: string) => `Good up to ${height}`,
+    highestGood: (height: string) => `${height}, highest good height`,
+    noGoodHeight: 'Not good at any height',
+    yourHeight: 'your height',
+    gustsNotCounted: 'This is the steady wind. Gusts can still be over their limit.',
     goldenHour: 'Golden hour',
     morning: (times: string) => `Morning: ${times}`,
     evening: (times: string) => `Evening: ${times}`,
@@ -137,7 +146,7 @@ export const strings = {
   measureHelp: {
     wind: 'Steady wind at your flying height.',
     gust: 'Short bursts of stronger wind. This is an estimate for your flying height.',
-    temperature: 'Air temperature at your flying height. Cold shortens battery life.',
+    temperature: 'Air temperature at the ground or at your flying height, whichever is colder. Cold shortens battery life.',
     rainChance: 'The chance of rain in this hour.',
     rainAmount: 'How much rain or melted snow falls in this hour. Forecasts miss many storms and much freezing rain, so watch the sky too.',
     cloud: 'How much of the sky is covered. It has no limit and does not change the result.',
@@ -188,6 +197,8 @@ export const strings = {
     moment: (day: string, clock: string) => `${day}, ${clock}`,
     momentWithAnswer: (moment: string, answer: string) => `${moment}: ${answer}`,
     night: 'night',
+    openHour: 'Open on Preflight',
+    pickHour: 'Shows a button to open this time on Preflight',
     time: 'Time',
     goodToFly: 'Good to fly?',
     answers: { green: 'Yes', yellow: 'With care', red: 'No' },
@@ -229,6 +240,18 @@ export const strings = {
     noForecast: 'No forecast. Connect to the internet.',
     refresh: 'Update all places',
     oldest: (age: string) => `Oldest: ${age.toLowerCase()}`,
+  },
+
+  planner: {
+    views: { list: 'List', planner: 'Planner' },
+    dates: (first: string, last: string) => `${first} to ${last}`,
+    firstWeek: 'First week',
+    secondWeek: 'Second week',
+    length: (minutes: number) => (minutes < 60 ? `${minutes} min` : `${minutes / 60} h`),
+    noWindow: 'no flight window',
+    noTime: 'no daylight or no time that suits you',
+    open: 'Opens this time on Preflight',
+    help: (hasTimes: boolean) => `Start and length of the longest flight window each day${hasTimes ? ', in your Available Times' : ''}. Yellow is the longest time with care. Tap one to open it.`,
   },
 
   addPlace: {
@@ -280,6 +303,8 @@ export const strings = {
     limitTitle: 'Limit',
     cautionTitle: 'Caution',
     height: 'Flying height above ground',
+    heightTitle: 'Flying height',
+    heightAbove: 'Above ground',
     heightSlider: 'Flying height slider',
     heightInfo: 'About flying height',
     heightRange: (lowest: string, highest: string) => `Enter a height from ${lowest} to ${highest}.`,

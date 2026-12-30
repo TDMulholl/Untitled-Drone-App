@@ -14,8 +14,7 @@ export function FlightWindowsCard() {
   const { settings: { daylightOnly, shortestMinutes }, change } = useSettings();
   const move = (minutes: number) => change({ shortestMinutes: shortestMinutes + minutes });
   return (
-    <Card>
-      <Words kind="heading">{text.daylight}</Words>
+    <Card bar={{ title: text.daylight, icon: 'weather-sunset' }}>
       <Choices
         options={[{ value: 'day', label: text.daylightOnly }, { value: 'any', label: text.anyTime }]}
         selected={daylightOnly ? 'day' : 'any'} onSelect={(value) => change({ daylightOnly: value === 'day' })}

@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { FlatList, processColor, StyleSheet } from 'react-native';
+import { FlatList, processColor, StyleSheet, Text } from 'react-native';
 
 import ForecastScreen from '../../src/app/(tabs)/forecast';
 import type { SavedData } from '../../src/data/backup';
@@ -9,12 +9,14 @@ import { strings } from '../../src/strings/en';
 import { columnWidths } from '../../src/ui/DayTable';
 import { groupDays } from '../../src/ui/days';
 import { getLevelColors } from '../../src/ui/levelColors';
+import { SelectedTimeProvider, useSelectedTime } from '../../src/ui/SelectedTime';
 import { makeForecast, ottawa, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 
+const Shown = () => <Text>{`shown ${useSelectedTime(ottawa.id)[0]}`}</Text>;
 const bubble = () => within(screen.getByTestId('bar-bubble')).getByText(/./).props.children;
 const MIDNIGHT = '2027-01-02T05:00:00.000Z';
 
@@ -60,9 +62,9 @@ test('one bar holds all days, and its colours follow the hours', async () => {
   const { green, red } = getLevelColors(false);
   const parts = screen.getAllByTestId('bar-day');
   expect(parts).toHaveLength(14);
-  // Each day ends on the first hour of the next one, so the colours join up.
-  expect(parts[0].props.colors).toHaveLength(25);
-  expect(parts[0].props.colors.slice(0, 3)).toEqual([green, red, green].map(({ back }) => processColor(back)));
+  // Four colours for each hour. Each day ends on the first one of the next day, so the colours join up.
+  expect(parts[0].props.colors).toHaveLength(97);
+  expect([0, 4, 8].map((quarter) => parts[0].props.colors[quarter])).toEqual([green, red, green].map(({ back }) => processColor(back)));
 });
 
 test('a quick tap on the bar moves the table to that time', async () => {
@@ -286,4 +288,34 @@ test('the bar has the time in a bubble, in full hours', async () => {
   expect(bubble()).toBe('Now');
   await fireEvent.press(screen.getByLabelText('Next day'));
   expect(bubble()).toBe('0:00');
+});
+
+test('a tap marks an hour, and a button opens it on Preflight', async () => {
+  const forecast = makeForecast({ hourCount: 336, startTime: MIDNIGHT });
+  (usePlaceForecast as jest.Mock).mockReturnValue({ data: forecast, loading: false, refresh: jest.fn() });
+  await renderWithData(
+    <SelectedTimeProvider>
+      <ForecastScreen />
+      <Shown />
+    </SelectedTimeProvider>,
+  );
+  const row = await screen.findByLabelText(/^3:00, night/);
+  expect(screen.queryByTestId('open-hour')).toBeNull();
+  await fireEvent.press(row);
+  expect(screen.getByLabelText(/^3:00, night/).props.accessibilityState).toEqual({ selected: true });
+  expect(within(screen.getByTestId('open-hour')).getByText('Sat 2 Jan, 3:00')).toBeTruthy();
+  // The page stays until the button is used.
+  expect(router.navigate).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(strings.forecast.openHour));
+  expect(router.navigate).toHaveBeenCalledWith('/');
+  expect(screen.getByText('shown 2027-01-02T08:00:00.000Z')).toBeTruthy();
+  expect(screen.queryByTestId('open-hour')).toBeNull();
+});
+
+test('a second tap takes the mark off', async () => {
+  await show();
+  await fireEvent.press(screen.getByLabelText(/^3:00, night/));
+  await fireEvent.press(screen.getByLabelText(/^3:00, night/));
+  expect(screen.queryByTestId('open-hour')).toBeNull();
+  expect(screen.queryByTestId('picked-row')).toBeNull();
 });

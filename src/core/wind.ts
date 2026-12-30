@@ -2,8 +2,7 @@ import type { HourWeather, WindAtHeight } from './types';
 
 const LOWEST_FORECAST_HEIGHT_M = 10;
 const LIGHT_WIND_MS = 3 / 3.6;
-const COMPARED_HEIGHTS_M = [10, 30, 60, 100, 200, 500, 1000];
-const COOLING_PER_METRE = 6.5 / 1000;
+const COMPARED_HEIGHTS_M = [10, 30, 60, 100, 120, 150, 200, 300, 500, 750, 1000, 1500];
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 const toDegrees = (radians: number) => (radians * 180) / Math.PI;
@@ -32,9 +31,28 @@ export function windAt(winds: WindAtHeight[], heightM: number): WindAtHeight | n
   return { heightM, ...blendWinds(lower, upper, (heightM - lower.heightM) / (upper.heightM - lower.heightM)) };
 }
 
-// Heights to compare with the flying height, which comes last. One that is almost the same is left out.
-export function heightsUpTo(heightM: number): number[] {
-  return [...COMPARED_HEIGHTS_M.filter((lower) => lower <= heightM * 0.8), heightM];
+const HEIGHTS_ABOVE = 3;
+
+// Heights to compare with the flying height, from high to low. One that is almost the same is left out.
+export function heightsAround(heightM: number): number[] {
+  const above = COMPARED_HEIGHTS_M.filter((other) => other >= heightM * 1.2).slice(0, HEIGHTS_ABOVE);
+  return [...COMPARED_HEIGHTS_M.filter((other) => other <= heightM * 0.8), heightM, ...above].reverse();
+}
+
+const HEIGHT_STEP_M = 5;
+const HIGHEST_M = 1500;
+
+// How high the steady wind stays good all the way from the ground. Null when it isn't good near the ground either.
+// "isTop" says that no wind over the limit was found up to the highest height with a forecast.
+export function highestGoodHeight(winds: WindAtHeight[], isGood: (speedMs: number) => boolean): { heightM: number; isTop: boolean } | null {
+  let highest: number | null = null;
+  for (let heightM = LOWEST_FORECAST_HEIGHT_M; heightM <= HIGHEST_M; heightM += HEIGHT_STEP_M) {
+    const wind = windAt(winds, heightM);
+    if (!wind) return highest === null ? null : { heightM: highest, isTop: true };
+    if (!isGood(wind.speedMs)) return highest === null ? null : { heightM: highest, isTop: false };
+    highest = heightM;
+  }
+  return { heightM: HIGHEST_M, isTop: true };
 }
 
 // An estimate: forecasts give gusts at 10 m only.
@@ -45,8 +63,4 @@ export function gustAt(hour: HourWeather, heightM: number): number | null {
   const ratio =
     lowWind.speedMs < LIGHT_WIND_MS ? 1 : Math.min(2, Math.max(1, hour.gust10Ms / lowWind.speedMs));
   return Math.max(hour.gust10Ms, highWind.speedMs * ratio);
-}
-
-export function temperatureAt(tempC: number, heightM: number): number {
-  return tempC - heightM * COOLING_PER_METRE;
 }

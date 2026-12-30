@@ -3,8 +3,9 @@ import { isSevere, type Condition, type Severe } from './condition';
 import {
   levelFor, limitKeys, resolveLimits, type DroneSpec, type Edits, type LimitKey, type Limits, type Purpose, type Style,
 } from './limits';
+import { coldestTemperature } from './temperature';
 import type { HourWeather, Level } from './types';
-import { gustAt, temperatureAt, windAt } from './wind';
+import { gustAt, windAt } from './wind';
 
 export interface Settings {
   drone: DroneSpec | null;
@@ -47,6 +48,7 @@ export interface Assessment {
   level: 'green' | 'yellow' | 'red';
   reasons: Reason[]; // everything that isn't green, worst first
   measures: Measures;
+  isTempAtGround: boolean; // the ground is colder than the flying height, so it decides
   isDaylight: boolean;
   condition: Condition | null;
   severe: Severe | 'unknown' | null; // null when there is none, or when the pilot turned it off
@@ -54,8 +56,7 @@ export interface Assessment {
 
 const severity: Record<Level, number> = { green: 0, none: 1, yellow: 2, red: 3 };
 
-function readValues(hour: HourWeather, extras: Extras, heightM: number): Record<LimitKey, number | null> {
-  const tempC = hour.tempC === null ? null : temperatureAt(hour.tempC, heightM);
+function readValues(hour: HourWeather, extras: Extras, heightM: number, tempC: number | null): Record<LimitKey, number | null> {
   return {
     wind: windAt(hour.winds, heightM)?.speedMs ?? null,
     gust: gustAt(hour, heightM),
@@ -86,7 +87,8 @@ function listReasons(measures: Measures, limits: Limits, severe: Assessment['sev
 export function assessHour(hour: HourWeather, extras: Extras, settings: Settings): Assessment {
   const { drone, style, purpose, edits, limitsOff, heightM, severeOn } = settings;
   const limits = resolveLimits(drone, style, purpose, edits);
-  const values = readValues(hour, extras, heightM);
+  const { tempC, isAtGround: isTempAtGround } = coldestTemperature(hour, heightM);
+  const values = readValues(hour, extras, heightM, tempC);
   const measures = Object.fromEntries(
     limitKeys.map((key) => [key, { value: values[key], level: limitsOff.includes(key) ? 'off' : levelFor(key, values[key], limits[key]) }]),
   ) as Measures;
@@ -96,5 +98,7 @@ export function assessHour(hour: HourWeather, extras: Extras, settings: Settings
   const reasons = listReasons(measures, limits, severe);
   // With every limit off nothing was judged, so that is never green. Missing data isn't either.
   const worst = reasons[0]?.level ?? (limitsOff.length === limitKeys.length ? 'none' : 'green');
-  return { time: hour.time, level: worst === 'none' ? 'yellow' : worst, reasons, measures, isDaylight: extras.isDaylight, condition, severe };
+  return {
+    time: hour.time, level: worst === 'none' ? 'yellow' : worst, reasons, measures, isTempAtGround, isDaylight: extras.isDaylight, condition, severe,
+  };
 }

@@ -11,6 +11,12 @@ export interface WindAtHeight {
   directionDeg: number; // where the wind comes from
 }
 
+// How much warmer the air is than at the ground. Both temperatures come from the same weather model.
+export interface AirDifference {
+  heightM: number; // above ground
+  differenceC: number;
+}
+
 export interface HourWeather {
   time: string;
   tempC: number | null;
@@ -22,6 +28,7 @@ export interface HourWeather {
   gust10Ms: number | null;
   condition: Condition | null; // null when unknown
   winds: WindAtHeight[]; // sorted by height
+  airDifferences?: AirDifference[]; // sorted by height, missing when there is no forecast for it
 }
 
 // The next hours in steps of 15 minutes, where there is a forecast that fine.

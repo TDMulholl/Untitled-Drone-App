@@ -1,6 +1,7 @@
 import { localTime } from '../../src/core/localTime';
 import { windAt } from '../../src/core/wind';
-import { fetchForecast, parseForecast, parseQuarters } from '../../src/data/openMeteo';
+import { fetchForecast, parseAir, parseForecast, parseQuarters } from '../../src/data/openMeteo';
+import airCalgary from '../fixtures/openMeteo-air-calgary.json';
 import calgary from '../fixtures/openMeteo-calgary.json';
 import ottawa from '../fixtures/openMeteo-ottawa.json';
 import halifax from '../fixtures/openMeteo-quarters-halifax.json';
@@ -193,6 +194,35 @@ describe('the 15-minute forecast', () => {
   test('places far outside its area are not asked for', async () => {
     const fetcher = answers(() => fakeFetch(halifax)(''));
     expect((await fetchForecast({ ...place, latitude: 62.45, longitude: -114.37 }, fetcher)).quarters).toEqual([]);
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls.some(([url]) => url.includes('minutely_15'))).toBe(false);
+  });
+});
+
+describe('the air above the ground', () => {
+  test('gives differences with the ground of the same model, without levels near or under the ground', () => {
+    const air = parseAir(airCalgary);
+    const { time, temperature_2m: ground, temperature_80m: above, temperature_850hPa: level, geopotential_height_850hPa: height } = airCalgary.hourly;
+    const differences = air.get(new Date(time[8] * 1000).toISOString())!;
+    // A cold winter night: the air at 80 m is 7 degrees warmer than at the ground.
+    expect(differences[0]).toEqual({ heightM: 80, differenceC: above[8] - ground[8] });
+    expect(differences[0].differenceC).toBeGreaterThan(5);
+    expect(differences.map(({ heightM }) => heightM)).toEqual([80, 120, height[8] - airCalgary.elevation, expect.any(Number), expect.any(Number), expect.any(Number)]);
+    expect(differences[2].differenceC).toBeCloseTo(level[8] - ground[8]);
+  });
+
+  const answers = (air: () => Promise<Response>) => jest.fn(async (url: string) =>
+    (url.includes('models=gfs_global') ? air() : fakeFetch(calgary)(url)));
+
+  test('is added to the hours with the same time', async () => {
+    const shifted = { ...airCalgary, hourly: { ...airCalgary.hourly, time: calgary.hourly.time.slice(0, 24) } };
+    const { hours } = await fetchForecast(place, answers(() => fakeFetch(shifted)('')));
+    expect(hours[0].airDifferences?.[0].heightM).toBe(80);
+    expect(hours[30].airDifferences).toBeUndefined();
+  });
+
+  test('the hours still come without it', async () => {
+    const { hours } = await fetchForecast(place, answers(() => fakeFetch('', 503)('')));
+    expect(hours.length).toBeGreaterThan(0);
+    expect(hours[0].airDifferences).toBeUndefined();
   });
 });

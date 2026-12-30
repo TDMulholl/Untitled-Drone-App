@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Tappable } from './Tappable';
@@ -7,6 +8,8 @@ import { useColors } from './theme';
 
 export const SPACE = 12;
 const SMALLEST_TOUCH = 48;
+
+export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export function Page({ children }: { children: ReactNode }) {
   const colors = useColors();
@@ -21,11 +24,22 @@ interface CardProps {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  bar?: { title: string; icon: IconName }; // a coloured title across the top, for the sections of Settings
 }
 
-export function Card({ children, style, testID }: CardProps) {
+export function Card({ children, style, testID, bar }: CardProps) {
   const colors = useColors();
-  return <View testID={testID} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>{children}</View>;
+  return (
+    <View testID={testID} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, bar && styles.barCard, style]}>
+      {bar && (
+        <View style={[styles.bar, { backgroundColor: colors.titleBar }]}>
+          <MaterialCommunityIcons name={bar.icon} size={24} color={colors.accent} />
+          <Words kind="title" style={[styles.barTitle, { color: colors.accent }]}>{bar.title}</Words>
+        </View>
+      )}
+      {children}
+    </View>
+  );
 }
 
 type TextKind = 'title' | 'heading' | 'body' | 'muted' | 'warning';
@@ -176,6 +190,12 @@ export function SwitchRow({ label, detail, value, onChange }: ToggleProps) {
 const styles = StyleSheet.create({
   page: { padding: SPACE, gap: SPACE, paddingBottom: SPACE * 3 },
   card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: SPACE + 2, gap: SPACE / 2 },
+  barCard: { overflow: 'hidden', paddingTop: 0 },
+  bar: {
+    flexDirection: 'row', alignItems: 'center', gap: SPACE - 4, marginHorizontal: -(SPACE + 2), marginBottom: SPACE / 3,
+    paddingHorizontal: SPACE + 2, paddingVertical: SPACE - 3,
+  },
+  barTitle: { flex: 1 },
   title: { ...TEXT.title, fontWeight: '700' },
   heading: { ...TEXT.heading, fontWeight: '600' },
   body: TEXT.body,

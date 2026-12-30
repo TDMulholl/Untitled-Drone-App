@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { getCurrentPositionAsync, requestForegroundPermissionsAsync } from 'expo-location';
 import { router } from 'expo-router';
-import { AppState, StyleSheet } from 'react-native';
+import { AppState, StyleSheet, Text } from 'react-native';
 
 import PlacesScreen from '../../src/app/(tabs)/places';
 import AddPlaceScreen from '../../src/app/add-place';
@@ -12,6 +12,7 @@ import { defaultData } from '../../src/data/backup';
 import { loadData } from '../../src/data/store';
 import { strings } from '../../src/strings/en';
 import { getLevelColors } from '../../src/ui/levelColors';
+import { SelectedTimeProvider, useSelectedTime } from '../../src/ui/SelectedTime';
 import { makeForecast, ottawa, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -73,7 +74,7 @@ test('a place with an old or missing forecast shows no colour', async () => {
   await renderWithData(<PlacesScreen />, { ...manyPlaces, places: [soon, late] });
   expect(await screen.findByText(strings.places.noForecast)).toBeTruthy();
   expect(screen.getByText(strings.now.expired)).toBeTruthy();
-  expect(screen.queryByText('Good to fly')).toBeNull();
+  expect(screen.queryByText('Good conditions')).toBeNull();
 });
 
 test('tapping a place opens it on the Now screen', async () => {
@@ -306,4 +307,28 @@ test('a place without a usable forecast has no strip', async () => {
   await renderWithData(<PlacesScreen />, manyPlaces);
   await screen.findAllByText(strings.places.noForecast);
   expect(screen.queryByTestId(/^strip-/)).toBeNull();
+});
+
+function Shown({ placeId }: { placeId: string }) {
+  return <Text>{`shown ${useSelectedTime(placeId)[0]}`}</Text>;
+}
+
+test('the planner shows the longest flight window of each day, and a tap opens that time', async () => {
+  getForecast.mockImplementation(async ({ name }: Place) => (name === 'Soon' ? null : makeForecast({
+    startTime: '2027-01-02T05:00:00.000Z', hourCount: 336, change: (index) => (name === 'Windy' || index < 14 ? redHour : {}),
+  })));
+  await renderWithData(<SelectedTimeProvider><PlacesScreen /><Shown placeId={late.id} /></SelectedTimeProvider>, manyPlaces);
+  await screen.findAllByTestId('place-name');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Planner' }));
+  expect(screen.queryAllByTestId('place-name')).toEqual([]);
+  expect(screen.getByText('2 Jan to 8 Jan')).toBeTruthy();
+  expect(screen.getByLabelText('Windy, Sat 2 Jan, no flight window')).toBeTruthy();
+  expect(screen.getByText(strings.places.noForecast)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Second week' }));
+  expect(screen.getByText('9 Jan to 15 Jan')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'First week' }));
+  await fireEvent.press(screen.getByLabelText(/^Late, Sat 2 Jan, Good, 14:00, /));
+  expect(router.navigate).toHaveBeenCalledWith('/');
+  expect(screen.getByText('shown 2027-01-02T19:00:00.000Z')).toBeTruthy();
+  await waitFor(async () => expect((await loadData()).selectedPlaceId).toBe(late.id));
 });
