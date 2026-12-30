@@ -1,8 +1,9 @@
 import { localTime } from '../../src/core/localTime';
 import { windAt } from '../../src/core/wind';
-import { fetchForecast, parseForecast } from '../../src/data/openMeteo';
+import { fetchForecast, parseForecast, parseQuarters } from '../../src/data/openMeteo';
 import calgary from '../fixtures/openMeteo-calgary.json';
 import ottawa from '../fixtures/openMeteo-ottawa.json';
+import halifax from '../fixtures/openMeteo-quarters-halifax.json';
 import { fakeFetch } from './helpers';
 
 const fetchedAt = '2026-12-29T01:00:00.000Z';
@@ -149,4 +150,49 @@ test('a server that never answers is a timeout, not a lost connection', async ()
 test('no connection', async () => {
   const fetcher = jest.fn().mockRejectedValue(new TypeError('Network request failed'));
   await expect(fetchForecast(place, fetcher)).rejects.toMatchObject({ kind: 'offline' });
+});
+
+describe('the 15-minute forecast', () => {
+  const minutes = halifax.minutely_15;
+
+  test('values belong to the 15 minutes they start, and rain is given for an hour', () => {
+    const quarters = parseQuarters(halifax);
+    const index = minutes.precipitation.findIndex((value) => value !== null && value > 0) - 1;
+    expect(quarters[index]).toMatchObject({
+      time: new Date(minutes.time[index] * 1000).toISOString(), tempC: minutes.temperature_2m[index], dewPointC: null,
+      // Gusts and rain come with the end of the 15 minutes.
+      gust10Ms: minutes.wind_gusts_10m[index + 1], rainMm: (minutes.precipitation[index + 1] as number) * 4,
+    });
+    expect(quarters[index].winds.map(({ heightM }) => heightM)).toEqual([10, 80]);
+  });
+
+  test('times after the end of that forecast are left out', () => {
+    // It runs about 16 hours, and the answer has a day.
+    expect(minutes.time).toHaveLength(96);
+    const quarters = parseQuarters(halifax);
+    expect(quarters.length).toBe(64);
+    expect(quarters.every(({ gust10Ms, tempC }) => gust10Ms !== null && tempC !== null)).toBe(true);
+  });
+
+  const answers = (quarterAnswer: () => Promise<Response>) => jest.fn(async (url: string) =>
+    (url.includes('minutely_15') ? quarterAnswer() : fakeFetch(ottawa)(url)));
+
+  test('it comes along with the forecast', async () => {
+    const fetcher = answers(() => fakeFetch(halifax)(''));
+    expect((await fetchForecast(place, fetcher)).quarters).toHaveLength(64);
+    const address = fetcher.mock.calls.map(([url]) => new URL(url)).find(({ searchParams }) => searchParams.has('minutely_15'));
+    expect(address?.searchParams.get('latitude')).toBe('45.421');
+  });
+
+  test('without it, the hours still come', async () => {
+    const forecast = await fetchForecast(place, answers(() => fakeFetch({ error: true, reason: 'No data is available for this location' }, 400)('')));
+    expect(forecast.hours.length).toBeGreaterThan(0);
+    expect(forecast.quarters).toEqual([]);
+  });
+
+  test('places far outside its area are not asked for', async () => {
+    const fetcher = answers(() => fakeFetch(halifax)(''));
+    expect((await fetchForecast({ ...place, latitude: 62.45, longitude: -114.37 }, fetcher)).quarters).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
 });

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { readCondition } from '../core/condition';
 import { localTime, trustedTimezone } from '../core/localTime';
-import type { Forecast, HourWeather, WindAtHeight } from '../core/types';
+import type { Forecast, HourWeather, QuarterWeather, WindAtHeight } from '../core/types';
 import { requestJson, SourceError, type Fetcher } from './http';
 import { roundCoordinate, type Place } from './placeSearch';
 
@@ -31,6 +31,46 @@ const answerSchema = z.object({
   utc_offset_seconds: z.number().optional(),
   hourly: z.object({ time: z.array(z.number()) }).catchall(z.array(z.number().nullable())),
 }).refine(({ hourly }) => Object.values(hourly).every((list) => list.length === hourly.time.length));
+
+// The American forecast in steps of 15 minutes, which the hours near now come from as well. Asked for by name, it has no
+// values where it ends, so estimates are never taken for a real forecast. See docs/decisions/quarter-hours.md.
+const QUARTER_MODEL = 'ncep_hrrr_conus_15min';
+const QUARTER_STEPS = 96; // a day, which is longer than it runs
+const QUARTER_HEIGHTS_M = [10, 80];
+// A box around its area.
+const QUARTER_AREA = { south: 21, north: 53, west: -135, east: -60 };
+const quarterNames = [
+  'temperature_2m', 'dew_point_2m', 'visibility', 'wind_gusts_10m', 'precipitation',
+  ...QUARTER_HEIGHTS_M.flatMap((height) => [`wind_speed_${height}m`, `wind_direction_${height}m`]),
+];
+const quarterSchema = z.object({
+  minutely_15: z.object({ time: z.array(z.number()) }).catchall(z.array(z.number().nullable())),
+}).refine(({ minutely_15: steps }) => Object.values(steps).every((list) => list.length === steps.time.length));
+
+export function parseQuarters(json: unknown): QuarterWeather[] {
+  const answer = quarterSchema.safeParse(json);
+  if (!answer.success) throw new SourceError('badData', answer.error.message);
+  const { minutely_15: steps } = answer.data;
+  const read = (name: string, index: number): number | null => steps[name]?.[index] ?? null;
+  return steps.time.map((seconds, index): QuarterWeather => {
+    const visibilityM = read('visibility', index);
+    const rainMm = read('precipitation', index + 1);
+    return {
+      // As with the hours, gusts and rain are given for the time that ends at a timestamp.
+      time: new Date(seconds * 1000).toISOString(),
+      tempC: read('temperature_2m', index),
+      dewPointC: read('dew_point_2m', index),
+      visibilityKm: visibilityM === null ? null : visibilityM / 1000,
+      gust10Ms: read('wind_gusts_10m', index + 1),
+      rainMm: rainMm === null ? null : rainMm * 4,
+      winds: QUARTER_HEIGHTS_M.flatMap((heightM) => {
+        const speedMs = read(`wind_speed_${heightM}m`, index);
+        const directionDeg = read(`wind_direction_${heightM}m`, index);
+        return speedMs === null || directionDeg === null ? [] : [{ heightM, speedMs, directionDeg }];
+      }),
+    };
+  }).filter(({ tempC, gust10Ms, rainMm, winds }) => tempC !== null && gust10Ms !== null && rainMm !== null && winds.length === QUARTER_HEIGHTS_M.length);
+}
 
 export function parseForecast(placeId: string, json: unknown, fetchedAt: string): Forecast {
   const answer = answerSchema.safeParse(json);
@@ -90,16 +130,26 @@ export function parseForecast(placeId: string, json: unknown, fetchedAt: string)
   return { placeId, fetchedAt, elevationM: elevation, timezone, hours };
 }
 
+const ADDRESS = 'https://api.open-meteo.com/v1/forecast';
+
+const commonQuery = ({ latitude, longitude }: Place) => ({
+  latitude: String(roundCoordinate(latitude)), longitude: String(roundCoordinate(longitude)), wind_speed_unit: 'ms', timeformat: 'unixtime',
+});
+
+// Many places have no 15-minute forecast. The hours are enough without it, so a failure is no problem.
+async function fetchQuarters(place: Place, fetcher?: Fetcher): Promise<QuarterWeather[]> {
+  const { south, north, west, east } = QUARTER_AREA;
+  if (place.latitude < south || place.latitude > north || place.longitude < west || place.longitude > east) return [];
+  const query = new URLSearchParams({
+    ...commonQuery(place), minutely_15: quarterNames.join(','), forecast_minutely_15: String(QUARTER_STEPS), models: QUARTER_MODEL,
+  });
+  return requestJson(`${ADDRESS}?${query}`, fetcher).then(parseQuarters).catch(() => []);
+}
+
 export async function fetchForecast(place: Place, fetcher?: Fetcher): Promise<Forecast> {
   const query = new URLSearchParams({
-    latitude: String(roundCoordinate(place.latitude)),
-    longitude: String(roundCoordinate(place.longitude)),
-    hourly: hourlyNames.join(','),
-    forecast_days: String(REQUESTED_DAYS),
-    wind_speed_unit: 'ms',
-    timeformat: 'unixtime',
-    timezone: 'auto',
+    ...commonQuery(place), hourly: hourlyNames.join(','), forecast_days: String(REQUESTED_DAYS), timezone: 'auto',
   });
-  const json = await requestJson(`https://api.open-meteo.com/v1/forecast?${query}`, fetcher);
-  return parseForecast(place.id, json, new Date().toISOString());
+  const [json, quarters] = await Promise.all([requestJson(`${ADDRESS}?${query}`, fetcher), fetchQuarters(place, fetcher)]);
+  return { ...parseForecast(place.id, json, new Date().toISOString()), quarters };
 }
