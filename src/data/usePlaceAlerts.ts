@@ -5,7 +5,7 @@ import { getAlerts, type PlaceAlerts } from './alerts';
 import type { Place } from './placeSearch';
 import { RECHECK_MS } from './usePlaceForecast';
 
-const NONE: PlaceAlerts = { alerts: [], hasFailed: false };
+const NONE: PlaceAlerts = { alerts: [], hasFailed: false, checkedAt: null };
 
 // The official alerts for one place, checked again while the app stays open.
 export function usePlaceAlerts(place: Place): PlaceAlerts & { refresh: () => void } {
@@ -16,7 +16,7 @@ export function usePlaceAlerts(place: Place): PlaceAlerts & { refresh: () => voi
   const load = useCallback(async (force: boolean) => {
     newestCall.current += 1;
     const call = newestCall.current;
-    const result = await getAlerts(place, { force }).catch(() => ({ alerts: [], hasFailed: true }));
+    const result = await getAlerts(place, { force }).catch(() => ({ alerts: [], hasFailed: true, checkedAt: null }));
     if (call === newestCall.current) setLoaded({ placeId: place.id, result });
   }, [place]);
 

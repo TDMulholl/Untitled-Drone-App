@@ -58,14 +58,13 @@ function Square({ place, day, plan, timezone, onOpen }: SquareProps) {
     );
   }
   const { clock } = localTime(plan.start, timezone);
-  const length = text.length(plan.minutes);
   return (
     <Tappable
-      accessibilityRole="button" accessibilityLabel={`${where}, ${strings.levels[plan.level]}, ${clock}, ${length}`} accessibilityHint={text.open}
+      accessibilityRole="button" accessibilityLabel={`${where}, ${strings.levels[plan.level]}, ${clock}, ${text.length(plan.minutes)}`} accessibilityHint={text.open}
       onPress={() => onOpen(plan.start)} style={look}
     >
       <Text numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE} style={[styles.start, { color: front }]}>{clock}</Text>
-      <Text numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE} style={[styles.length, { color: front }]}>{length}</Text>
+      <Text numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE} adjustsFontSizeToFit style={[styles.length, { color: front }]}>{text.shortLength(plan.minutes)}</Text>
     </Tappable>
   );
 }
@@ -116,7 +115,7 @@ export function Planner({ places, settings, onOpen }: PlannerProps) {
           </View>
         );
       })}
-      <Words kind="muted">{text.help(hasAvailableTimes(settings.availableTimes))}</Words>
+      <Words kind="muted" style={styles.help}>{text.help(hasAvailableTimes(settings.availableTimes))}</Words>
     </Card>
   );
 }
@@ -132,5 +131,6 @@ const styles = StyleSheet.create({
   square: { flex: 1, minHeight: 50, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   start: { ...TEXT.tiny, fontWeight: '700' },
   length: TEXT.tiny,
+  help: { marginTop: SPACE / 2 },
   missing: { flex: 1, minHeight: 50, textAlignVertical: 'center' },
 });

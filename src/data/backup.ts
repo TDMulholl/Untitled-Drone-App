@@ -20,6 +20,7 @@ export interface SavedData {
   widgetPlaceId: string | null;
   settings: Settings;
   recentDrones: RecentDrone[]; // the ones before the drone in use, newest first
+  reportName: string; // the pilot or business on shared reports, or empty
   units: UnitSettings;
   theme: Theme;
   accessibility: Accessibility;
@@ -34,6 +35,7 @@ export const MIN_HEIGHT_M = 10;
 export const MAX_HEIGHT_M = 1500;
 export const MIN_SHORTEST_MINUTES = 15;
 export const MAX_SHORTEST_MINUTES = 120;
+export const MAX_NAME_LENGTH = 60;
 
 export const defaultData: SavedData = {
   version: 1,
@@ -42,6 +44,7 @@ export const defaultData: SavedData = {
   widgetPlaceId: null,
   settings: defaultSettings,
   recentDrones: [],
+  reportName: '',
   units: { wind: 'kmh', temperature: 'c', distance: 'km', height: 'm', rain: 'mm' },
   theme: 'system',
   accessibility: { showMarks: false, colourblind: false },
@@ -92,6 +95,7 @@ const savedDataSchema: z.ZodType<SavedData> = z.object({
     severeOn: z.boolean().default(true),
   }),
   recentDrones: z.array(z.object({ drone: droneSchema, edits: editsSchema })).default([]),
+  reportName: z.string().max(MAX_NAME_LENGTH).default(''),
   units: z.object({
     wind: z.enum(['kmh', 'ms', 'mph', 'kn']),
     temperature: z.enum(['c', 'f']),

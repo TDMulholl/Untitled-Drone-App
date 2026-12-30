@@ -43,3 +43,12 @@
 - Changed everything that can be tapped to fade when touched, and buttons that cannot be used to grey.
 - Changed the pin on "Add a place" to the dark one of the radar, because red means "do not fly".
 - Changed the text to six sizes, down from ten.
+- Added a planner on Places: the longest flight window of each day for every place, over 14 days. A tap opens that time on Preflight.
+- Added reports as a one-page PDF: a simple one for a client, and one with every measure and limit for the pilot's own records. A name for them can be set in Settings.
+- Added the last drones to "Switch drone", which come back with one tap and keep their own wind and temperature limits.
+- Added the highest good height to the wind popup.
+- Added a button to open a picked hour of Forecast on Preflight.
+- Changed the names of the results to "Good conditions", "Fly with care" and "Poor conditions".
+- Changed the titles in Settings to coloured bars with an icon.
+- Changed the temperature at the flying height: it comes from the forecast instead of a fixed rule, and the colder of the ground and the flying height counts.
+- Fixed the time bar, which used one colour for a whole hour. It now has the results of every 15 minutes.

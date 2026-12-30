@@ -26,4 +26,4 @@ npm run lint
 
 The "Build APK" workflow on GitHub makes the Android file to install on a phone. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
 
-Run `npm run licences` after adding a package. The [component guide](docs/components.md) lists the shared parts of the screens. The choices behind the [widget](docs/decisions/widget.md), [fog note](docs/decisions/fog.md) and [drone list](docs/drone-list.md) are written down in `docs`.
+Run `npm run licences` after adding a package. The [component guide](docs/components.md) lists the shared parts of the screens. The choices behind the [widget](docs/decisions/widget.md), [fog note](docs/decisions/fog.md), [air temperature](docs/decisions/air-temperature.md) and [drone list](docs/drone-list.md) are written down in `docs`.

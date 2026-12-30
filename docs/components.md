@@ -20,22 +20,27 @@ The shared parts of the app. Check this list before adding a new one. `test/ui/d
 | `heading` | 18 | Card titles and measured values |
 | `title` | 22 | Popup titles and the main answer |
 
+Shared reports are PDF pages of their own (`src/ui/report.ts`). They use the result colours, but not the text sizes above.
+
 ## Parts
 
 | Part | Use it for | Good to know |
 | --- | --- | --- |
 | `Tappable` | Anything that can be tapped* | Fades when touched. Give it a role and a label for screen readers |
-| `Button` | An action with words | `main` once per card, `plain` for the rest. Grey when `disabled` |
+| `Button` | An action with words | `main` once per card, `plain` for the rest. Grey when `disabled`. `icon` goes before the label |
 | `IconButton` | An action with only an icon | The label is read out by screen readers. Paler when `disabled` |
 | `Choices` | Picking one of a few options | Chips, with the chosen one filled |
 | `Toggle`, `SwitchRow` | On or off | `SwitchRow` adds a name and a help text |
 | `Stepper` | A value that moves in steps | Minus and plus turn off at the ends |
-| `Field` | Typing a value | Put the unit in `unit`, not in the label |
+| `Field` | Typing a value | Put the unit in `unit`, not in the label. `isTall` gives room for a few lines |
 | `LinkText` | A web page | Opens outside the app |
 | `Words` | All normal text | `title` and `heading` count as headings for screen readers |
-| `Card`, `Page` | Boxes and scrolling pages | |
+| `Card`, `Page` | Boxes and scrolling pages | Cards on Settings get a coloured title with `bar`. In popups they don't |
 | `Sheet` | A popup from the bottom | Closes with the back button, Close or a tap outside |
 | `LevelBadge` | A result in a list | Shows words as well as colour |
 | `MeasureTile` | One measure on Preflight | The whole tile has the colour of its result |
 | `TimeBar` | The coloured forecast bar | Tap to jump, drag to move |
+| `OpenHourBar` | The picked hour on Forecast | Dark in light mode and light in dark mode, so it stands out from the table |
+| `Planner` | The best time of each day for every place | Grey squares are days in the dark or outside the pilot's times |
+| `ReportName` | The name for shared reports | Used in Settings and in the report popup |
 | `MapPin` | The chosen place on a map | Dark on every map, because red means "do not fly" |

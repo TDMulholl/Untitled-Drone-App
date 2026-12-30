@@ -14,6 +14,7 @@ import { HeightInput } from '../../ui/HeightInput';
 import { Button, Card, Choices, Page, SwitchRow, Words } from '../../ui/kit';
 import { placeName } from '../../ui/places';
 import { PurposeCard } from '../../ui/PurposeCard';
+import { ReportName } from '../../ui/ReportName';
 import { StyleCard } from '../../ui/StyleCard';
 import { ThresholdTable } from '../../ui/ThresholdTable';
 import { UnitChoice, unitOptions } from '../../ui/UnitChoice';
@@ -89,6 +90,10 @@ export default function SettingsScreen() {
       <FlightWindowsCard />
       <AvailableTimesCard />
       <WidgetCard />
+      <Card testID="reports-card" bar={{ title: strings.report.settings, icon: 'file-document-outline' }}>
+        <ReportName />
+        <Words kind="muted">{strings.report.nameHelp}</Words>
+      </Card>
       <Card bar={{ title: text.units, icon: 'ruler' }}>
         {(Object.keys(unitOptions) as (keyof UnitSettings)[]).map((name) => <UnitChoice key={name} name={name} />)}
       </Card>

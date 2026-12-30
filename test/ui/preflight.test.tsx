@@ -8,6 +8,7 @@ import { defaultData, type SavedData } from '../../src/data/backup';
 import { searchPlaces } from '../../src/data/placeSearch';
 import type { WeatherAlert } from '../../src/data/alerts';
 import { usePlaceAlerts } from '../../src/data/usePlaceAlerts';
+import { shareReport } from '../../src/data/reportFiles';
 import { usePlaceForecast } from '../../src/data/usePlaceForecast';
 import { strings } from '../../src/strings/en';
 import { loadData } from '../../src/data/store';
@@ -20,6 +21,7 @@ import { makeForecast, ottawa, renderWithData } from './helpers';
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
 jest.mock('../../src/data/usePlaceForecast');
 jest.mock('../../src/data/usePlaceAlerts');
+jest.mock('../../src/data/reportFiles', () => ({ shareReport: jest.fn() }));
 jest.mock('../../src/data/placeSearch', () => ({ ...jest.requireActual('../../src/data/placeSearch'), searchPlaces: jest.fn() }));
 jest.mock('../../src/ui/navDrone', () => ({ openNavDrone: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
@@ -27,7 +29,7 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn()
 const refresh = jest.fn();
 const refreshAlerts = jest.fn();
 const setAlerts = (alerts: WeatherAlert[], hasFailed = false) =>
-  (usePlaceAlerts as jest.Mock).mockReturnValue({ alerts, hasFailed, refresh: refreshAlerts });
+  (usePlaceAlerts as jest.Mock).mockReturnValue({ alerts, hasFailed, checkedAt: '2027-01-02T16:55:00.000Z', refresh: refreshAlerts });
 beforeEach(() => setAlerts([]));
 type Options = Parameters<typeof makeForecast>[0];
 
@@ -706,4 +708,44 @@ test('air that is colder at the ground than above decides the temperature, and t
   const tile = screen.getByLabelText('Temperature, 1°C, Caution, at the ground');
   await fireEvent.press(tile);
   expect(screen.getByText('Ground 1°C, at 122 m 7°C. The colder one counts.')).toBeTruthy();
+});
+
+async function openShare(saved: Partial<SavedData> = {}) {
+  await show({}, saved);
+  await fireEvent.press(screen.getByRole('button', { name: /^Good conditions/ }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Share report' }));
+}
+const newestReport = () => (shareReport as jest.Mock).mock.lastCall as [string, string, string];
+
+test('a client report covers the flight window and has the job and the saved name', async () => {
+  await openShare({ reportName: 'Example Aerial' });
+  expect(screen.getByText('Ottawa, Ontario, Sat 2 Jan, 12:00 to 17:00')).toBeTruthy();
+  expect(screen.queryByLabelText('Notes (optional)')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Job name (optional)'), 'Roof survey');
+  await fireEvent.press(screen.getByRole('button', { name: 'Share PDF' }));
+  const [page, fileName] = newestReport();
+  expect(fileName).toBe('flight-conditions-ottawa-2027-01-02.pdf');
+  for (const part of ['Flight conditions', 'Example Aerial', 'Roof survey', '12:00 to 17:00']) expect(page).toContain(part);
+});
+
+test('a record is for the shown time and has the notes, and a name can be added in place', async () => {
+  await openShare();
+  await fireEvent.press(screen.getByRole('radio', { name: 'For my records' }));
+  expect(screen.getByText('Ottawa, Ontario, Sat 2 Jan, 12:00')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Notes (optional)'), 'New propellers');
+  await fireEvent.press(screen.getByText('Add your name'));
+  await fireEvent.changeText(screen.getByLabelText(strings.report.name), 'Example Aerial');
+  await fireEvent.press(screen.getByRole('button', { name: 'Share PDF' }));
+  const [page, fileName] = newestReport();
+  expect(fileName).toBe('preflight-record-ottawa-2027-01-02.pdf');
+  for (const part of ['Preflight weather record', 'New propellers', 'Example Aerial']) expect(page).toContain(part);
+  await waitFor(async () => expect((await loadData()).reportName).toBe('Example Aerial'));
+});
+
+test('a report that fails says so, and can be tried again', async () => {
+  (shareReport as jest.Mock).mockRejectedValueOnce(new Error('full'));
+  await openShare();
+  await fireEvent.press(screen.getByRole('button', { name: 'Share PDF' }));
+  expect(await screen.findByText(strings.report.failed)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Share PDF' }).props.accessibilityState).toEqual({ disabled: false });
 });

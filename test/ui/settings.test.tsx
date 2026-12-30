@@ -296,3 +296,9 @@ test('changing the unit closes an open limit, so a number never changes its mean
   expect(screen.queryByLabelText(text.yellowField(text.unitLabels.ms))).toBeNull();
   expect(screen.getByLabelText(text.heightAbove).props.value).toBe('400');
 });
+
+test('the name for reports is saved', async () => {
+  await renderWithData(<SettingsScreen />);
+  await fireEvent.changeText(await screen.findByLabelText(strings.report.name), 'Example Aerial');
+  await waitFor(async () => expect((await loadData()).reportName).toBe('Example Aerial'));
+});

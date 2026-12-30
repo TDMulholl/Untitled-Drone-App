@@ -41,7 +41,7 @@ test('an alert keeps its official words exactly', async () => {
       issued: '2027-01-02T15:12:00.000Z', starts: '2027-01-02T20:00:00.000Z', ends: '2027-01-03T06:00:00.000Z', expires: '2027-01-03T07:12:00.000Z',
       colour: 'yellow', impact: 'Moderate', confidence: 'High',
     }],
-    hasFailed: false,
+    hasFailed: false, checkedAt: now.toISOString(),
   });
 });
 
@@ -81,8 +81,8 @@ test('a saved alert shows offline until it expires, and the app says that the ch
   globalThis.fetch = fakeFetch(answer(snowfall));
   await get();
   globalThis.fetch = jest.fn(async () => { throw new TypeError('Network request failed'); });
-  expect(await get(later(60))).toMatchObject({ alerts: [{ id: 'alert-1' }], hasFailed: true });
-  expect(await get(later(24 * 60))).toEqual({ alerts: [], hasFailed: true });
+  expect(await get(later(60))).toMatchObject({ alerts: [{ id: 'alert-1' }], hasFailed: true, checkedAt: now.toISOString() });
+  expect(await get(later(24 * 60))).toEqual({ alerts: [], hasFailed: true, checkedAt: now.toISOString() });
 });
 
 test('the most serious colour comes first', async () => {
@@ -101,14 +101,14 @@ test('missing details do not hide an alert', async () => {
 
 test('an answer that is not a list of alerts counts as a failure', async () => {
   globalThis.fetch = fakeFetch({ error: 'x' });
-  expect(await get()).toEqual({ alerts: [], hasFailed: true });
+  expect(await get()).toEqual({ alerts: [], hasFailed: true, checkedAt: null });
 });
 
 test('places outside Canada are never sent', async () => {
   const fetcher = fakeFetch(answer());
   globalThis.fetch = fetcher;
   const sydney = { id: 'sydney', name: 'Sydney', latitude: -33.87, longitude: 151.21 };
-  expect(await alerts.getAlerts(sydney, { now })).toEqual({ alerts: [], hasFailed: false });
+  expect(await alerts.getAlerts(sydney, { now })).toEqual({ alerts: [], hasFailed: false, checkedAt: null });
   expect(fetcher).not.toHaveBeenCalled();
 });
 

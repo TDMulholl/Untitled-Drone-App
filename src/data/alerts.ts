@@ -24,6 +24,7 @@ export interface WeatherAlert {
 export interface PlaceAlerts {
   alerts: WeatherAlert[];
   hasFailed: boolean; // the newest check failed, so an alert may be missing
+  checkedAt: string | null; // the last check that worked
 }
 
 const ADDRESS = 'https://api.weather.gc.ca/collections/weather-alerts/items';
@@ -90,10 +91,12 @@ const alertsKey = (placeId: string) => `alerts.${placeId}`;
 
 export const forgetAlerts = (placeId: string) => removeStored(alertsKey(placeId));
 
+// Places outside this area have no alerts here.
+export const hasAlerts = ({ latitude, longitude }: Place) =>
+  latitude >= COVERED.south && latitude <= COVERED.north && longitude >= COVERED.west && longitude <= COVERED.east;
+
 export async function getAlerts(place: Place, options: { now?: Date; force?: boolean } = {}): Promise<PlaceAlerts> {
-  const { latitude, longitude } = place;
-  const isCovered = latitude >= COVERED.south && latitude <= COVERED.north && longitude >= COVERED.west && longitude <= COVERED.east;
-  if (!isCovered) return { alerts: [], hasFailed: false };
+  if (!hasAlerts(place)) return { alerts: [], hasFailed: false, checkedAt: null };
   const now = (options.now ?? new Date()).getTime();
   const key = alertsKey(place.id);
   const isUpdated = await updateSource({
@@ -101,5 +104,5 @@ export async function getAlerts(place: Place, options: { now?: Date; force?: boo
   });
   const stored = await readStored<WeatherAlert[]>(key);
   const alerts = (stored?.data ?? []).filter(({ expires }) => expires === null || Date.parse(expires) > now);
-  return { alerts, hasFailed: !isUpdated };
+  return { alerts, hasFailed: !isUpdated, checkedAt: stored?.data ? new Date(stored.fetchedAt).toISOString() : null };
 }

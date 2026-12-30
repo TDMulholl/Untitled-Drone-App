@@ -86,9 +86,10 @@ interface ButtonProps {
   disabled?: boolean;
   touchSpace?: number; // above and below, where a touch also counts
   spokenLabel?: string; // for screen readers, when the label alone is unclear
+  icon?: IconName; // before the label
 }
 
-export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, touchSpace = 0, spokenLabel = label }: ButtonProps) {
+export function Button({ label, onPress, kind = 'main', isSmall = false, disabled = false, touchSpace = 0, spokenLabel = label, icon }: ButtonProps) {
   const colors = useColors();
   const isMain = kind === 'main';
   // A button that cannot be used is grey, so it never looks like a touched one.
@@ -100,6 +101,7 @@ export function Button({ label, onPress, kind = 'main', isSmall = false, disable
       hitSlop={{ top: touchSpace, bottom: touchSpace }}
       style={[styles.button, look, isSmall && styles.smallButton]}
     >
+      {icon && <MaterialCommunityIcons name={icon} size={22} color={textColor} />}
       <Text style={[styles.buttonText, isSmall && styles.smallText, { color: textColor }]}>{label}</Text>
     </Tappable>
   );
@@ -139,9 +141,11 @@ interface FieldProps {
   isNumber?: boolean;
   unit?: string;
   action?: ReactNode; // a button beside the label
+  maxLength?: number;
+  isTall?: boolean; // room for a few lines
 }
 
-export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit, action }: FieldProps) {
+export function Field({ label, value, onChangeText, onSubmit, isNumber = false, unit, action, maxLength, isTall = false }: FieldProps) {
   const colors = useColors();
   return (
     <View style={styles.field}>
@@ -151,8 +155,9 @@ export function Field({ label, value, onChangeText, onSubmit, isNumber = false, 
       </View>
       <TextInput
         accessibilityLabel={label} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
-        keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={onSubmit ? 'search' : 'done'}
-        style={[styles.input, { color: colors.text, borderColor: colors.muted, backgroundColor: colors.card }]}
+        keyboardType={isNumber ? 'numeric' : 'default'} returnKeyType={isTall ? 'default' : onSubmit ? 'search' : 'done'}
+        maxLength={maxLength} multiline={isTall}
+        style={[styles.input, isTall && styles.tallInput, { color: colors.text, borderColor: colors.muted, backgroundColor: colors.card }]}
       />
     </View>
   );
@@ -203,7 +208,7 @@ const styles = StyleSheet.create({
   warning: { ...TEXT.body, fontWeight: '500' },
   button: {
     minHeight: SMALLEST_TOUCH, borderRadius: 12, borderWidth: 1, paddingHorizontal: SPACE + 4, paddingVertical: SPACE / 2,
-    alignItems: 'center', justifyContent: 'center',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE - 4,
   },
   smallButton: { minHeight: 40, paddingHorizontal: SPACE },
   smallText: TEXT.note,
@@ -211,11 +216,12 @@ const styles = StyleSheet.create({
   switchText: { flex: 1 },
   link: { minHeight: SMALLEST_TOUCH, justifyContent: 'center' },
   linkText: { textDecorationLine: 'underline', textAlign: 'left' },
-  buttonText: { ...TEXT.body, fontWeight: '600', textAlign: 'center' },
+  buttonText: { ...TEXT.body, flexShrink: 1, fontWeight: '600', textAlign: 'center' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE / 2 },
   choice: { minHeight: SMALLEST_TOUCH, borderRadius: 24, borderWidth: 1, paddingHorizontal: SPACE + 2, justifyContent: 'center' },
   choiceText: { ...TEXT.note, fontWeight: '600' },
   field: { gap: 4 },
   fieldTop: { flexDirection: 'row', alignItems: 'center' },
   input: { minHeight: SMALLEST_TOUCH, borderRadius: 10, borderWidth: 1, paddingHorizontal: SPACE, fontSize: TEXT.body.fontSize },
+  tallInput: { minHeight: 80, maxHeight: 160, paddingVertical: SPACE - 2, textAlignVertical: 'top' },
 });

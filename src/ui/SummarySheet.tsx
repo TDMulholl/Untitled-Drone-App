@@ -9,7 +9,7 @@ import { useSettings } from '../data/useSettings';
 import { strings } from '../strings/en';
 import { levelLabel, shownLevel } from './condition';
 import { describeMargin, formatMeasure } from './describe';
-import { SPACE, Words, Card } from './kit';
+import { Button, Card, SPACE, Words } from './kit';
 import { LevelBadge } from './LevelBadge';
 import { describeLimit } from './limitFields';
 import type { SheetName } from './MeasureSheet';
@@ -32,11 +32,12 @@ interface SummarySheetProps {
   availableWindows: FlyingWindow[] | null;
   timezone: string;
   onOpen: (name: SheetName) => void;
+  onShare: () => void;
   onClose: () => void;
 }
 
 // Every limit with its value, worst first.
-export function SummarySheet({ title, moment, assessment, note, warnings, windows, availableWindows, timezone, onOpen, onClose }: SummarySheetProps) {
+export function SummarySheet({ title, moment, assessment, note, warnings, windows, availableWindows, timezone, onOpen, onShare, onClose }: SummarySheetProps) {
   const colors = useColors();
   const topColors = useLevelColors()[assessment.level];
   const { units } = useSavedData().saved;
@@ -59,6 +60,7 @@ export function SummarySheet({ title, moment, assessment, note, warnings, window
     <Sheet title={title} onClose={onClose} top={<Words style={{ color: topColors.text }}>{moment}</Words>} topColors={topColors}>
       {note !== undefined && <Words kind="muted">{note}</Words>}
       {warnings.map((warning) => <Words key={warning} kind="warning">{warning}</Words>)}
+      <Button kind="plain" icon="share-variant" label={strings.report.share} onPress={onShare} />
       <Card>
         {keys.map((key, index) => {
           const { value } = measures[key];

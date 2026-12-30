@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
+import { clearReports } from '../data/reportFiles';
 import { SavedDataProvider } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import { DisclaimerGate } from '../ui/DisclaimerGate';
@@ -26,6 +28,7 @@ function Screens() {
 }
 
 export default function RootLayout() {
+  useEffect(() => clearReports(), []);
   return (
     <SavedDataProvider>
       <WidgetUpdater />

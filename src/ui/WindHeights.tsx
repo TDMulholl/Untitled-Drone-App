@@ -68,7 +68,7 @@ export function WindHeights({ hour }: { hour: HourWeather }) {
                 <Words style={[styles.height, isOwn && styles.bold]}>{height}</Words>
                 <Words style={styles.speed}>{speed}</Words>
                 <View style={styles.own}>{isOwn && <Words kind="muted">{text.yourHeight}</Words>}</View>
-                <LevelBadge level={level} />
+                <View><LevelBadge level={level} /></View>
               </View>
             </View>
           );
