@@ -28,7 +28,7 @@ import { momentAt, timeAt } from '../../ui/moment';
 import { PlaceChanger } from '../../ui/PlaceChanger';
 import { shortPlace } from '../../ui/places';
 import { useScreenSize } from '../../ui/screenSize';
-import { useSelectedTime, useSummaryRequest } from '../../ui/SelectedTime';
+import { useSelectedTime, useSummaryRequest, useVisit } from '../../ui/SelectedTime';
 import { SummaryCard } from '../../ui/SummaryCard';
 import { ShareSheet } from '../../ui/ShareSheet';
 import { SummarySheet } from '../../ui/SummarySheet';
@@ -143,6 +143,7 @@ export default function PreflightScreen() {
   const place = saved.places.find(({ id }) => id === saved.selectedPlaceId) ?? null;
   const { data, loading, refresh } = usePlaceForecast(place);
   const { isShort } = useScreenSize();
+  const visit = useVisit();
   const isUsable = data !== null && data.freshness !== 'expired' && data.assessments.length > 0;
 
   return (
@@ -166,7 +167,7 @@ export default function PreflightScreen() {
             {!loading && <Button label={strings.retry} onPress={refresh} />}
           </>
         )}
-        {place && isUsable && <Preflight key={place.id} place={place} forecast={data} loading={loading} onRefresh={refresh} />}
+        {place && isUsable && <Preflight key={`${place.id} ${visit}`} place={place} forecast={data} loading={loading} onRefresh={refresh} />}
       </ScrollView>
     </SafeAreaView>
   );
@@ -175,6 +176,6 @@ export default function PreflightScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1, padding: PAGE_SPACE, gap: PAGE_SPACE - 2 },
-  shortPage: { gap: PAGE_SPACE / 2, paddingVertical: PAGE_SPACE / 2 },
+  shortPage: { gap: PAGE_SPACE / 2 - 1, paddingVertical: PAGE_SPACE / 2 },
   note: TEXT.note,
 });

@@ -59,7 +59,8 @@ export const strings = {
     noForecast: 'No forecast yet. Connect to the internet and try again.',
     expired: 'Forecast too old. Connect to update.',
     nextGood: (window: string) => `Next flight window: ${window}`,
-    nextCareful: (window: string) => `No flight window this week. Next with care: ${window}`,
+    noneThisWeek: 'No flight window this week.',
+    nextCareful: (window: string) => `Next with care: ${window}`,
     goodUntil: (time: string) => `Good until ${time}`,
     goodOnlyUntil: (time: string) => `Good only until ${time}.`, // shorter than the pilot's shortest flight window
     noWindow: 'No flight window in this forecast.',

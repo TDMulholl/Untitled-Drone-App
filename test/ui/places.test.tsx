@@ -12,7 +12,7 @@ import { defaultData } from '../../src/data/backup';
 import { loadData } from '../../src/data/store';
 import { strings } from '../../src/strings/en';
 import { getLevelColors } from '../../src/ui/levelColors';
-import { SelectedTimeProvider, useSelectedTime } from '../../src/ui/SelectedTime';
+import { SelectedTimeProvider, useSelectedTime, useVisit } from '../../src/ui/SelectedTime';
 import { makeForecast, ottawa, renderWithData } from './helpers';
 
 jest.mock('expo-sqlite/kv-store', () => require('../data/fakeStorage'));
@@ -82,6 +82,25 @@ test('tapping a place opens it on the Now screen', async () => {
   await fireEvent.press(await screen.findByText('Late'));
   expect(router.navigate).toHaveBeenCalledWith('/');
   await waitFor(async () => expect((await loadData()).selectedPlaceId).toBe(late.id));
+});
+
+test('tapping a place goes back to the current time, also for the place that is already open', async () => {
+  const times: (string | null)[] = [];
+  const visits: number[] = [];
+  function Shown() {
+    const [time, setTime] = useSelectedTime(windy.id);
+    times.push(time);
+    visits.push(useVisit());
+    return <Text onPress={() => setTime('2027-01-03T17:00:00.000Z')}>Pick a time</Text>;
+  }
+  await renderWithData(<SelectedTimeProvider><Shown /><PlacesScreen /></SelectedTimeProvider>, manyPlaces);
+  await screen.findByText('Good until Sat 17:00');
+  await fireEvent.press(screen.getByText('Pick a time'));
+  expect(times.at(-1)).toBe('2027-01-03T17:00:00.000Z');
+  await fireEvent.press(screen.getByText('Windy'));
+  expect(times.at(-1)).toBeNull();
+  // Preflight starts afresh with each visit, so hours that were only swiped go back as well.
+  expect(visits.at(-1)).toBe(visits[0] + 1);
 });
 
 test('at most three places load at once', async () => {

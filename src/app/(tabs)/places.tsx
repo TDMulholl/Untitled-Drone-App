@@ -16,7 +16,7 @@ import { Button, Card, Choices, Page, Words } from '../../ui/kit';
 import { LevelBadge } from '../../ui/LevelBadge';
 import { placeName } from '../../ui/places';
 import { Planner } from '../../ui/Planner';
-import { useOpenTime } from '../../ui/SelectedTime';
+import { useOpenNow, useOpenTime } from '../../ui/SelectedTime';
 import { Sheet } from '../../ui/Sheet';
 import { Tappable } from '../../ui/Tappable';
 import { useColors, useLevelColors } from '../../ui/theme';
@@ -94,6 +94,7 @@ export default function PlacesScreen() {
 
   const [view, setView] = useState<'list' | 'planner'>('list');
   const openTime = useOpenTime();
+  const startNow = useOpenNow();
 
   const places = useMemo(
     () => [...saved.places].sort((first, second) => sortKey(forecasts[first.id]).localeCompare(sortKey(forecasts[second.id]))), [saved.places, forecasts],
@@ -108,6 +109,10 @@ export default function PlacesScreen() {
   const open = (place: Place) => {
     update((current) => ({ ...current, selectedPlaceId: place.id }));
     router.navigate('/');
+  };
+  const openNow = (place: Place) => {
+    startNow();
+    open(place);
   };
   const openAt = (place: Place, time: string) => {
     openTime({ placeId: place.id, time });
@@ -134,7 +139,7 @@ export default function PlacesScreen() {
       {view === 'list' && places.map((place) => (
         <Card key={place.id} style={styles.card}>
           <ResultStrip placeId={place.id} forecast={forecasts[place.id]} />
-          <Tappable accessibilityRole="button" onPress={() => open(place)} style={{ gap: 6 }}>
+          <Tappable accessibilityRole="button" onPress={() => openNow(place)} style={{ gap: 6 }}>
             <View style={styles.name}><Words kind="heading" testID="place-name">{placeName(place.name)}</Words></View>
             <PlaceDetails forecast={forecasts[place.id]} saved={saved} />
           </Tappable>

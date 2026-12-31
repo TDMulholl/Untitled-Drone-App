@@ -143,7 +143,9 @@ export function findNext({ time, level }: Moment, forecast: PlaceForecast, { day
   const next = !following ? (isGood ? text.noOtherWindow : text.noWindow)
     : following.level === 'yellow' ? text.nextCareful(format(following)) : text.nextGood(format(following));
   const start = following && following.start > time ? following.start : null;
-  if (!isGood) return { lead: isNoneAvailable ? text.noneInTimes : null, next, start };
+  // Without a flight window all week, there can't be one in the pilot's times either, so only the first is said.
+  const missing = following?.level === 'yellow' ? text.noneThisWeek : isNoneAvailable ? text.noneInTimes : null;
+  if (!isGood) return { lead: missing, next, start };
 
   // Good weather, but too short, in the dark or outside the pilot's times.
   const endOf = (isStillGood: (candidate: Assessment) => boolean) => {
@@ -152,9 +154,11 @@ export function findNext({ time, level }: Moment, forecast: PlaceForecast, { day
   };
   const isUsable = (candidate: Assessment) => candidate.level === 'green' && (candidate.isDaylight || !daylightOnly) &&
     (availableWindows === null || isAvailable(candidate.time, availableTimes, timezone));
-  if (isUsable(step)) return { lead: text.goodOnlyUntil(endOf(isUsable)) + (isNoneAvailable ? `\n${text.noneInTimes}` : ''), next, start };
-  const why = daylightOnly && !step.isDaylight ? text.dark : isNoneAvailable ? text.noneInTimes : text.outsideTimes;
-  return { lead: `${text.goodUntil(endOf((candidate) => candidate.level === 'green'))}\n${why}`, next, start };
+  if (isUsable(step)) return { lead: text.goodOnlyUntil(endOf(isUsable)) + (missing ? `\n${missing}` : ''), next, start };
+  const isDark = daylightOnly && !step.isDaylight;
+  const why = isDark ? text.dark : isNoneAvailable ? null : text.outsideTimes;
+  const reasons = [why, isDark && missing === text.noneInTimes ? null : missing].filter((part) => part !== null).join(' ');
+  return { lead: `${text.goodUntil(endOf((candidate) => candidate.level === 'green'))}\n${reasons}`, next, start };
 }
 
 // The same in one text, for places without room for a button.

@@ -58,3 +58,6 @@
 - Added result colours in Settings: six themes to choose from, and own ones with a name. Colours that could be mistaken for each other cannot be saved. Colourblind mode is one of the themes.
 - Changed shared reports to always use the standard colours.
 - Added "Save PDF" beside "Share PDF".
+- Changed the main card on Preflight: larger words with a symbol for the result, and one height for every result, so nothing below it moves.
+- Changed the text without any flight window in the week: it no longer adds that there is none in the pilot's times.
+- Fixed Places: tapping a place always opens it at the current time.
