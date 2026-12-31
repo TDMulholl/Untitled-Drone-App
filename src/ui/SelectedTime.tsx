@@ -7,15 +7,24 @@ interface Selected {
 type SelectedState = [Selected | null, (next: Selected | null | ((current: Selected | null) => Selected | null)) => void];
 type SummaryState = [string | null, (placeId: string | null) => void];
 
-const Context = createContext<{ time: SelectedState; summary: SummaryState } | null>(null);
+interface Shared {
+  time: SelectedState;
+  summary: SummaryState;
+  visit: number; // goes up each time Preflight has to start afresh
+  startVisit: () => void;
+}
+
+const Context = createContext<Shared | null>(null);
 
 // Keeps the time shown on Preflight, so other pages can open one there, and a tap on the widget can open the summary.
 export function SelectedTimeProvider({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<Selected | null>(null);
   const [summaryPlaceId, setSummaryPlaceId] = useState<string | null>(null);
-  const value = useMemo(() => ({
-    time: [selected, setSelected] as SelectedState, summary: [summaryPlaceId, setSummaryPlaceId] as SummaryState,
-  }), [selected, summaryPlaceId]);
+  const [visit, setVisit] = useState(0);
+  const value = useMemo((): Shared => ({
+    time: [selected, setSelected], summary: [summaryPlaceId, setSummaryPlaceId],
+    visit, startVisit: () => setVisit((current) => current + 1),
+  }), [selected, summaryPlaceId, visit]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
@@ -26,6 +35,17 @@ function useShared(): SelectedState {
 
 // Opens a time at a place, which Preflight shows as soon as that place is on it.
 export const useOpenTime = () => useShared()[1];
+
+// Opens Preflight at the current time, also when another time was picked or the hours were swiped away.
+export function useOpenNow(): () => void {
+  const shared = useContext(Context);
+  return () => {
+    shared?.time[1](null);
+    shared?.startVisit();
+  };
+}
+
+export const useVisit = () => useContext(Context)?.visit ?? 0;
 
 // The time picked for one place. Null stands for now.
 export function useSelectedTime(placeId: string): [string | null, (time: string | null) => void] {

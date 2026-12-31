@@ -4,7 +4,7 @@ The shared parts of the app. Check this list before adding a new one. `test/ui/d
 
 ## Rules
 
-- Text sizes come from `TEXT` in `src/ui/textSizes.ts`*. There are six, and the home screen widgets have their own.
+- Text sizes come from `TEXT` in `src/ui/textSizes.ts`*. There are eight, two of them only for the main answer, and the home screen widgets have their own.
 - Colours come from `useColors()` in `src/ui/theme.ts`, and result colours from `useLevelColors()`. Every colour needs a light and a dark version, and a grey one where it is blue. Maps, the white lines on the time bar and the radar's rain scale are the exceptions.
 - The result colours only ever mean a result, never decoration. Pilots choose them in Settings, so never write "red" or "green" in the app or put these colours in a component. `src/core/resultColors.ts` has the themes, finds text that can be read on any of them, and refuses colours that look alike.
 - Buttons are blue. They turn grey when a result is blue, as in Colourblind mode.
@@ -19,7 +19,8 @@ The shared parts of the app. Check this list before adding a new one. `test/ui/d
 | `note` | 14 | Help texts, table values, chips, small buttons |
 | `body` | 16 | Normal text, warnings and buttons |
 | `heading` | 18 | Card titles and measured values |
-| `title` | 22 | Popup titles and the main answer |
+| `title` | 22 | Popup titles |
+| `slimResult`, `result` | 28, 32 | The main answer, with the smaller one for narrow phones |
 
 Shared reports are PDF pages of their own (`src/ui/report.ts`). They always use the standard result colours, because others know those, and not the text sizes above.
 
@@ -39,6 +40,7 @@ Shared reports are PDF pages of their own (`src/ui/report.ts`). They always use 
 | `Card`, `Page` | Boxes and scrolling pages | Cards on Settings get a coloured title with `bar`. In popups they don't |
 | `Sheet` | A popup from the bottom | Closes with the back button, Close or a tap outside |
 | `LevelBadge` | A result in a list | Shows words as well as colour |
+| `SummaryCard` | The main answer on Preflight | One height for every result and message, so nothing below it moves. The gap above the letters of the result equals the gap below, and the symbol is as high as the letters. `letterSpace.ts` works this out for Roboto |
 | `MeasureTile` | One measure on Preflight | The whole tile has the colour of its result |
 | `TimeBar` | The coloured forecast bar | Tap to jump, drag to move |
 | `OpenHourBar` | The picked hour on Forecast | Dark in light mode and light in dark mode, so it stands out from the table |

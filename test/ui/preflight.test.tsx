@@ -15,6 +15,7 @@ import { loadData } from '../../src/data/store';
 import { readyColors } from '../../src/core/resultColors';
 import { getLevelColors } from '../../src/ui/levelColors';
 import { columnCount } from '../../src/ui/MeasureTiles';
+import { letterHeight, spaceAbove, spaceBelow } from '../../src/ui/letterSpace';
 import { SelectedTimeProvider, useOpenSummary } from '../../src/ui/SelectedTime';
 import { openNavDrone } from '../../src/ui/navDrone';
 import { mini4Pro, steadyWind } from '../core/helpers';
@@ -59,6 +60,39 @@ test('a good hour says how long it lasts', async () => {
   await show();
   expect(screen.getByText('Good conditions')).toBeTruthy();
   expect(screen.getByText('Good until Sat 17:00')).toBeTruthy();
+});
+
+test('the main card has one height for every result and message', async () => {
+  const gusty = (kmh: number) => ({ change: () => ({ gust10Ms: kmh / 3.6 }) });
+  const cases: Options[] = [
+    {}, // good, with one message
+    { change: (index) => (index === 0 ? { gust10Ms: 44 / 3.6 } : {}) }, // poor, with a button
+    { startTime: '2027-01-03T01:00:00.000Z', hourCount: 48 }, // good in the dark, with a message and a button
+    gusty(30), gusty(60),
+  ];
+  const heights = [];
+  for (const options of cases) {
+    await show(options);
+    const style = StyleSheet.flatten(screen.getByTestId('main-card').props.style);
+    expect(style.flexGrow).toBeUndefined();
+    heights.push(style.minHeight);
+    await screen.unmount();
+  }
+  expect(heights[0]).toBeGreaterThan(100);
+  expect(new Set(heights).size).toBe(1);
+});
+
+test('the space around letters and the letters fill the whole line', () => {
+  const line = { fontSize: 32, lineHeight: 38 };
+  expect(spaceAbove(line) + letterHeight(line.fontSize) + spaceBelow(line)).toBeCloseTo(line.lineHeight);
+});
+
+test('the symbol before the result is as high as its tall letters', async () => {
+  await show();
+  const { fontSize } = StyleSheet.flatten(screen.getByText('Good conditions').props.style);
+  const symbol = StyleSheet.flatten(screen.getByTestId('result-symbol').props.style);
+  expect(symbol.height).toBe(letterHeight(fontSize) * Dimensions.get('window').fontScale);
+  expect(symbol.width).toBe(symbol.height);
 });
 
 test('an expired forecast shows no result', async () => {

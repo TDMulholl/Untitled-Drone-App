@@ -70,6 +70,14 @@ test('when nothing good is inside the available times, the next other time shows
   expect(nextAt(0, { change: gustyAt(0, 22, 23), settings: sunday })).toBe('None in your times. Next flight window: Sat 13:00 to 17:00');
 });
 
+test('without a flight window all week, the available times are not mentioned as well', () => {
+  // Every hour is too gusty for a good result, but fine with care.
+  const careful = { change: () => ({ gust10Ms: 30 / 3.6 }), settings: sunday };
+  const gusty = { change: (index: number) => ({ gust10Ms: (index < 5 || index > 20 ? 30 : 60) / 3.6 }), settings: sunday };
+  expect(nextAt(0, gusty)).toBe('No flight window this week. Next with care: Sat 12:00 to 17:00');
+  expect(nextAt(0, careful)).not.toContain('None in your times');
+});
+
 test('without any later flight window, a good hour does not claim that there is none now', () => {
   expect(nextAt(8, { hourCount: 10 })).toBe('Good until Sat 22:00\nDark at this hour. No other flight window in this forecast.');
 });
