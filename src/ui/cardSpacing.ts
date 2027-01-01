@@ -1,4 +1,4 @@
-import { letterHeight } from './letterSpace';
+import { letterHeight, spaceBelow } from './letterSpace';
 import { TEXT } from './textSizes';
 
 interface CardSize {
@@ -27,11 +27,13 @@ export function cardSpacing({ isShort, fontScale, result, hasExtraLine, hasAgeLi
   const extraLetters = letterHeight(TEXT.small.fontSize) * fontScale;
   // A short card has no room for an extra line below the result, so the result moves up a little.
   const aboveLetters = hasExtraLine && isShort ? (2 * gap - extraLetters) / 3 : gap;
+  const underResult = gap - spaceBelow(result) * fontScale;
   return {
     place, button, topRow, aboveLetters,
     paddingTop: sizes.edge - (topRow - place) / 2,
     paddingBottom: sizes.edge,
-    belowLetters: gap,
+    underResult, // from the line of the result to the button
+    messageRoom: underResult + button, // for a message without a button
     aroundExtraLine: (2 * gap - aboveLetters - extraLetters) / 2,
     height: 2 * sizes.edge + place + 2 * gap + letterHeight(result.fontSize) * fontScale + button
       + (hasAgeLine ? TEXT.small.lineHeight * fontScale : 0),

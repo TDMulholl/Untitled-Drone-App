@@ -57,7 +57,8 @@ export function SummaryCard({ placeName, forecast, assessment, loading, hasWarni
   // With large text or a small screen, the age moves down to leave room for the place.
   const spacing = cardSpacing({ isShort, fontScale, result, hasExtraLine, hasAgeLine: isNarrow });
   const aboveResult = spacing.aboveLetters - (spacing.topRow - spacing.place) / 2 - spaceAbove(result) * fontScale;
-  const emptyBelowResult = spaceBelow(result) * fontScale;
+  // A message without a button is level with where the button would be. In large text it grows upwards from the bottom.
+  const underMessage = fontScale > LARGE_TEXT ? 0 : (spacing.button - messageText.lineHeight * fontScale * (isLong ? 2 : 1)) / 2;
 
   const age = <Text style={[styles.small, { color: text }]}>{loading ? strings.age.refreshing : describeAge(forecast.ageMinutes)}</Text>;
   const symbolSize = letterHeight(result.fontSize) * fontScale;
@@ -94,7 +95,7 @@ export function SummaryCard({ placeName, forecast, assessment, loading, hasWarni
             <Text
               testID="main-card-message" numberOfLines={fontScale <= LARGE_TEXT ? 1 : undefined} adjustsFontSizeToFit minimumFontScale={0.8}
               style={[styles.message, TEXT.small, {
-                color: text, marginTop: spacing.aroundExtraLine - emptyBelowResult - spaceAbove(TEXT.small) * fontScale,
+                color: text, marginTop: spacing.aroundExtraLine - spaceBelow(result) * fontScale - spaceAbove(TEXT.small) * fontScale,
                 marginBottom: spacing.aroundExtraLine - spaceBelow(TEXT.small) * fontScale,
               }]}
             >
@@ -102,8 +103,8 @@ export function SummaryCard({ placeName, forecast, assessment, loading, hasWarni
             </Text>
           )}
           {start === null && (
-            <View style={[styles.messagePlace, { minHeight: spacing.button, marginTop: spacing.belowLetters - emptyBelowResult }]}>
-              {message !== '' && <Text testID="main-card-message" style={[styles.message, isLong && styles.longMessage, messageText, { color: text }]}>{message}</Text>}
+            <View style={[styles.messagePlace, { minHeight: spacing.messageRoom }]}>
+              {message !== '' && <Text testID="main-card-message" style={[styles.message, messageText, { color: text, marginBottom: underMessage }]}>{message}</Text>}
             </View>
           )}
           {isNarrow && age}
@@ -112,7 +113,7 @@ export function SummaryCard({ placeName, forecast, assessment, loading, hasWarni
       {start !== null && (
         <Tappable
           testID="main-card-button" accessibilityRole="button" accessibilityHint={strings.now.goToNext} hitSlop={8} onPress={() => onGoTo(start)}
-          style={[styles.next, { borderColor: text, minHeight: spacing.button, marginTop: hasExtraLine ? 0 : spacing.belowLetters - emptyBelowResult }]}
+          style={[styles.next, { borderColor: text, minHeight: spacing.button, marginTop: hasExtraLine ? 0 : spacing.underResult }]}
         >
           <Text style={[styles.nextText, { color: text }]}>{next}</Text>
           <MaterialCommunityIcons name="arrow-right" size={18} color={text} />
@@ -133,8 +134,7 @@ const styles = StyleSheet.create({
   symbol: { alignItems: 'center', justifyContent: 'center' },
   result: { flex: 1, fontWeight: '900', letterSpacing: -0.5 },
   message: { paddingRight: SPACE, fontWeight: '600' },
-  messagePlace: { justifyContent: 'center' }, // where the button is on other cards
-  longMessage: { marginVertical: -4 }, // keeps two lines within the height of the button
+  messagePlace: { justifyContent: 'flex-end' },
   next: {
     flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginRight: SPACE,
     borderRadius: 18, borderWidth: 1.5, paddingHorizontal: SPACE, paddingVertical: 2,

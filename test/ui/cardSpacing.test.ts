@@ -44,3 +44,10 @@ test('an extra line has the same space above and below it', () => {
     expect(flightWindowTop - used).toBeCloseTo(2 * spacing.aroundExtraLine);
   }
 });
+
+test('a message of two lines fits in large text without a higher card', () => {
+  for (const fontScale of [1.15, 1.3, 1.5]) {
+    const spacing = cardSpacing({ ...phone, result: TEXT.slimResult, fontScale });
+    expect(spacing.messageRoom).toBeGreaterThanOrEqual(2 * TEXT.heading.lineHeight * fontScale);
+  }
+});
