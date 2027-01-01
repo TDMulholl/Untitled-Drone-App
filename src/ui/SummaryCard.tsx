@@ -9,6 +9,7 @@ import type { PlaceForecast } from '../data/forecastService';
 import { useSavedData } from '../data/SavedDataProvider';
 import { strings } from '../strings/en';
 import { describeAge } from './age';
+import { cardSpacing } from './cardSpacing';
 import { findNext } from './describe';
 import { IconButton } from './IconButton';
 import { SPACE } from './kit';
@@ -36,13 +37,8 @@ const SYMBOLS: Record<ResultLevel, ComponentProps<typeof MaterialCommunityIcons>
 const LONG_MESSAGE = 40; // letters that fit on one line in the larger size
 const LARGE_TEXT = 1.1; // from this text size of the phone on, a message may take more lines
 
-// All heights of the card, in points. The gap above the letters of the result equals the gap below them.
-const NORMAL = { paddingTop: 2, topRow: 40, underPlace: 3, gap: 12, betweenMessageAndButton: 2, button: 32, paddingBottom: 6 };
-// Lower, so the whole page still fits a short screen.
-const SHORT = { paddingTop: 0, topRow: 36, underPlace: 1, gap: 7, betweenMessageAndButton: 1, button: 27, paddingBottom: 3 };
-
 // Only the answer and what comes next. A tap shows everything behind it.
-// The card has room for a message and a button, so its height stays the same for every result.
+// The place and the button stay at the same distance from the edges, with the result in the middle between them.
 export function SummaryCard({ placeName, forecast, assessment, loading, hasWarning, onRefresh, onOpen, onGoTo }: SummaryCardProps) {
   const { settings } = useSavedData().saved;
   const { back, text } = useLevelColors()[assessment.level];
@@ -53,22 +49,22 @@ export function SummaryCard({ placeName, forecast, assessment, loading, hasWarni
 
   const { isShort, isNarrow, isSlim } = useScreenSize();
   const { fontScale } = useWindowDimensions();
-  const sizes = isShort ? SHORT : NORMAL;
   const result = isSlim ? TEXT.slimResult : TEXT.result;
-  const messageText = start !== null ? TEXT.small : message.length > LONG_MESSAGE ? TEXT.note : TEXT.heading;
-  const aboveResult = sizes.gap - sizes.underPlace - spaceAbove(result) * fontScale;
-  const belowResult = sizes.gap - spaceBelow(result) * fontScale;
-  const aboveMessage = belowResult - spaceAbove(messageText) * fontScale;
+  const isLong = message.length > LONG_MESSAGE;
+  // Two lines of the larger text don't fit in the place of the button on a short card.
+  const messageText = !isLong ? TEXT.heading : isShort ? TEXT.small : TEXT.note;
+  const hasExtraLine = start !== null && message !== '';
   // With large text or a small screen, the age moves down to leave room for the place.
-  const ageHeight = isNarrow ? TEXT.small.lineHeight * fontScale : 0;
-  const minHeight = sizes.paddingTop + sizes.topRow + aboveResult + (result.lineHeight + TEXT.small.lineHeight - spaceAbove(TEXT.small)) * fontScale + belowResult
-    + ageHeight + sizes.betweenMessageAndButton + sizes.button + sizes.paddingBottom;
+  const spacing = cardSpacing({ isShort, fontScale, result, hasExtraLine, hasAgeLine: isNarrow });
+  const aboveResult = spacing.aboveLetters - (spacing.topRow - spacing.place) / 2 - spaceAbove(result) * fontScale;
+  // A message without a button is level with where the button would be. In large text it grows upwards from the bottom.
+  const underMessage = fontScale > LARGE_TEXT ? 0 : (spacing.button - messageText.lineHeight * fontScale * (isLong ? 2 : 1)) / 2;
 
   const age = <Text style={[styles.small, { color: text }]}>{loading ? strings.age.refreshing : describeAge(forecast.ageMinutes)}</Text>;
   const symbolSize = letterHeight(result.fontSize) * fontScale;
   return (
-    <View testID="main-card" style={[styles.card, { backgroundColor: back, minHeight, paddingTop: sizes.paddingTop, paddingBottom: sizes.paddingBottom }]}>
-      <View testID="main-card-top" style={[styles.top, { minHeight: sizes.topRow }]}>
+    <View testID="main-card" style={[styles.card, { backgroundColor: back, minHeight: spacing.height, paddingTop: spacing.paddingTop, paddingBottom: spacing.paddingBottom }]}>
+      <View testID="main-card-top" style={[styles.top, { minHeight: spacing.topRow }]}>
         <View style={styles.placeSpace}>
           <PlaceChanger name={placeName} color={text} />
         </View>
@@ -82,7 +78,7 @@ export function SummaryCard({ placeName, forecast, assessment, loading, hasWarni
       </View>
       <Tappable
         accessibilityRole="button" accessibilityHint={strings.now.openSummary} onPress={onOpen}
-        style={[{ paddingTop: Math.max(0, aboveResult) }, start === null && styles.fill]}
+        style={[{ paddingTop: Math.max(0, aboveResult), marginTop: Math.min(0, aboveResult) }, start === null && styles.fill]}
       >
         <View accessibilityLiveRegion="polite">
           <View style={styles.resultRow}>
@@ -95,13 +91,21 @@ export function SummaryCard({ placeName, forecast, assessment, loading, hasWarni
             <Text style={[styles.result, result, { color: text }]}>{strings.results[assessment.level]}</Text>
             <MaterialCommunityIcons name="chevron-right" size={28} color={text} />
           </View>
-          {message !== '' && (
+          {hasExtraLine && (
             <Text
-              testID="main-card-message" numberOfLines={start !== null && fontScale <= LARGE_TEXT ? 1 : undefined} adjustsFontSizeToFit={start !== null} minimumFontScale={0.8}
-              style={[styles.message, messageText, { color: text, marginTop: aboveMessage }]}
+              testID="main-card-message" numberOfLines={fontScale <= LARGE_TEXT ? 1 : undefined} adjustsFontSizeToFit minimumFontScale={0.8}
+              style={[styles.message, TEXT.small, {
+                color: text, marginTop: spacing.aroundExtraLine - spaceBelow(result) * fontScale - spaceAbove(TEXT.small) * fontScale,
+                marginBottom: spacing.aroundExtraLine - spaceBelow(TEXT.small) * fontScale,
+              }]}
             >
               {message}
             </Text>
+          )}
+          {start === null && (
+            <View style={[styles.messagePlace, { minHeight: spacing.messageRoom }]}>
+              {message !== '' && <Text testID="main-card-message" style={[styles.message, messageText, { color: text, marginBottom: underMessage }]}>{message}</Text>}
+            </View>
           )}
           {isNarrow && age}
         </View>
@@ -109,7 +113,7 @@ export function SummaryCard({ placeName, forecast, assessment, loading, hasWarni
       {start !== null && (
         <Tappable
           testID="main-card-button" accessibilityRole="button" accessibilityHint={strings.now.goToNext} hitSlop={8} onPress={() => onGoTo(start)}
-          style={[styles.next, { borderColor: text, minHeight: sizes.button, marginTop: message === '' ? belowResult : sizes.betweenMessageAndButton }]}
+          style={[styles.next, { borderColor: text, minHeight: spacing.button, marginTop: hasExtraLine ? 0 : spacing.underResult }]}
         >
           <Text style={[styles.nextText, { color: text }]}>{next}</Text>
           <MaterialCommunityIcons name="arrow-right" size={18} color={text} />
@@ -130,6 +134,7 @@ const styles = StyleSheet.create({
   symbol: { alignItems: 'center', justifyContent: 'center' },
   result: { flex: 1, fontWeight: '900', letterSpacing: -0.5 },
   message: { paddingRight: SPACE, fontWeight: '600' },
+  messagePlace: { justifyContent: 'flex-end' },
   next: {
     flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginRight: SPACE,
     borderRadius: 18, borderWidth: 1.5, paddingHorizontal: SPACE, paddingVertical: 2,

@@ -59,5 +59,6 @@
 - Changed shared reports to always use the standard colours.
 - Added "Save PDF" beside "Share PDF".
 - Changed the main card on Preflight: larger words with a symbol for the result, and one height for every result, so nothing below it moves.
+- Changed the spacing of the main card: the next flight window is as close to the bottom edge as the place is to the top, and the result is in the middle between them.
 - Changed the text without any flight window in the week: it no longer adds that there is none in the pilot's times.
 - Fixed Places: tapping a place always opens it at the current time.
