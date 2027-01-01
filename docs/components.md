@@ -40,7 +40,7 @@ Shared reports are PDF pages of their own (`src/ui/report.ts`). They always use 
 | `Card`, `Page` | Boxes and scrolling pages | Cards on Settings get a coloured title with `bar`. In popups they don't |
 | `Sheet` | A popup from the bottom | Closes with the back button, Close or a tap outside |
 | `LevelBadge` | A result in a list | Shows words as well as colour |
-| `SummaryCard` | The main answer on Preflight | One height for every result and message, so nothing below it moves. The gap above the letters of the result equals the gap below, and the symbol is as high as the letters. `letterSpace.ts` works this out for Roboto |
+| `SummaryCard` | The main answer on Preflight | One height for every result and message, so nothing below it moves. The place is as far from the top edge as the next flight window is from the bottom edge, and the letters of the result are in the middle between them. `cardSpacing.ts` and `letterSpace.ts` work this out for Roboto. The symbol is as high as the letters |
 | `MeasureTile` | One measure on Preflight | The whole tile has the colour of its result |
 | `TimeBar` | The coloured forecast bar | Tap to jump, drag to move |
 | `OpenHourBar` | The picked hour on Forecast | Dark in light mode and light in dark mode, so it stands out from the table |
